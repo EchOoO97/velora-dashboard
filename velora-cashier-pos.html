@@ -149,6 +149,12 @@ label{display:block;color:#d0d2d7;font-size:13px}
     <label for="rewardChoice">المكافأة</label><select id="rewardChoice" style="width:100%;padding:12px;background:#111317;color:white;border:1px solid #3b3f48;border-radius:11px;margin:8px 0"></select>
     <div class="actions"><button id="redeemReward" disabled>استبدال المكافأة</button><button id="refreshRewards" class="secondary">تحديث المكافآت</button><button id="retryRedemption" class="secondary hidden">استكمال الطلب السابق</button></div><div id="rewardStatus" class="status" role="status"></div>
   </section>
+  <section class="card hidden" id="stampPanel">
+    <div class="step">05 — STAMPS</div><div class="title">برنامج الأختام</div>
+    <p id="stampInfo" class="note"></p><label for="stampReceipt">رقم إيصال الزيارة</label><input id="stampReceipt" maxlength="100" placeholder="رقم إيصال فريد">
+    <div class="actions"><button id="stampEarn" disabled>إضافة ختم</button><button id="stampRedeem" disabled>استبدال الأختام</button><button id="stampRefresh" class="secondary">تحديث</button><button id="stampRetry" class="secondary hidden">استكمال الطلب السابق</button></div>
+    <div id="stampStatus" class="status" role="status"></div>
+  </section>
 </div>
 <script>
 const SUPABASE_URL = "https://tmxdujzbhbygywxccoye.supabase.co";
@@ -187,7 +193,7 @@ async function fetchCustomer(raw){
     $("storeName").textContent=card.store_name||"";
     $("points").textContent=card.points_balance??0;
     $("serial").textContent=card.serial_number||"";
-    $("customerBox").style.display="block";setStatus("customerStatus","تم تحديد العميل بنجاح.","good");updateSummary();
+    $("customerBox").style.display="block";setStatus("customerStatus","تم تحديد العميل بنجاح.","good");updateSummary();await reloadStamps();
   }catch(e){if(request!==customerRequest)return;selectedCustomer=null;$("customerBox").style.display="none";setStatus("customerStatus",e.message||"حدث خطأ أثناء تحميل العميل.","bad");updateSummary();}
 }
 $("tokenInput").addEventListener("input",()=>{if(busy)return;customerRequest++;selectedCustomer=null;reviewed=false;approved=false;$("customerBox").style.display="none";updateSummary();});
@@ -332,7 +338,7 @@ $("reviewReady").onclick=()=>{
 function updateSummary(){
   const ready=!!window.veloraEmployee&&!!selectedCustomer&&!!invoiceData&&reviewed&&!approved&&!busy&&!scanningInvoice&&selectedCustomer.store_id===window.veloraEmployee.store_id;
   $("approve").disabled=!ready;
-  updateRewardControls();
+  updateRewardControls();stampControls();
   if(!selectedCustomer&&!invoiceImage&&!invoiceData){$("summary").textContent="اختار عميل واقرأ الفاتورة علشان تظهر ملخص العملية هنا.";return;}
   $("summary").innerHTML=
     "<b>العميل:</b> "+(selectedCustomer?escapeHtml(selectedCustomer.customer_name||selectedCustomer.full_name||selectedCustomer.name||"عميل"):"لم يتم الاختيار")+"<br>"+
@@ -424,6 +430,58 @@ async function performRedemption(request){
 $("redeemReward").onclick=async()=>{if(busy||readPending()||!selectedCustomer)return;const reward=rewardRows.find(r=>r.id===$("rewardChoice").value);if(!reward)return;if(!confirm("استبدال "+reward.name+" مقابل "+reward.points_required+" نقطة؟"))return;await performRedemption({request_id:crypto.randomUUID(),customer_id:selectedCustomer.customer_id,reward_id:reward.id})};
 $("retryRedemption").onclick=async()=>{const p=readPending();if(p)await performRedemption(p)};
 
+
+let stampState=null,stampVersion=0;
+function stampKey(){const e=window.veloraEmployee;return e?"velora-stamps:"+e.user_id+":"+e.store_id:null}
+function stampPending(){try{return JSON.parse(sessionStorage.getItem(stampKey())||"null")}catch(_){return null}}
+function stampControls(){
+ const p=stampPending(),e=window.veloraEmployee,c=selectedCustomer;
+ const match=!!stampState&&stampState.storeId===e?.store_id&&stampState.customerId===c?.customer_id&&!!c;
+ const ready=match&&stampState.enabled&&!busy&&!scanningInvoice&&!p;
+ $("stampEarn").disabled=!ready;
+ $("stampRedeem").disabled=!ready||Number(stampState?.balance)<Number(stampState?.stamps_required);
+ $("stampRetry").classList.toggle("hidden",!p);
+ $("stampRetry").disabled=busy||scanningInvoice||!c||p?.customer_id!==c?.customer_id;
+ $("stampPanel").classList.toggle("hidden",!(stampState?.storeId===e?.store_id&&stampState?.enabled)&&!p);
+ if(!match)$("stampInfo").textContent="حدد العميل لعرض رصيد الأختام.";
+}
+async function stampInvoke(body){
+ const {data,error}=await veloraAuth.functions.invoke("stamp-loyalty",{body});
+ if(error){let message=error.message,code;try{const payload=await error.context?.json?.();message=payload?.error||message;code=payload?.code}catch(_){}const e=Error(message);e.code=code;throw e}
+ if(!data?.success)throw Error("تعذر تأكيد الطلب.");return data;
+}
+async function reloadStamps(){
+ const storeId=window.veloraEmployee?.store_id,customerId=selectedCustomer?.customer_id,v=++stampVersion;
+ stampState=null;stampControls();if(!storeId)return;
+ try{
+  const d=await stampInvoke({store_id:storeId,action:"state",customer_id:customerId??null});
+  if(v!==stampVersion||storeId!==window.veloraEmployee?.store_id||customerId!==selectedCustomer?.customer_id)return;
+  stampState={...d,storeId,customerId};
+  $("stampInfo").textContent=customerId?"الرصيد: "+d.balance+" ختم · "+(d.stamps_required??"—")+" ختم مقابل "+(d.reward_name||"—"):"حدد العميل لعرض رصيد الأختام.";
+  setStatus("stampStatus",stampPending()?"يوجد طلب سابق غير مؤكد. اختر نفس العميل واستكمل الطلب.":"");stampControls();
+ }catch(e){if(v===stampVersion){setStatus("stampStatus",e.message,"bad");stampControls()}}
+}
+async function runStamp(request){
+ if(busy||scanningInvoice||!selectedCustomer||request.customer_id!==selectedCustomer.customer_id||!window.veloraEmployee)return;
+ const key=stampKey(),storeId=window.veloraEmployee.store_id;
+ try{sessionStorage.setItem(key,JSON.stringify(request))}catch(_){setStatus("stampStatus","تعذر حفظ معرف الطلب الآمن.","bad");return}
+ busy=true;updateSummary();
+ const locked=["cashierStore","tokenInput","loadCustomer","startScan","invoiceFile","cameraButton","chooseButton","manualInvoice","resetInvoice","readInvoice","reviewReady","invoiceNumber","invoiceDate","invoiceTotal","rewardChoice","refreshRewards","stampReceipt","stampRefresh"];
+ const states=locked.map(id=>[id,$(id)?.disabled]);for(const id of locked)if($(id))$(id).disabled=true;
+ let outcome="",bad=false;
+ try{
+  const d=await stampInvoke({store_id:storeId,...request});
+  sessionStorage.removeItem(key);
+  outcome=d.replayed?"تم تأكيد الطلب السابق بدون تكرار.":request.action==="earn"?"تمت إضافة ختم.":"تم استبدال الأختام مقابل "+d.reward_name+".";
+  if(request.action==="earn")$("stampReceipt").value="";
+ }catch(e){bad=true;outcome=e.message;if(["duplicate","denied","customer_not_found","invalid"].includes(e.code))sessionStorage.removeItem(key);else outcome+=" — استكمل الطلب السابق بدل إنشاء طلب جديد."}
+ finally{busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;await reloadStamps();setStatus("stampStatus",outcome,bad?"bad":"good");updateSummary()}
+}
+$("stampRefresh").onclick=()=>{if(!busy)reloadStamps()};
+$("stampEarn").onclick=()=>{if($("stampEarn").disabled)return;const ref=$("stampReceipt").value.trim();if(!ref){setStatus("stampStatus","رقم الإيصال مطلوب.","bad");return}if(confirm("إضافة ختم للعميل الحالي؟"))runStamp({action:"earn",customer_id:selectedCustomer.customer_id,request_id:crypto.randomUUID(),reference_number:ref})};
+$("stampRedeem").onclick=()=>{if($("stampRedeem").disabled)return;if(confirm("خصم "+stampState.stamps_required+" ختم مقابل "+stampState.reward_name+"؟"))runStamp({action:"redeem",customer_id:selectedCustomer.customer_id,request_id:crypto.randomUUID()})};
+$("stampRetry").onclick=()=>{const p=stampPending();if(p)runStamp(p)};
+
 // =====================================
 // VELORA - CASHIER AUTHENTICATION
 // =====================================
@@ -511,7 +569,7 @@ async function verifyVeloraEmployee(user) {
       const {data:program}=await veloraAuth.from("loyalty_programs").select("currency").eq("store_id",id).eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
       if(window.veloraEmployee?.store_id!==id)return;
       currency=program?.currency||"";$("currencyLabel").textContent=currency?"("+currency+")":"";
-      setStatus("customerStatus","المتجر الحالي: "+store.name);updateSummary();await reloadRewards();
+      setStatus("customerStatus","المتجر الحالي: "+store.name);updateSummary();await reloadRewards();await reloadStamps();
     }
     chooser.onchange=()=>{if(scanningInvoice||busy){chooser.value=window.veloraEmployee.store_id;return;}activate(chooser.value)};
     await activate(stores[0].id);
