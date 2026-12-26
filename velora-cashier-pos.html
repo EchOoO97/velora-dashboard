@@ -143,6 +143,12 @@ label{display:block;color:#d0d2d7;font-size:13px}
     <div id="approvalStatus" class="status">في انتظار اختيار العميل ومراجعة الفاتورة.</div>
     <p class="note">يتم احتساب النقاط على الخادم حسب برنامج المتجر. راجع رقم الفاتورة وقيمتها قبل الاعتماد.</p>
   </section>
+  <section class="card">
+    <div class="step">04 — REWARDS</div><div class="title">استبدال المكافآت</div>
+    <p class="note">اختار العميل أولاً، ثم المكافأة. يتم خصم النقاط على الخادم بعد التأكيد.</p>
+    <label for="rewardChoice">المكافأة</label><select id="rewardChoice" style="width:100%;padding:12px;background:#111317;color:white;border:1px solid #3b3f48;border-radius:11px;margin:8px 0"></select>
+    <div class="actions"><button id="redeemReward" disabled>استبدال المكافأة</button><button id="refreshRewards" class="secondary">تحديث المكافآت</button><button id="retryRedemption" class="secondary hidden">استكمال الطلب السابق</button></div><div id="rewardStatus" class="status" role="status"></div>
+  </section>
 </div>
 <script>
 const SUPABASE_URL = "https://tmxdujzbhbygywxccoye.supabase.co";
@@ -326,6 +332,7 @@ $("reviewReady").onclick=()=>{
 function updateSummary(){
   const ready=!!window.veloraEmployee&&!!selectedCustomer&&!!invoiceData&&reviewed&&!approved&&!busy&&!scanningInvoice&&selectedCustomer.store_id===window.veloraEmployee.store_id;
   $("approve").disabled=!ready;
+  updateRewardControls();
   if(!selectedCustomer&&!invoiceImage&&!invoiceData){$("summary").textContent="اختار عميل واقرأ الفاتورة علشان تظهر ملخص العملية هنا.";return;}
   $("summary").innerHTML=
     "<b>العميل:</b> "+(selectedCustomer?escapeHtml(selectedCustomer.customer_name||selectedCustomer.full_name||selectedCustomer.name||"عميل"):"لم يتم الاختيار")+"<br>"+
@@ -369,6 +376,53 @@ $("approve").onclick=async()=>{
   }catch(e){setStatus("approvalStatus","تعذر تأكيد العملية: "+e.message+" — لو الاتصال انقطع، راجع المعاملات قبل إعادة المحاولة بنفس رقم الفاتورة.","bad")}
   finally{busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;updateSummary()}
 };
+
+
+let rewardRows=[];
+function pendingKey(){const e=window.veloraEmployee;return e?"velora-redemption:"+e.user_id+":"+e.store_id:null;}
+function readPending(){const k=pendingKey();if(!k)return null;try{return JSON.parse(sessionStorage.getItem(k)||"null")}catch(_){return null}}
+function updateRewardControls(){
+  const pending=readPending(), customer=selectedCustomer;
+  const reward=rewardRows.find(r=>r.id===$("rewardChoice").value);
+  const valid=!!window.veloraEmployee&&!!customer&&customer.store_id===window.veloraEmployee.store_id;
+  $("redeemReward").disabled=busy||!valid||!!pending||!reward||Number(customer?.points_balance)<Number(reward?.points_required);
+  $("retryRedemption").classList.toggle("hidden",!pending);
+  $("retryRedemption").disabled=busy||!valid||pending?.customer_id!==customer?.customer_id;
+}
+async function reloadRewards(){
+  const id=window.veloraEmployee?.store_id;if(!id)return;
+  rewardRows=[];$("rewardChoice").replaceChildren();updateRewardControls();
+  const {data,error}=await veloraAuth.from("rewards").select("id,name,points_required").eq("store_id",id).eq("is_active",true).order("points_required").limit(100);
+  if(window.veloraEmployee?.store_id!==id)return;
+  if(error){setStatus("rewardStatus","تعذر تحميل المكافآت.","bad");return;}
+  rewardRows=data||[];$("rewardChoice").replaceChildren(...rewardRows.map(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=r.name+" — "+r.points_required+" نقطة";return o}));
+  const pending=readPending();
+  setStatus("rewardStatus",pending?"يوجد طلب استبدال سابق غير مؤكد. حدد نفس العميل واضغط استكمال الطلب.":rewardRows.length?"اختار المكافأة المناسبة.":"لا توجد مكافآت نشطة.");updateRewardControls();
+}
+$("rewardChoice").onchange=updateRewardControls;
+$("refreshRewards").onclick=()=>{if(!busy)reloadRewards()};
+async function performRedemption(request){
+  if(busy||!selectedCustomer||!window.veloraEmployee||request.customer_id!==selectedCustomer.customer_id)return;
+  const key=pendingKey(),storeId=window.veloraEmployee.store_id;
+  try{sessionStorage.setItem(key,JSON.stringify(request))}catch(_){setStatus("rewardStatus","تعذر حفظ معرف الطلب الآمن. افتح المتصفح بوضع يسمح بالتخزين.","bad");return;}
+  busy=true;updateSummary();
+  const locked=["cashierStore","tokenInput","loadCustomer","startScan","invoiceFile","cameraButton","chooseButton","manualInvoice","resetInvoice","readInvoice","reviewReady","invoiceNumber","invoiceDate","invoiceTotal","rewardChoice","refreshRewards"];
+  const states=locked.map(id=>[id,$(id)?.disabled]);for(const id of locked)if($(id))$(id).disabled=true;
+  setStatus("rewardStatus","جارٍ تنفيذ طلب الاستبدال...");
+  try{
+    const {data,error}=await veloraAuth.functions.invoke("redeem-reward",{body:{store_id:storeId,customer_id:request.customer_id,reward_id:request.reward_id,request_id:request.request_id}});
+    if(error){let message=error.message, status=error.context?.status;try{const payload=await error.context?.json?.();message=payload?.error||message}catch(_){}
+      if([400,403,404].includes(status)&&["Insufficient points","Customer not found or inactive","Reward not found","Access denied","Invalid request ID"].includes(message)){sessionStorage.removeItem(key);}
+      throw Error(message||"تعذر تأكيد الاستبدال.");
+    }
+    if(!data?.success)throw Error("تعذر تأكيد الاستبدال.");
+    sessionStorage.removeItem(key);selectedCustomer.points_balance=data.new_balance;$("points").textContent=data.new_balance;
+    setStatus("rewardStatus",(data.replayed?"تم تأكيد الطلب السابق دون خصم إضافي.":"تم استبدال المكافأة بنجاح.")+" الرصيد الحالي: "+data.new_balance,"good");
+  }catch(e){setStatus("rewardStatus",e.message+(readPending()?" — استخدم استكمال الطلب السابق بدل إنشاء طلب جديد.":""),"bad")}
+  finally{busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;updateSummary()}
+}
+$("redeemReward").onclick=async()=>{if(busy||readPending()||!selectedCustomer)return;const reward=rewardRows.find(r=>r.id===$("rewardChoice").value);if(!reward)return;if(!confirm("استبدال "+reward.name+" مقابل "+reward.points_required+" نقطة؟"))return;await performRedemption({request_id:crypto.randomUUID(),customer_id:selectedCustomer.customer_id,reward_id:reward.id})};
+$("retryRedemption").onclick=async()=>{const p=readPending();if(p)await performRedemption(p)};
 
 // =====================================
 // VELORA - CASHIER AUTHENTICATION
@@ -457,7 +511,7 @@ async function verifyVeloraEmployee(user) {
       const {data:program}=await veloraAuth.from("loyalty_programs").select("currency").eq("store_id",id).eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
       if(window.veloraEmployee?.store_id!==id)return;
       currency=program?.currency||"";$("currencyLabel").textContent=currency?"("+currency+")":"";
-      setStatus("customerStatus","المتجر الحالي: "+store.name);updateSummary();
+      setStatus("customerStatus","المتجر الحالي: "+store.name);updateSummary();await reloadRewards();
     }
     chooser.onchange=()=>{if(scanningInvoice||busy){chooser.value=window.veloraEmployee.store_id;return;}activate(chooser.value)};
     await activate(stores[0].id);
