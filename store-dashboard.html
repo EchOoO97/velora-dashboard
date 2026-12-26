@@ -175,6 +175,14 @@ const views={
   const regURL=new URL("register.html",location.href);regURL.searchParams.set("store",store.slug);
   const link=node("a",{href:regURL.href,target:"_blank",rel:"noopener noreferrer",text:"فتح صفحة تسجيل العملاء"});
   host.append(node("h3",{text:"رابط انضمام العملاء"}),notice("شارك رابط التسجيل الخاص بمتجرك مع العملاء لإنشاء كروت الولاء."),node("div",{className:"toolbar"},link,button("نسخ رابط التسجيل",async()=>{await navigator.clipboard.writeText(regURL.href)})));
+  host.append(node("h3",{text:"برنامج الأختام (Stamps)"}),notice("برنامج اختياري مستقل عن النقاط. كل إيصال فريد يسجل ختمًا واحدًا. تعديل الهدف أو المكافأة يطبق على الاستبدالات القادمة، ولا يمسح الأختام السابقة."));
+  const stamp=await call("stamp-loyalty",{action:"state"});
+  const enabled=input("checkbox",{checked:!!stamp.enabled}),target=input("number",{required:true,min:2,max:100,step:1,value:String(stamp.stamps_required??10)}),reward=input("text",{required:true,minLength:2,maxLength:120,value:stamp.reward_name||""});
+  form(host,[node("label",{className:"field"},enabled,node("span",{text:"تفعيل برنامج الأختام"})),field("الأختام المطلوبة للمكافأة",target),field("اسم المكافأة",reward)],"حفظ إعدادات الأختام",async()=>{
+    if(!confirm("حفظ إعدادات الأختام؟ سيطبق الهدف الجديد على عمليات الاستبدال القادمة."))return;
+    await call("stamp-loyalty",{action:"settings",enabled:enabled.checked,stamps_required:Number(target.value),reward_name:reward.value});await reload();
+  });
+  host.append(node("h3",{text:"برنامج النقاط"}));
   if(!p){host.append(notice("لا يوجد برنامج نقاط نشط لهذا المتجر."));return;}
   const rate=input("number",{required:true,min:"0.0001",max:"10000",step:"any",value:String(p.points_per_currency)});
   host.append(notice(p.name+" · العملة: "+p.currency+". التعديلات تسري على المعاملات المستقبلية فقط."));
