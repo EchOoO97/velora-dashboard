@@ -201,6 +201,9 @@ const views={
   host.append(node("hr",{className:"v-divider"}),node("h3",{text:"Cashback · رصيد الخصومات"}),notice("رصيد خصم داخل نفس المتجر، لا يُسحب نقدًا. يتم احتسابه من قيمة الفواتير المكتملة الجديدة. إيقاف الاكتساب لا يلغي الرصيد السابق."));
   const cb=await call("cashback-loyalty",{action:"state"}),cbEnabled=input("checkbox",{checked:!!cb.enabled}),cbRate=input("number",{required:true,min:0.01,max:100,step:0.01,value:String(cb.rate??5)});
   form(host,[node("label",{className:"field"},cbEnabled,node("span",{text:"تفعيل اكتساب رصيد الخصم"})),field("نسبة Cashback (%)",cbRate)],"حفظ إعدادات Cashback",async()=>{const rate=Number(cbRate.value);if(!confirm("تأكيد تغيير نسبة رصيد الخصم للمبيعات القادمة؟"))return;await call("cashback-loyalty",{action:"settings",enabled:cbEnabled.checked,rate});await reload()});
+  const creditHistory=node("div");host.append(node("h3",{text:"سجل رصيد الخصومات"}),creditHistory);
+  async function loadCreditHistory(page=1){const d=await call("cashback-loyalty",{action:"history",page,limit:20});creditHistory.replaceChildren(table(["التاريخ","العميل","العملية","القيمة","الإيصال"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.kind==="earn"?"اكتساب":"خصم",Number(r.delta).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2}),r.reference_number||"—"])));pagination(creditHistory,d.pagination,loadCreditHistory)}
+  await loadCreditHistory();
   host.append(node("h3",{text:"برنامج النقاط"}));
   if(!p){host.append(notice("اكتساب النقاط متوقف حاليًا. يمكنك تفعيله من اختيار نظام الولاء أعلاه، والأرصدة السابقة تظل محفوظة."));return;}
   const rate=input("number",{required:true,min:"0.0001",max:"10000",step:"any",value:String(p.points_per_currency)});
