@@ -182,6 +182,10 @@ const views={
     if(!confirm("حفظ إعدادات الأختام؟ سيطبق الهدف الجديد على عمليات الاستبدال القادمة."))return;
     await call("stamp-loyalty",{action:"settings",enabled:enabled.checked,stamps_required:Number(target.value),reward_name:reward.value});await reload();
   });
+  host.append(node("h3",{text:"سجل عمليات الأختام"}));
+  const stampHistory=node("div");host.append(stampHistory);
+  async function loadStampHistory(page=1){const d=await call("stamp-loyalty",{action:"history",page,limit:20});stampHistory.replaceChildren(table(["التاريخ","العميل","العملية","الأختام","الإيصال أو المكافأة"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.event_type==="earn"?"إضافة":"استبدال",fmt(r.delta),r.reference_number||r.reward_name])));pagination(stampHistory,d.pagination,loadStampHistory)}
+  await loadStampHistory();
   host.append(node("h3",{text:"برنامج النقاط"}));
   if(!p){host.append(notice("لا يوجد برنامج نقاط نشط لهذا المتجر."));return;}
   const rate=input("number",{required:true,min:"0.0001",max:"10000",step:"any",value:String(p.points_per_currency)});
