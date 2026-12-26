@@ -14,10 +14,10 @@
 .layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px}.sidebar,.panel,.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.sidebar{padding:14px;height:max-content}.storebox{padding:12px;border-bottom:1px solid var(--line);margin-bottom:10px}.storebox strong{display:block}.storebox small{color:var(--muted)}.nav{display:grid;gap:5px}.nav button{text-align:right;padding:12px;border-radius:10px;background:transparent;color:var(--muted)}.nav button.active,.nav button:hover{background:#eaf4f5;color:var(--brand2)}.main{min-width:0}.welcome{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 18px}.welcome h2{margin:0 0 6px;font-size:24px}.welcome p{margin:0;color:var(--muted);font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.stat{padding:18px}.stat span{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:25px;margin-top:12px}.panel{padding:20px}.panel h3{margin:0 0 10px}.notice{background:#f1f7f8;border:1px solid #dcebed;padding:14px;border-radius:12px;color:#31596a;font-size:13px;line-height:1.8}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#163d4e;color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:5}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.nav{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:1fr 1fr}.wrap{padding:13px}}
 .table-wrap{overflow:auto;margin:12px 0 18px}.table-wrap table{border-collapse:collapse;width:100%;min-width:480px}.table-wrap th,.table-wrap td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.toolbar input,.field select,.toolbar select,#storeChooser{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;max-width:100%}.field{display:block}.field span{display:block;margin-bottom:8px;font-size:13px}.field select{width:100%}#storeChooser{width:100%;margin-top:10px}.panel h3{margin:20px 0 10px}.panel h3:first-child{margin-top:0}</style>
-</head>
-<body>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="velora-ui.css"></head>
+<body class="velora-ui velora-dashboard">
 <div class="wrap">
-<header class="top"><div class="brand"><div class="logo">V</div><div><h1>Velora</h1><small>STORE MANAGEMENT</small></div></div><button id="logoutBtn" class="btn secondary hidden">تسجيل الخروج</button></header>
+<header class="top"><div class="brand"><div class="logo">V</div><div><h1>Velora</h1><small>STORE MANAGEMENT</small></div></div><div class="toolbar"><button id="storeTheme" class="btn secondary" aria-label="تبديل المظهر">المظهر الداكن</button><button id="logoutBtn" class="btn secondary hidden">تسجيل الخروج</button></div></header>
 <section id="loginView" class="login-shell"><div class="login">
 <h2>دخول لوحة المتجر</h2><p class="muted">سجّل الدخول بحساب صاحب المتجر أو مدير المتجر.</p>
 <form id="loginForm">
@@ -85,6 +85,7 @@ function updateContext(){$("storeName").textContent=current.name;$("userRole").t
 function showLogin(){epoch++;user=null;current=null;stores=[];$("sectionContent").replaceChildren();$("homeContent").replaceChildren();$("appView").classList.add("hidden");$("loginView").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}
 async function login(u){await loadContext(u);$("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");await render("home")}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBtn").disabled=true;$("loginError").textContent="";try{const {data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");await login(data.user)}catch(err){await sb.auth.signOut();showLogin();$("loginError").textContent=err.message}finally{$("loginBtn").disabled=false;$("password").value=""}});
+$("storeTheme").onclick=()=>{const dark=document.documentElement.dataset.theme!=="dark";document.documentElement.dataset.theme=dark?"dark":"light";$("storeTheme").textContent=dark?"المظهر الفاتح":"المظهر الداكن";};
 $("logoutBtn").onclick=async()=>{await sb.auth.signOut();showLogin()};
 $("storeChooser").onchange=()=>{const next=stores.find(s=>s.id===$("storeChooser").value);if(next){current=next;updateContext();render("home")}};
 $("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-section]");if(b)render(b.dataset.section)});
@@ -103,7 +104,7 @@ async function render(key){
 function pagination(host,p,load){if(!p)return;const page=Number(p.page),pages=Math.max(1,Number(p.total_pages)||1);const prev=button("السابق",()=>load(page-1)),next=button("التالي",()=>load(page+1));prev.disabled=page<=1;next.disabled=page>=pages;host.append(node("div",{className:"toolbar"},prev,node("span",{text:"صفحة "+page+" من "+pages+" · "+fmt(p.total)+" سجل"}),next))}
 function metric(label,value){return node("div",{className:"stat"},node("span",{text:label}),node("strong",{text:fmt(value)}))}
 const views={
- async home(host,call){const d=await call("get-store-overview");host.replaceChildren(node("div",{className:"stats"},metric("العملاء",d.customers_total),metric("العملاء النشطون",d.customers_active),metric("المعاملات المكتملة",d.completed_transactions),metric("إجمالي المبيعات",d.total_sales),metric("النقاط المكتسبة من الشراء",d.points_earned_from_sales),metric("رصيد العملاء الإجمالي",d.customers_points_balance)))},
+ async home(host,call){const d=await call("get-store-overview");host.replaceChildren(node("div",{className:"v-home-links"},node("a",{href:"velora-cashier-pos.html",text:"فتح نقطة البيع"}),button("إعدادات نظام الولاء",()=>render("settings"))),node("div",{className:"stats"},metric("العملاء",d.customers_total),metric("العملاء النشطون",d.customers_active),metric("المعاملات المكتملة",d.completed_transactions),metric("إجمالي المبيعات",d.total_sales),metric("النقاط المكتسبة من الشراء",d.points_earned_from_sales),metric("رصيد العملاء الإجمالي",d.customers_points_balance)))},
  async employees(host,call,store,reload){
   const d=await call(store.role==="owner"?"list-employees":"get-store-members");
   host.replaceChildren(node("h3",{text:"فريق المتجر"}));
@@ -175,19 +176,26 @@ const views={
   const regURL=new URL("register.html",location.href);regURL.searchParams.set("store",store.slug);
   const link=node("a",{href:regURL.href,target:"_blank",rel:"noopener noreferrer",text:"فتح صفحة تسجيل العملاء"});
   host.append(node("h3",{text:"رابط انضمام العملاء"}),notice("شارك رابط التسجيل الخاص بمتجرك مع العملاء لإنشاء كروت الولاء."),node("div",{className:"toolbar"},link,button("نسخ رابط التسجيل",async()=>{await navigator.clipboard.writeText(regURL.href)})));
-  host.append(node("h3",{text:"برنامج الأختام (Stamps)"}),notice("برنامج اختياري مستقل عن النقاط. كل إيصال فريد يسجل ختمًا واحدًا. تعديل الهدف أو المكافأة يطبق على الاستبدالات القادمة، ولا يمسح الأختام السابقة."));
+  host.append(node("hr",{className:"v-divider"}),node("h3",{text:"اختار نظام الولاء"}),notice("حدد النظام المناسب لطبيعة نشاطك. الأرصدة القديمة لا تُحذف عند تغيير النظام. عند إيقاف الأختام يتوقف استبدالها حتى إعادة التفعيل."));
   const stamp=await call("stamp-loyalty",{action:"state"});
-  const enabled=input("checkbox",{checked:!!stamp.enabled}),target=input("number",{required:true,min:2,max:100,step:1,value:String(stamp.stamps_required??10)}),reward=input("text",{required:true,minLength:2,maxLength:120,value:stamp.reward_name||""});
-  form(host,[node("label",{className:"field"},enabled,node("span",{text:"تفعيل برنامج الأختام"})),field("الأختام المطلوبة للمكافأة",target),field("اسم المكافأة",reward)],"حفظ إعدادات الأختام",async()=>{
-    if(!confirm("حفظ إعدادات الأختام؟ سيطبق الهدف الجديد على عمليات الاستبدال القادمة."))return;
-    await call("stamp-loyalty",{action:"settings",enabled:enabled.checked,stamps_required:Number(target.value),reward_name:reward.value});await reload();
+  const selected=stamp.enabled?(stamp.points_enabled?"hybrid":"stamps"):"points";
+  const modeOptions=[["points","Points","نقاط مقابل قيمة المشتريات"],["stamps","Stamps","ختم لكل إيصال أو زيارة مسجلة"],["hybrid","Hybrid","نقاط وأختام في برنامج واحد"]];
+  const choices=modeOptions.map(([value,title,description])=>{const radio=input("radio",{name:"loyaltyMode",value,checked:value===selected});return {radio,card:node("label",{className:"v-mode-card"},radio,node("strong",{text:title}),node("small",{text:description}))}});
+  const target=input("number",{required:true,min:2,max:100,step:1,value:String(stamp.stamps_required??10)}),reward=input("text",{required:true,minLength:2,maxLength:120,value:stamp.reward_name||""});
+  const stampFields=node("div",{},field("الأختام المطلوبة للمكافأة",target),field("اسم المكافأة",reward));
+  function mode(){return choices.find(x=>x.radio.checked)?.radio.value||"points"}
+  function sync(){const show=mode()!=="points";stampFields.classList.toggle("hidden",!show);target.disabled=!show;reward.disabled=!show;}
+  choices.forEach(x=>x.radio.addEventListener("change",sync));sync();
+  form(host,[node("div",{className:"v-mode-grid"},choices.map(x=>x.card)),stampFields],"حفظ نظام الولاء",async()=>{
+    if(!confirm("تأكيد تغيير نظام الولاء؟ يسري التغيير على العمليات القادمة، وتبقى الأرصدة القديمة محفوظة."))return;
+    await call("stamp-loyalty",{action:"mode",mode:mode(),stamps_required:Number(target.value),reward_name:reward.value});await reload();
   });
   host.append(node("h3",{text:"سجل عمليات الأختام"}));
   const stampHistory=node("div");host.append(stampHistory);
   async function loadStampHistory(page=1){const d=await call("stamp-loyalty",{action:"history",page,limit:20});stampHistory.replaceChildren(table(["التاريخ","العميل","العملية","الأختام","الإيصال أو المكافأة"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.event_type==="earn"?"إضافة":"استبدال",fmt(r.delta),r.reference_number||r.reward_name])));pagination(stampHistory,d.pagination,loadStampHistory)}
   await loadStampHistory();
   host.append(node("h3",{text:"برنامج النقاط"}));
-  if(!p){host.append(notice("لا يوجد برنامج نقاط نشط لهذا المتجر."));return;}
+  if(!p){host.append(notice("اكتساب النقاط متوقف حاليًا. يمكنك تفعيله من اختيار نظام الولاء أعلاه، والأرصدة السابقة تظل محفوظة."));return;}
   const rate=input("number",{required:true,min:"0.0001",max:"10000",step:"any",value:String(p.points_per_currency)});
   host.append(notice(p.name+" · العملة: "+p.currency+". التعديلات تسري على المعاملات المستقبلية فقط."));
   form(host,[field("النقاط لكل وحدة عملة",rate)],"حفظ الإعدادات",async()=>{await call("update-loyalty-settings",{points_per_currency:Number(rate.value)});await reload()});
