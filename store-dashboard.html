@@ -28,7 +28,7 @@
 <section id="appView" class="hidden"><div class="layout">
 <aside class="sidebar"><div class="storebox"><strong id="storeName">اسم المتجر</strong><small id="userRole">حساب المتجر</small><select id="storeChooser" class="hidden" aria-label="اختيار المتجر"></select></div>
 <nav class="nav" id="nav">
-<button class="active" data-section="home">▦ الرئيسية</button><button data-section="employees">♙ إدارة الموظفين</button><button data-section="customers">♧ العملاء</button><button data-section="points">✧ إدارة النقاط</button><button data-section="rewards">♜ المكافآت</button><button data-section="transactions">⇄ المعاملات</button><button data-section="reports">▥ التقارير</button><button data-section="settings">⚙ إعدادات البرنامج</button>
+<button class="active" data-section="home">▦ الرئيسية</button><button data-section="employees">♙ إدارة الموظفين</button><button data-section="customers">♧ العملاء</button><button data-section="points">✧ إدارة النقاط</button><button data-section="rewards">♜ المكافآت</button><button data-section="transactions">⇄ المعاملات</button><button data-section="redemptions">↺ الاسترداد</button><button data-section="wallet">▤ الكروت</button><button data-section="reports">▥ التقارير</button><button data-section="settings">⚙ إعدادات البرنامج</button>
 </nav></aside>
 <main class="main"><div class="welcome"><div><h2 id="pageTitle">أهلاً بك في لوحة متجرك</h2><p id="pageSubtitle">إدارة برنامج الولاء الخاص بمتجرك من مكان واحد.</p></div></div>
 <div id="homeContent"><div class="stats"><div class="stat"><span>العملاء</span><strong>—</strong></div><div class="stat"><span>النقاط الممنوحة</span><strong>—</strong></div><div class="stat"><span>المعاملات</span><strong>—</strong></div></div><div class="panel"><h3>تم تسجيل الدخول بنجاح</h3><div class="notice">تم التحقق من جلسة حسابك وعضويتك في المتجر. سنربط بيانات العملاء والنقاط والمعاملات بعد تجهيز العمليات الآمنة.</div></div></div>
@@ -41,9 +41,9 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 let user=null,stores=[],current=null,view="home",epoch=0;
-const names={home:"الرئيسية",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",reports:"التقارير",settings:"إعدادات البرنامج"};
+const names={home:"الرئيسية",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",redemptions:"الاسترداد",wallet:"الكروت الرقمية",reports:"التقارير",settings:"إعدادات البرنامج"};
 const roleText=r=>({owner:"صاحب المتجر",admin:"مدير المتجر",cashier:"كاشير"}[r]||r);
-const statusText=s=>({active:"نشط",inactive:"موقوف",blocked:"محظور",completed:"مكتملة",pending:"معلقة",cancelled:"ملغاة"}[s]||s);
+const statusText=s=>({active:"نشط",inactive:"موقوف",blocked:"محظور",disabled:"معطل",completed:"مكتملة",pending:"معلقة",cancelled:"ملغاة"}[s]||s);
 const fmt=n=>n==null?"—":Number(n).toLocaleString("ar-EG");
 const date=v=>v?new Date(v).toLocaleString("ar-EG"):"—";
 function node(tag,props={},...children){
@@ -139,6 +139,25 @@ const views={
   host.append(table(["الاسم","النقاط المطلوبة","الحالة","الإجراءات"],(d.rewards||[]).map(r=>[r.name,fmt(r.points_required),r.is_active?"نشطة":"متوقفة",node("div",{className:"toolbar"},button("تعديل",async()=>{const name=prompt("اسم المكافأة",r.name);if(name===null)return;const points=prompt("عدد النقاط المطلوبة",String(r.points_required));if(points===null)return;await call("update-reward",{reward_id:r.id,name,points_required:Number(points)});await reload()}),button(r.is_active?"إيقاف":"تفعيل",async()=>{await call("update-reward",{reward_id:r.id,is_active:!r.is_active});await reload()}))])));
   const name=input("text",{required:true,minLength:2,maxLength:120}),points=input("number",{required:true,min:1,max:100000000,step:1});
   host.append(node("h3",{text:"مكافأة جديدة"}));form(host,[field("اسم المكافأة",name),field("النقاط المطلوبة",points)],"إضافة المكافأة",async()=>{await call("create-reward",{name:name.value,points_required:Number(points.value)});await reload()});
+ },
+
+ async redemptions(host,call){
+  host.replaceChildren(node("h3",{text:"سجل استبدال المكافآت"}));
+  const results=node("div"),detail=node("div"),filter=select([["","كل الحالات"],["completed","مكتملة"],["pending","معلقة"],["cancelled","ملغاة"]],"");let revision=0;
+  async function load(page=1){const v=++revision;detail.replaceChildren();const d=await call("list-redemptions",{page,page_size:20,...(filter.value?{status:filter.value}:{})});if(v!==revision)return;
+   results.replaceChildren(table(["التاريخ","النقاط","الحالة","الإجراءات"],(d.redemptions||[]).map(r=>[date(r.created_at),fmt(r.points_spent),statusText(r.status),button("التفاصيل",async()=>{const x=await call("get-redemption-details",{redemption_id:r.id});if(v!==revision)return;const item=x.redemption;if(!item)throw Error("العملية غير موجودة");detail.replaceChildren(node("h3",{text:"تفاصيل الاسترداد"}),notice((item.customers?.full_name||item.customer_id)+" · "+(item.rewards?.name||item.reward_id)+" · "+fmt(item.points_spent)+" نقطة · "+statusText(item.status)));if(item.status==="completed")detail.append(button("إلغاء ورد النقاط",async()=>{if(!confirm("إلغاء الاسترداد وإعادة النقاط إلى العميل؟"))return;await call("cancel-redemption",{redemption_id:item.id});await load(page)}))})])));
+   pagination(results,{page:d.page,total:d.total,total_pages:Math.ceil(d.total/d.page_size)},load);
+  }
+  host.append(node("div",{className:"toolbar"},filter,button("عرض",()=>load())),results,detail);await load();
+ },
+ async wallet(host,call){
+  host.replaceChildren(node("h3",{text:"كروت الولاء الرقمية"}),notice("عرض الكروت وتفاصيلها دون كشف رموز الوصول السرية."));
+  const results=node("div"),detail=node("div");let revision=0;
+  async function load(page=1){const v=++revision;detail.replaceChildren();const d=await call("list-wallet-cards",{page,page_size:20});if(v!==revision)return;
+   results.replaceChildren(table(["رقم الكارت","النوع","الحالة","التاريخ","التفاصيل"],(d.wallet_cards||[]).map(r=>[r.serial_number,r.wallet_type,statusText(r.status),date(r.created_at),button("عرض",async()=>{const x=await call("get-wallet-card-details",{card_id:r.id});if(v!==revision)return;const item=x.wallet_card;if(!item)throw Error("الكارت غير موجود");detail.replaceChildren(node("h3",{text:"تفاصيل الكارت"}),notice((item.customers?.full_name||item.customer_id)+" · "+item.serial_number+" · "+fmt(item.customers?.points_balance)+" نقطة · "+statusText(item.status)))})])));
+   pagination(results,{page:d.page,total:d.total,total_pages:Math.ceil(d.total/d.page_size)},load);
+  }
+  host.append(results,detail);await load();
  },
  async transactions(host,call){
   host.replaceChildren(node("h3",{text:"المعاملات"}));const result=node("div"),status=select([["","كل الحالات"],["completed","مكتملة"],["pending","معلقة"],["cancelled","ملغاة"]],"");
