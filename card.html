@@ -18,7 +18,7 @@
 <div class="head"><div id="fallback" class="fallback">5</div><img id="logo" class="logo" alt="شعار المتجر" hidden><div><div id="store" class="store">اسم المتجر</div><div class="sub">LOYALTY MEMBER CARD</div></div><span class="active">نشط</span></div>
 <div class="divider"></div><div class="label">مرحباً بك في برنامج الولاء</div><div id="customer" class="customer">اسم العميل</div>
 <div class="points"><div><small>رصيد نقاطك الحالي</small><div><span id="points" class="number">0</span> <b>نقطة</b></div></div><div class="star">★</div></div>
-<div class="meta"><div>رقم العضوية<strong id="serial">—</strong></div><div>نوع البطاقة<strong>WEB MEMBER</strong></div></div>
+<section id="stampProgress" class="notice" hidden><b>برنامج الأختام</b><div id="stampCount" style="font-size:24px;font-weight:800;margin:6px 0"></div><div id="stampReward"></div><progress id="stampBar" style="width:100%;margin-top:10px" value="0" max="1"></progress></section><div class="meta"><div>رقم العضوية<strong id="serial">—</strong></div><div>نوع البطاقة<strong>WEB MEMBER</strong></div></div>
 </section>
 <section id="qrPanel" class="qr" hidden><b>كارت العضوية الخاص بك</b><p>اعرض هذا الرمز عند الكاشير للتعرف على عضويتك</p><div id="qrcode"></div><div class="footqr">احتفظ بهذا الرمز ولا تشاركه علنًا</div></section>
 <div id="error" class="error"></div><div id="notice" class="notice" hidden>رصيد النقاط بيتحدث عند فتح الكارت بعد تسجيل المشتريات. <b>لا يمكن إضافة النقاط من صفحة العميل.</b></div>
@@ -40,6 +40,7 @@ document.getElementById("store").textContent=d.store_name||"متجر Velora";
 document.getElementById("customer").textContent=d.customer_name||"عميلنا العزيز";
 document.getElementById("points").textContent=Number(d.points_balance||0).toLocaleString("ar-EG");
 document.getElementById("serial").textContent=d.serial_number||"—";
+if(d.stamps?.enabled&&Number(d.stamps.stamps_required)>=2){const count=Number(d.stamps.balance||0),goal=Number(d.stamps.stamps_required);document.getElementById("stampCount").textContent=count.toLocaleString("ar-EG")+" / "+goal.toLocaleString("ar-EG")+" ختم";document.getElementById("stampReward").textContent=count>=goal?"مكافأتك متاحة: "+d.stamps.reward_name:"باقي "+(goal-count).toLocaleString("ar-EG")+" ختم للحصول على "+d.stamps.reward_name;const bar=document.getElementById("stampBar");bar.max=goal;bar.value=Math.min(count,goal);document.getElementById("stampProgress").hidden=false;}
 if(d.store_logo){const img=document.getElementById("logo");img.onload=()=>{img.hidden=false;document.getElementById("fallback").hidden=true;};try{const u=new URL(d.store_logo);if(u.protocol==="https:"){img.referrerPolicy="no-referrer";img.src=u.href;}}catch(_){}}
 document.getElementById("card").hidden=false;document.getElementById("qrPanel").hidden=false;document.getElementById("notice").hidden=false;loading.hidden=true;
 if(window.QRCode){new QRCode(document.getElementById("qrcode"),{text:token.toLowerCase(),width:170,height:170,colorDark:"#111",colorLight:"#f8f8f5",correctLevel:QRCode.CorrectLevel.M});}else{document.getElementById("qrcode").textContent="تعذر تحميل QR. تحقق من اتصال الإنترنت.";}
