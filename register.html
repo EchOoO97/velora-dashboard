@@ -1,0 +1,27 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Velora | تسجيل العضوية</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#183548;font-family:Tahoma,Arial,sans-serif;padding:20px}main{max-width:440px;margin:5vh auto;background:white;border:1px solid #e2eaf0;border-radius:20px;padding:26px}h1{font-size:23px}label{display:block;margin:17px 0 8px;font-size:14px}input:not([type=checkbox]){width:100%;padding:13px;border:1px solid #cbd5dd;border-radius:9px;font:inherit}button,a.action{display:inline-block;margin-top:18px;background:#15566a;color:white;border:0;border-radius:9px;padding:12px 18px;font:inherit;text-decoration:none;cursor:pointer}button:disabled{opacity:.5}.message,.error,.hint{line-height:1.8;font-size:14px}.error{color:#ad3535}.hint{color:#657989}.consent{display:flex;gap:8px;align-items:flex-start;line-height:1.8}.consent input{margin-top:6px}[hidden]{display:none!important}</style></head><body><main><h1>Velora · انضم لبرنامج الولاء</h1><p id="store" class="hint"></p><p id="status" role="status" class="message"></p><form id="form" hidden><label for="fullName">الاسم</label><input id="fullName" required maxlength="120" autocomplete="name"><label for="phone">رقم الهاتف</label><input id="phone" type="tel" required maxlength="24" autocomplete="tel" dir="ltr"><label for="email">البريد الإلكتروني (اختياري)</label><input id="email" type="email" maxlength="254" autocomplete="email"><label class="consent"><input id="consent" type="checkbox" required><span>أوافق على حفظ بيانات العضوية لدى المتجر لتقديم برنامج الولاء، ويمكنني التواصل مع المتجر لتعديلها أو طلب حذفها.</span></label><button id="submit">إنشاء كارت الولاء</button></form><section id="result" hidden><h2 id="resultStore"></h2><p class="hint">رابط الكارت خاص بك. لا تنشره أو تشاركه علنًا.</p><a class="action" id="openCard">افتح كارتك</a> <button id="copyCard" type="button">نسخ الرابط</button></section></main><script>
+const SUPABASE_URL = "https://tmxdujzbhbygywxccoye.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6";
+
+const $=id=>document.getElementById(id);
+const slug=new URLSearchParams(location.search).get("store")||"";
+function status(message,bad=false){$("status").textContent=message;$("status").className=bad?"error":"message";}
+if(!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(slug))status("رابط التسجيل غير صالح. اطلب الرابط الصحيح من المتجر.",true);
+else{$("store").textContent=slug;$("form").hidden=false;status("سجّل بياناتك للحصول على كارت الولاء الرقمي.");}
+$("form").addEventListener("submit",async e=>{
+ e.preventDefault();if($("submit").disabled)return;
+ const phone=$("phone").value.trim().replace(/[٠-٩]/g,x=>String(x.charCodeAt(0)-1632)).replace(/[۰-۹]/g,x=>String(x.charCodeAt(0)-1776)).replace(/[\s()-]/g,"");
+ if(!/^\+?[0-9]{8,15}$/.test(phone)){status("أدخل رقم هاتف صحيح.",true);return;}
+ if(!$("consent").checked){status("وافق على تسجيل بيانات العضوية أولاً.",true);return;}
+ const body={store_slug:slug,full_name:$("fullName").value.trim(),phone,email:$("email").value.trim()||null};
+ $("submit").disabled=true;status("جارٍ إنشاء العضوية...");
+ try{
+  const res=await fetch(SUPABASE_URL+"/functions/v1/register-customer",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify(body)});
+  const data=await res.json();
+  if(!res.ok||!data.success){if(res.status===429)throw Error("تم الوصول للحد المؤقت للمحاولات. حاول بعد "+Math.ceil((data.retry_after||600)/60)+" دقيقة.");throw Error(data.error||"تعذر التسجيل.");}
+  if(!/^[a-f0-9]{32}$/i.test(data.public_token||""))throw Error("تم التسجيل لكن تعذر الحصول على رابط الكارت. تواصل مع المتجر.");
+  const url=new URL("card.html",location.href);url.hash="token="+data.public_token;
+  $("openCard").href=url.href;$("resultStore").textContent=data.store_name||slug;$("form").hidden=true;$("form").reset();$("result").hidden=false;status("تم إنشاء كارت الولاء. احتفظ بالرابط لنفسك.");
+  $("copyCard").onclick=async()=>{try{await navigator.clipboard.writeText(url.href);status("تم نسخ رابط الكارت.")}catch(_){status("افتح الكارت واحفظ الرابط من المتصفح.",true)}};
+ }catch(err){status(err.message||"تعذر التسجيل. تواصل مع المتجر.",true)}finally{$("submit").disabled=false;}
+});
+</script></body></html>
