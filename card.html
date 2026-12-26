@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101113"><title>كارت الولاء | Velora</title>
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#101113"><title>كارت الولاء | Velora</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
@@ -27,21 +27,22 @@
 (async()=>{
 const SUPABASE_URL="https://tmxdujzbhbygywxccoye.supabase.co";
 const PUBLISHABLE_KEY="sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6";
-const token=new URLSearchParams(location.search).get("token");
+const token=new URLSearchParams(location.hash.slice(1)).get("token")||new URLSearchParams(location.search).get("token");
+if(token&&/^[a-f0-9]{32}$/i.test(token))history.replaceState(null,"",location.pathname+"#token="+token.toLowerCase());
 const loading=document.getElementById("loading"), errorBox=document.getElementById("error");
 function fail(message){loading.hidden=true;errorBox.textContent=message;errorBox.style.display="block";}
 if(!token||!/^[a-f0-9]{32}$/i.test(token)){fail("رابط الكارت غير صحيح. برجاء استخدام رابط العضوية المرسل من المتجر.");return;}
 try{
-const res=await fetch(SUPABASE_URL+"/functions/v1/get-customer-card",{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+PUBLISHABLE_KEY},body:JSON.stringify({public_token:token})});
+const res=await fetch(SUPABASE_URL+"/functions/v1/get-customer-card",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+PUBLISHABLE_KEY},body:JSON.stringify({public_token:token.toLowerCase()})});
 const result=await res.json();if(!res.ok||!result.success||!result.card)throw new Error(result.error||"تعذر تحميل الكارت حاليًا.");
 const d=result.card;
 document.getElementById("store").textContent=d.store_name||"متجر Velora";
 document.getElementById("customer").textContent=d.customer_name||"عميلنا العزيز";
 document.getElementById("points").textContent=Number(d.points_balance||0).toLocaleString("ar-EG");
 document.getElementById("serial").textContent=d.serial_number||"—";
-if(d.store_logo){const img=document.getElementById("logo");img.onload=()=>{img.hidden=false;document.getElementById("fallback").hidden=true;};img.src=d.store_logo;}
+if(d.store_logo){const img=document.getElementById("logo");img.onload=()=>{img.hidden=false;document.getElementById("fallback").hidden=true;};try{const u=new URL(d.store_logo);if(u.protocol==="https:"){img.referrerPolicy="no-referrer";img.src=u.href;}}catch(_){}}
 document.getElementById("card").hidden=false;document.getElementById("qrPanel").hidden=false;document.getElementById("notice").hidden=false;loading.hidden=true;
-if(window.QRCode){new QRCode(document.getElementById("qrcode"),{text:location.href,width:170,height:170,colorDark:"#111",colorLight:"#f8f8f5",correctLevel:QRCode.CorrectLevel.M});}else{document.getElementById("qrcode").textContent="تعذر تحميل QR. تحقق من اتصال الإنترنت.";}
+if(window.QRCode){new QRCode(document.getElementById("qrcode"),{text:token.toLowerCase(),width:170,height:170,colorDark:"#111",colorLight:"#f8f8f5",correctLevel:QRCode.CorrectLevel.M});}else{document.getElementById("qrcode").textContent="تعذر تحميل QR. تحقق من اتصال الإنترنت.";}
 }catch(e){fail(e.message||"حدث خطأ أثناء تحميل الكارت.");}
 })();
 </script></body></html>
