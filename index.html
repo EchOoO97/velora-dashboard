@@ -13,88 +13,71 @@ button{font:inherit;cursor:pointer;border:0}.app{max-width:1500px;margin:auto;pa
 @media(max-width:1000px){.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:205px minmax(0,1fr)}.content-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.app{padding:13px}.layout{grid-template-columns:1fr}.sidebar{position:static;padding:10px}.nav{display:grid;grid-template-columns:repeat(2,1fr)}.side-label,.side-bottom{display:none}.welcome h2{font-size:20px}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:22px}.quick{grid-template-columns:repeat(2,1fr)}.topbar{margin-bottom:15px}.brand h1{font-size:20px}}
 </style>
-</head>
-<body>
-<div class="app">
-  <header class="topbar">
-    <div class="brand"><div class="logo">V</div><div><h1>Velora</h1><small>LOYALTY PLATFORM</small></div></div>
-    <div class="tools"><button class="langbtn" id="langBtn">English</button><button class="iconbtn" id="themeBtn" aria-label="Toggle theme">☾</button><div class="avatar">A</div></div>
-  </header>
-  <div class="layout">
-    <aside class="sidebar">
-      <div class="side-label" data-i18n="mainMenu">القائمة الرئيسية</div>
-      <nav class="nav" id="nav">
-        <button class="active" data-page="dashboard"><span class="ico">▦</span><span data-i18n="dashboard">الرئيسية</span></button>
-        <button data-page="stores"><span class="ico">▣</span><span data-i18n="stores">المحلات</span></button>
-        <button data-page="customers"><span class="ico">♙</span><span data-i18n="customers">العملاء</span></button>
-        <button data-page="programs"><span class="ico">✧</span><span data-i18n="programs">برامج الولاء</span></button>
-        <button data-page="wallet"><span class="ico">▤</span><span data-i18n="wallet">الكروت الرقمية</span></button>
-        <button data-page="transactions"><span class="ico">⇄</span><span data-i18n="transactions">المعاملات</span></button>
-        <button data-page="rewards"><span class="ico">♜</span><span data-i18n="rewards">المكافآت</span></button>
-        <button data-page="reports"><span class="ico">▥</span><span data-i18n="reports">التقارير</span></button>
-        <button data-page="subscriptions"><span class="ico">▱</span><span data-i18n="subscriptions">الاشتراكات</span></button>
-        <button data-page="settings"><span class="ico">⚙</span><span data-i18n="settings">الإعدادات</span></button>
-      </nav>
-      <div class="side-bottom"><span>Velora © 2026</span><span>v0.1.0</span></div>
-    </aside>
-    <main class="main" id="main">
-      <section class="welcome"><div><h2 data-i18n="welcome">أهلاً بك في Velora</h2><p data-i18n="subtitle">إليك ملخص أداء منصتك اليوم.</p></div><div class="status" data-i18n="online">● النظام يعمل</div></section>
-      <section class="stats">
-        <article class="card stat"><div class="stat-head"><span data-i18n="totalStores">إجمالي المحلات</span><span class="stat-icon">▣</span></div><strong>128</strong><div class="growth">↗ 12.5% <span data-i18n="growth">مقارنة بالفترة السابقة</span></div></article>
-        <article class="card stat"><div class="stat-head"><span data-i18n="totalCustomers">إجمالي العملاء</span><span class="stat-icon">♙</span></div><strong>8,549</strong><div class="growth">↗ 18.2% <span data-i18n="growth">مقارنة بالفترة السابقة</span></div></article>
-        <article class="card stat"><div class="stat-head"><span data-i18n="activeCards">الكروت النشطة</span><span class="stat-icon">▤</span></div><strong>6,320</strong><div class="growth">↗ 9.4% <span data-i18n="growth">مقارنة بالفترة السابقة</span></div></article>
-        <article class="card stat"><div class="stat-head"><span data-i18n="pointsIssued">النقاط الممنوحة</span><span class="stat-icon">✧</span></div><strong>245.8K</strong><div class="growth">↗ 22.1% <span data-i18n="growth">مقارنة بالفترة السابقة</span></div></article>
-      </section>
-      <section class="content-grid">
-        <article class="card">
-          <div class="card-title"><h3 data-i18n="performance">نظرة على الأداء</h3><select class="select" id="period"><option value="7" data-i18n="last7">آخر 7 أيام</option><option value="30" data-i18n="last30">آخر 30 يوم</option><option value="365" data-i18n="last12">آخر 12 شهر</option></select></div>
-          <div class="chart-total"><div><div class="muted" data-i18n="sales">إجمالي المبيعات</div><strong>284,650 <small style="font-size:12px;color:var(--muted)">EGP</small></strong></div><span class="growth">↗ 18.6%</span></div>
-          <div class="chart-wrap"><svg viewBox="0 0 600 180" preserveAspectRatio="none" aria-label="Sales chart"><path class="gridline" d="M0 30H600 M0 75H600 M0 120H600 M0 165H600"/><path class="chart-area" d="M0 135 L85 112 L170 124 L255 72 L340 91 L425 49 L510 64 L600 17 L600 180 L0 180Z"/><path class="chart-line" d="M0 135 L85 112 L170 124 L255 72 L340 91 L425 49 L510 64 L600 17"/></svg></div>
-          <div class="chart-labels"><span>Sat</span><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div>
-        </article>
-        <article class="card">
-          <div class="card-title"><h3 data-i18n="latestStores">أحدث المحلات</h3><span class="muted" data-i18n="all">الكل</span></div>
-          <div class="mini-list">
-            <div class="mini-row"><div class="store-left"><div class="store-logo">N</div><div><div class="store-name">Nova Fashion</div><div class="store-meta">Fashion · Alexandria</div></div></div><span class="pill">Active</span></div>
-            <div class="mini-row"><div class="store-left"><div class="store-logo">C</div><div><div class="store-name">Coffee Corner</div><div class="store-meta">Cafe · Cairo</div></div></div><span class="pill">Active</span></div>
-            <div class="mini-row"><div class="store-left"><div class="store-logo">U</div><div><div class="store-name">Urban Store</div><div class="store-meta">Retail · Giza</div></div></div><span class="pill">Active</span></div>
-            <div class="mini-row"><div class="store-left"><div class="store-logo">B</div><div><div class="store-name">Bloom Beauty</div><div class="store-meta">Beauty · Alexandria</div></div></div><span class="pill">Pending</span></div>
-          </div>
-        </article>
-      </section>
-      <section class="card table-card" style="margin-bottom:16px">
-        <div class="card-title"><h3 data-i18n="recentTransactions">أحدث المعاملات</h3><button class="select" data-action="transactions" data-i18n="viewAll">عرض الكل</button></div>
-        <div class="table-wrap"><table><thead><tr><th data-i18n="store">المحل</th><th data-i18n="customer">العميل</th><th data-i18n="purchase">قيمة الشراء</th><th data-i18n="points">النقاط</th><th data-i18n="status">الحالة</th></tr></thead><tbody>
-          <tr><td>Nova Fashion</td><td>أحمد محمد</td><td>1,250 EGP</td><td class="points">+125</td><td><span class="status-pill" data-i18n="completed">مكتملة</span></td></tr>
-          <tr><td>Coffee Corner</td><td>سارة علي</td><td>320 EGP</td><td class="points">+32</td><td><span class="status-pill" data-i18n="completed">مكتملة</span></td></tr>
-          <tr><td>Urban Store</td><td>محمود حسن</td><td>850 EGP</td><td class="points">+85</td><td><span class="status-pill pending" data-i18n="pending">معلقة</span></td></tr>
-          <tr><td>Nova Fashion</td><td>منى خالد</td><td>540 EGP</td><td class="points">+54</td><td><span class="status-pill" data-i18n="completed">مكتملة</span></td></tr>
-        </tbody></table></div>
-      </section>
-      <section class="card"><div class="card-title"><h3 data-i18n="quickActions">إجراءات سريعة</h3></div><div class="quick">
-        <button data-action="stores"><span>＋</span><span data-i18n="addStore">إضافة محل جديد</span></button>
-        <button data-action="customers"><span>♙</span><span data-i18n="addCustomer">إضافة عميل</span></button>
-        <button data-action="programs"><span>✧</span><span data-i18n="createProgram">إنشاء برنامج ولاء</span></button>
-        <button data-action="wallet"><span>▤</span><span data-i18n="issueCard">إصدار كارت</span></button>
-      </div></section>
-    </main>
-  </div>
-</div>
-<div class="toast" id="toast">This section is coming soon</div>
-<script>
-const translations={
-ar:{mainMenu:"القائمة الرئيسية",dashboard:"الرئيسية",stores:"المحلات",customers:"العملاء",programs:"برامج الولاء",wallet:"الكروت الرقمية",transactions:"المعاملات",rewards:"المكافآت",reports:"التقارير",subscriptions:"الاشتراكات",settings:"الإعدادات",welcome:"أهلاً بك في Velora",subtitle:"إليك ملخص أداء منصتك اليوم.",online:"● النظام يعمل",totalStores:"إجمالي المحلات",totalCustomers:"إجمالي العملاء",activeCards:"الكروت النشطة",pointsIssued:"النقاط الممنوحة",growth:"مقارنة بالفترة السابقة",performance:"نظرة على الأداء",last7:"آخر 7 أيام",last30:"آخر 30 يوم",last12:"آخر 12 شهر",sales:"إجمالي المبيعات",latestStores:"أحدث المحلات",all:"الكل",recentTransactions:"أحدث المعاملات",store:"المحل",customer:"العميل",purchase:"قيمة الشراء",points:"النقاط",status:"الحالة",completed:"مكتملة",pending:"معلقة",viewAll:"عرض الكل",quickActions:"إجراءات سريعة",addStore:"إضافة محل جديد",addCustomer:"إضافة عميل",createProgram:"إنشاء برنامج ولاء",issueCard:"إصدار كارت",coming:"هذا القسم قيد التطوير"},
-en:{mainMenu:"MAIN MENU",dashboard:"Dashboard",stores:"Stores",customers:"Customers",programs:"Loyalty Programs",wallet:"Wallet Cards",transactions:"Transactions",rewards:"Rewards",reports:"Reports",subscriptions:"Subscriptions",settings:"Settings",welcome:"Welcome to Velora",subtitle:"Here is your platform performance today.",online:"● System operational",totalStores:"Total Stores",totalCustomers:"Total Customers",activeCards:"Active Cards",pointsIssued:"Points Issued",growth:"vs previous period",performance:"Performance Overview",last7:"Last 7 days",last30:"Last 30 days",last12:"Last 12 months",sales:"Total Sales",latestStores:"Latest Stores",all:"All",recentTransactions:"Recent Transactions",store:"Store",customer:"Customer",purchase:"Purchase Value",points:"Points",status:"Status",completed:"Completed",pending:"Pending",viewAll:"View all",quickActions:"Quick Actions",addStore:"Add New Store",addCustomer:"Add Customer",createProgram:"Create Loyalty Program",issueCard:"Issue a Card",coming:"This section is under development"}
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+[hidden]{display:none!important}.admin-login{max-width:420px;margin:9vh auto;padding:28px}.admin-field{display:block;margin:14px 0}.admin-field span{display:block;margin-bottom:6px;font-size:13px;color:var(--muted)}.admin-field input,.admin-field select,.admin-toolbar input,.admin-toolbar select{width:100%;background:var(--surface);color:var(--text);border:1px solid var(--line);padding:10px;border-radius:9px;font:inherit}.admin-btn{padding:10px 14px;background:var(--brand);color:white;border:0;border-radius:9px;font:inherit;cursor:pointer}.admin-btn.secondary{background:var(--surface2);color:var(--text)}.admin-btn:disabled{opacity:.5;cursor:default}.admin-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.admin-toolbar input,.admin-toolbar select{width:auto;max-width:100%}.admin-error{color:#d65c5c;margin:12px 0;font-size:13px}.admin-notice{background:var(--surface2);padding:12px;border-radius:10px;line-height:1.8;font-size:13px;margin:12px 0}.admin-form{max-width:540px}.admin-section{margin:18px 0}.admin-section h3{margin:0 0 12px}.admin-stat-label{color:var(--muted);font-size:13px}.admin-stat-number{font-size:26px;font-weight:700;margin-top:9px}.admin-login h2{margin-top:0}.admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+</style></head>
+<body><div class="app">
+<header class="topbar"><div class="brand"><div class="logo">V</div><div><h1>Velora</h1><small>PLATFORM ADMINISTRATION</small></div></div><div class="tools"><button class="iconbtn" id="themeBtn" aria-label="Toggle theme">☾</button><button class="admin-btn secondary" id="logout" hidden>تسجيل الخروج</button></div></header>
+<section id="login" class="card admin-login"><h2>إدارة منصة Velora</h2><p class="muted">تسجيل الدخول لحساب مدير المنصة فقط.</p><form id="loginForm"><label class="admin-field"><span>البريد الإلكتروني</span><input id="email" type="email" required autocomplete="username"></label><label class="admin-field"><span>كلمة المرور</span><input id="password" type="password" required autocomplete="current-password"></label><button id="loginBtn" class="admin-btn" type="submit">تسجيل الدخول</button><div id="loginError" class="admin-error" role="alert"></div></form><a href="store-dashboard.html">دخول أصحاب المتاجر</a></section>
+<div id="adminApp" class="layout" hidden><aside class="sidebar"><div class="side-label">إدارة المنصة</div><nav id="nav" class="nav"></nav><div class="side-bottom"><span>Velora</span><span>Admin</span></div></aside><main class="main"><section class="welcome"><div><h2 id="heading"></h2><p id="subtitle"></p></div></section><div id="content"></div></main></div>
+</div><script>
+const SUPABASE_URL = "https://tmxdujzbhbygywxccoye.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6";
+
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+const titles={dashboard:"ملخص المنصة",stores:"المتاجر",subscriptions:"الاشتراكات",customers:"العملاء",programs:"برامج الولاء",wallet:"الكروت",transactions:"المعاملات",rewards:"المكافآت"};
+const states={active:"نشط",pending:"قيد التجهيز",suspended:"موقوف",trial:"تجريبي",expired:"منتهي",cancelled:"ملغى",blocked:"محظور",disabled:"معطل",completed:"مكتملة"};
+let admin=null,epoch=0;
+const textState=x=>states[x]||x||"—",fmt=x=>x==null?"—":Number(x).toLocaleString("ar-EG"),dt=x=>x?new Date(x).toLocaleString("ar-EG"):"—";
+function el(tag,props={},...children){const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==="text")e.textContent=String(v??"");else if(k==="className")e.className=v;else if(v!==undefined&&v!==null)e[k]=v}for(const c of children.flat())if(c!==null&&c!==undefined)e.append(c instanceof Node?c:document.createTextNode(String(c)));return e}
+const note=t=>el("div",{className:"admin-notice",text:t});
+function btn(t,fn,secondary=true){const b=el("button",{type:"button",className:"admin-btn"+(secondary?" secondary":""),text:t});b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message||"تعذر تنفيذ العملية")}finally{b.disabled=false}};return b}
+const field=(t,e)=>el("label",{className:"admin-field"},el("span",{text:t}),e);
+const input=(type,props={})=>el("input",{type,...props});
+function select(options,value){return el("select",{},options.map(([v,t])=>el("option",{value:v,text:t,selected:v===value})))}
+function table(headers,rows){if(!rows.length)return note("لا توجد بيانات.");return el("div",{className:"table-wrap"},el("table",{},el("thead",{},el("tr",{},headers.map(t=>el("th",{text:t})))),el("tbody",{},rows.map(r=>el("tr",{},r.map(c=>el("td",{},c instanceof Node?c:String(c??"—"))))))))}
+function card(title,...children){return el("section",{className:"card admin-section"},el("h3",{text:title}),...children)}
+function form(host,fields,action,fn){const error=el("div",{className:"admin-error",role:"alert"}),button=el("button",{className:"admin-btn",type:"submit",text:action}),f=el("form",{className:"admin-form"},fields,button,error);host.append(f);f.onsubmit=async e=>{e.preventDefault();button.disabled=true;error.textContent="";try{await fn()}catch(err){error.textContent=err.message||"تعذر تنفيذ العملية"}finally{button.disabled=false}}}
+async function data(q){const r=await q;if(r.error)throw Error(r.error.message);return r.data}
+async function count(tableName,filter){let q=sb.from(tableName).select("id",{count:"exact",head:true});if(filter)q=q.eq(...filter);const r=await q;if(r.error)throw Error(r.error.message);return r.count??0}
+async function rpc(name,args){const r=await data(sb.rpc(name,args));if(!r?.success)throw Error("لم يتم تنفيذ العملية");return r}
+function showLogin(message=""){epoch++;admin=null;$("content").replaceChildren();$("adminApp").hidden=true;$("logout").hidden=true;$("login").hidden=false;$("loginError").textContent=message}
+async function start(u){const p=await data(sb.from("profiles").select("id,platform_role").eq("id",u.id).single());if(p?.platform_role!=="super_admin")throw Error("الحساب ليس مديرًا للمنصة.");admin=u;$("login").hidden=true;$("adminApp").hidden=false;$("logout").hidden=false;await render("dashboard")}
+$("loginForm").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;$("loginError").textContent="";try{const {data:r,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw Error("تعذر تسجيل الدخول.");await start(r.user)}catch(err){await sb.auth.signOut();showLogin(err.message)}finally{$("loginBtn").disabled=false;$("password").value=""}};
+$("logout").onclick=async()=>{await sb.auth.signOut();showLogin()};
+$("themeBtn").onclick=()=>{const dark=document.documentElement.dataset.theme!=="dark";document.documentElement.dataset.theme=dark?"dark":"light";$("themeBtn").textContent=dark?"☀":"☾"};
+for(const [key,title] of Object.entries(titles)){$("nav").append(el("button",{type:"button",text:title}));$("nav").lastChild.dataset.page=key;$("nav").lastChild.onclick=()=>render(key)}
+async function render(key){if(!admin)return;const ticket=++epoch;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===key));$("heading").textContent=titles[key];$("subtitle").textContent="إدارة بيانات المنصة الفعلية";const host=el("div",{},note("جارٍ تحميل البيانات..."));$("content").replaceChildren(host);const refresh=()=>ticket===epoch?render(key):Promise.resolve();try{await views[key](host,refresh)}catch(e){if(ticket===epoch)host.replaceChildren(note(e.message),btn("إعادة المحاولة",refresh))}}
+function pagination(host,page,total,fn){const prev=btn("السابق",()=>fn(page-1)),next=btn("التالي",()=>fn(page+1));prev.disabled=page<=1;next.disabled=page*30>=total;host.append(el("div",{className:"admin-toolbar"},prev,el("span",{text:"صفحة "+page+" · "+fmt(total)+" سجل"}),next))}
+async function paged(host,tableName,columns,headers,row,filter){let sequence=0;async function load(page=1){const rev=++sequence;let q=sb.from(tableName).select(columns,{count:"exact"}).order("id",{ascending:true}).range((page-1)*30,page*30-1);if(filter)q=filter(q);const r=await q;if(r.error)throw Error(r.error.message);if(rev!==sequence)return;host.replaceChildren(table(headers,(r.data||[]).map(row)));pagination(host,page,r.count??0,load)}await load()}
+const views={
+ async dashboard(host){
+ const metrics=await Promise.all([count("stores"),count("stores",["status","active"]),count("customers"),count("wallet_cards",["status","active"]),count("transactions",["status","completed"]),count("subscriptions",["status","active"])]);const labels=["المتاجر","المتاجر النشطة","العملاء","الكروت النشطة","المعاملات المكتملة","الاشتراكات النشطة"];
+ host.replaceChildren(el("div",{className:"stats"},metrics.map((v,i)=>el("article",{className:"card stat"},el("div",{className:"admin-stat-label",text:labels[i]}),el("div",{className:"admin-stat-number",text:fmt(v)})))),note("الأرقام من قاعدة البيانات. لا يتم جمع المبيعات بعملات مختلفة أو عرض نمو افتراضي."));
+ },
+ async stores(host,refresh){
+ const list=el("div"),onboard=card("إضافة متجر");host.replaceChildren(card("المتاجر المسجلة",list),onboard);
+ await paged(list,"stores","id,name,slug,status,created_at",["الاسم","المعرف","الحالة","الإجراءات"],s=>[s.name,s.slug,textState(s.status),el("div",{className:"admin-actions"},btn("تفعيل",async()=>{if(s.status==="active")return;if(!confirm("تفعيل المتجر "+s.name+"؟"))return;await data(sb.from("stores").update({status:"active"}).eq("id",s.id).select("id").single());await refresh()}),btn("إيقاف",async()=>{if(s.status==="suspended")return;if(!confirm("إيقاف وصول المتجر "+s.name+"؟ لا يتم حذف البيانات."))return;await data(sb.from("stores").update({status:"suspended"}).eq("id",s.id).select("id").single());await refresh()}))]);
+ const name=input("text",{required:true,minLength:2,maxLength:120}),slug=input("text",{required:true,pattern:"[a-z0-9][a-z0-9-]{1,79}",placeholder:"my-store"}),email=input("email",{required:true}),currency=input("text",{required:true,maxLength:3,value:"EGP",pattern:"[A-Za-z]{3}"}),rate=input("number",{required:true,min:"0.0001",max:10000,step:"any",value:"1"});
+ onboard.append(note("المتجر يبدأ قيد التجهيز. يجب أن يكون حساب المالك موجودًا بالفعل، ثم يمكن تفعيله يدويًا. لا يتم إنشاء كلمة مرور أو إرسال بريد تلقائيًا."));
+ form(onboard,[field("اسم المتجر",name),field("المعرف الفريد",slug),field("البريد المسجل للمالك",email),field("العملة (رمز ISO)",currency),field("النقاط لكل وحدة عملة",rate)],"إنشاء المتجر",async()=>{const owners=await data(sb.from("profiles").select("id").eq("email",email.value.trim().toLowerCase()).eq("platform_role","user").limit(2));if(owners?.length!==1)throw Error("لم يتم العثور على حساب مالك واحد بهذا البريد.");await rpc("platform_create_store",{p_name:name.value,p_slug:slug.value.trim(),p_owner_id:owners[0].id,p_currency:currency.value.trim().toUpperCase(),p_points_rate:Number(rate.value)});await refresh()});
+ },
+ async subscriptions(host,refresh){
+ const list=el("div"),edit=card("تسجيل أو تحديث اشتراك");host.replaceChildren(card("الاشتراكات المسجلة",list),edit);
+ await paged(list,"subscriptions","id,store_id,plan_name,status,starts_at,ends_at,stores(name)",["المتجر","الخطة","الحالة","البداية","النهاية"],s=>[s.stores?.name||s.store_id,s.plan_name,textState(s.status),dt(s.starts_at),dt(s.ends_at)]);
+ const storeSlug=input("text",{required:true,placeholder:"my-store"}),plan=input("text",{required:true,maxLength:80}),status=select([["trial","تجريبي"],["active","نشط"],["expired","منتهي"],["cancelled","ملغى"]],"trial"),start=input("date",{required:true}),end=input("date");
+ const now=new Date();start.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+ edit.append(note("إدارة يدوية للاشتراكات فقط؛ لا يتم خصم أموال ولا تغيير حالة المتجر تلقائيًا عند انتهاء الاشتراك."));
+ form(edit,[field("معرف المتجر",storeSlug),field("اسم الخطة",plan),field("الحالة",status),field("تاريخ البداية",start),field("تاريخ النهاية (اختياري)",end)],"حفظ الاشتراك",async()=>{const s=await data(sb.from("stores").select("id").eq("slug",storeSlug.value.trim()).maybeSingle());if(!s)throw Error("المتجر غير موجود.");const a=new Date(start.value+"T00:00:00"),b=end.value?new Date(end.value+"T00:00:00"):null;if(b&&b<=a)throw Error("تاريخ النهاية يجب أن يكون بعد البداية.");if(!confirm("حفظ حالة الاشتراك يدويًا؟"))return;await rpc("platform_set_subscription",{p_store_id:s.id,p_plan_name:plan.value,p_status:status.value,p_starts_at:a.toISOString(),p_ends_at:b?b.toISOString():null});await refresh()});
+ },
+ async customers(host){const list=el("div");host.replaceChildren(card("العملاء عبر المتاجر",list));await paged(list,"customers","id,full_name,points_balance,status,stores(name)",["الاسم","المتجر","الرصيد","الحالة"],r=>[r.full_name,r.stores?.name,fmt(r.points_balance),textState(r.status)])},
+ async programs(host){const list=el("div");host.replaceChildren(card("برامج الولاء",list));await paged(list,"loyalty_programs","id,name,currency,points_per_currency,is_active,stores(name)",["الاسم","المتجر","العملة","معدل النقاط","الحالة"],r=>[r.name,r.stores?.name,r.currency,fmt(r.points_per_currency),r.is_active?"نشط":"متوقف"])},
+ async wallet(host){const list=el("div");host.replaceChildren(card("الكروت الرقمية",list));await paged(list,"wallet_cards","id,serial_number,wallet_type,status,stores(name)",["الرقم","المتجر","النوع","الحالة"],r=>[r.serial_number,r.stores?.name,r.wallet_type,textState(r.status)])},
+ async transactions(host){const list=el("div");host.replaceChildren(card("المعاملات",note("القيم كما تم تسجيلها لكل متجر، دون جمع عملات مختلفة."),list));await paged(list,"transactions","id,reference_number,amount,points_earned,status,created_at,stores(name)",["الفاتورة","المتجر","القيمة","النقاط","الحالة","التاريخ"],r=>[r.reference_number,r.stores?.name,fmt(r.amount),fmt(r.points_earned),textState(r.status),dt(r.created_at)])},
+ async rewards(host){const list=el("div");host.replaceChildren(card("المكافآت",list));await paged(list,"rewards","id,name,points_required,is_active,stores(name)",["المكافأة","المتجر","النقاط","الحالة"],r=>[r.name,r.stores?.name,fmt(r.points_required),r.is_active?"نشطة":"متوقفة"])}
 };
-let lang="ar";
-const $=(s)=>document.querySelector(s);
-function setLanguage(next){lang=next;document.documentElement.lang=next;document.documentElement.dir=next==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;if(translations[next][k])el.textContent=translations[next][k]});$("#langBtn").textContent=next==="ar"?"English":"العربية"}
-$("#langBtn").addEventListener("click",()=>setLanguage(lang==="ar"?"en":"ar"));
-$("#themeBtn").addEventListener("click",()=>{const dark=document.documentElement.dataset.theme!=="dark";document.documentElement.dataset.theme=dark?"dark":"light";$("#themeBtn").textContent=dark?"☀":"☾"});
-$("#nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(!b)return;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.page!=="dashboard")showToast(translations[lang].coming)});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b)return;const target=document.querySelector(`[data-page="${b.dataset.action}"]`);if(target)target.click();});
-$("#period").addEventListener("change",e=>{const paths={7:"M0 135 L85 112 L170 124 L255 72 L340 91 L425 49 L510 64 L600 17",30:"M0 148 L85 128 L170 95 L255 112 L340 72 L425 83 L510 42 L600 17",365:"M0 155 L85 145 L170 130 L255 105 L340 115 L425 65 L510 40 L600 12"};const p=paths[e.target.value];$(".chart-line").setAttribute("d",p);$(".chart-area").setAttribute("d",p+" L600 180 L0 180Z")});
-let toastTimer;function showToast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2200)}
-</script>
-</body>
-</html>
+(async()=>{const {data:{session}}=await sb.auth.getSession();if(session?.user){try{await start(session.user)}catch(e){await sb.auth.signOut();showLogin(e.message)}}})();
+
+</script></body></html>
