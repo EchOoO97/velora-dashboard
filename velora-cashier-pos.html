@@ -164,60 +164,34 @@ function tokenFromText(value){
   return direct?direct[0]:null;
 }
 async function fetchCustomer(raw){
+  if(busy||!window.veloraEmployee)return;
+  const request=++customerRequest, targetStoreId=window.veloraEmployee.store_id;
+  selectedCustomer=null;reviewed=false;approved=false;$("customerBox").style.display="none";updateSummary();
   const token=tokenFromText(raw);
-  if(!token){setStatus("customerStatus","الكود غير واضح. لازم يكون رابط بطاقة فيه token أو Public Token مكوّن من 32 خانة.","bad");return;}
-  if(busy || !window.veloraEmployee)return;
-  const request=++customerRequest, storeId=window.veloraEmployee.store_id;
-  selectedCustomer=null; reviewed=false; approved=false; $("customerBox").style.display="none"; updateSummary();
+  if(!token){setStatus("customerStatus","رمز البطاقة غير صحيح.","bad");return;}
   setStatus("customerStatus","جاري تحميل بيانات العميل...");
   try{
-    const res=await fetch(SUPABASE_URL+"/functions/v1/get-customer-card",{
-      method:"POST",
-      headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+SUPABASE_PUBLISHABLE_KEY},
-      body:JSON.stringify({public_token:token})
-    });
-    const data=await res.json();
-    if(!res.ok||!data.success) {
-      throw new Error(data.error||data.message||"تعذر العثور على البطاقة");
-    }
-
-    if(request!==customerRequest || window.veloraEmployee?.store_id!==storeId)return;
-    // Accept the current API shape and compatible legacy field names.
-    const card = data.card || data.customer || data;
-    const customerName =
-      card.customer_name || card.full_name || card.name || "";
-    const customerId = card.customer_id || card.id || "";
-    const storeId = card.store_id || "";
-
-    if(!card || !customerId || !storeId) {
-      throw new Error("استجابة البطاقة ناقصة (معرف العميل أو المتجر). تأكد من نشر آخر نسخة من get-customer-card.");
-    }
-
-    if(window.veloraEmployee?.store_id!==card.store_id)throw Error("بطاقة العميل تابعة لمتجر آخر.");
-    selectedCustomer = {
-      ...card,
-      customer_id: customerId,
-      store_id: storeId,
-      customer_name: customerName || "عميل",
-      public_token: token
-    };
-
-    $("customerName").textContent = selectedCustomer.customer_name;
-    $("storeName").textContent = card.store_name || "";
-    $("points").textContent = card.points_balance ?? 0;
-    $("serial").textContent = card.serial_number || "";
-    $("customerBox").style.display="block";
-    setStatus("customerStatus","تم تحديد العميل بنجاح.","good");
-    updateSummary();
+    const {data,error}=await veloraAuth.functions.invoke("cashier-get-customer",{body:{store_id:targetStoreId,public_token:token.toLowerCase()}});
+    if(request!==customerRequest||window.veloraEmployee?.store_id!==targetStoreId)return;
+    if(error){let msg=error.message;try{const payload=await error.context?.json?.();msg=payload?.error||msg}catch(_){}throw Error(msg);}
+    const card=data?.card;
+    if(!data?.success||!card?.customer_id||card.store_id!==targetStoreId)throw Error("البطاقة غير متاحة لهذا المتجر.");
+    selectedCustomer={...card,public_token:token};
+    $("customerName").textContent=card.customer_name||"عميل";
+    $("storeName").textContent=card.store_name||"";
+    $("points").textContent=card.points_balance??0;
+    $("serial").textContent=card.serial_number||"";
+    $("customerBox").style.display="block";setStatus("customerStatus","تم تحديد العميل بنجاح.","good");updateSummary();
   }catch(e){if(request!==customerRequest)return;selectedCustomer=null;$("customerBox").style.display="none";setStatus("customerStatus",e.message||"حدث خطأ أثناء تحميل العميل.","bad");updateSummary();}
 }
+$("tokenInput").addEventListener("input",()=>{if(busy)return;customerRequest++;selectedCustomer=null;reviewed=false;approved=false;$("customerBox").style.display="none";updateSummary();});
 $("startScan").onclick=async()=>{
   try{
     if(!scanner) scanner=new Html5Qrcode("reader");
     await scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:240,height:240}},async decoded=>{
       $("tokenInput").value=decoded;
       await fetchCustomer(decoded);
-      await scanner.stop(); $("startScan").disabled=false; $("stopScan").disabled=true;
+      if(scanner.isScanning)await scanner.stop(); $("startScan").disabled=false; $("stopScan").disabled=true;
     });
     $("startScan").disabled=true;$("stopScan").disabled=false;setStatus("customerStatus","وجّه الكاميرا إلى QR العميل...");
   }catch(e){setStatus("customerStatus","تعذر تشغيل الكاميرا. اسمح للمتصفح باستخدام الكاميرا أو الصق التوكن يدويًا. "+e,"bad");}
