@@ -58,10 +58,21 @@ const views={
  host.replaceChildren(el("div",{className:"stats"},metrics.map((v,i)=>el("article",{className:"card stat"},el("div",{className:"admin-stat-label",text:labels[i]}),el("div",{className:"admin-stat-number",text:fmt(v)})))),note("الأرقام من قاعدة البيانات. لا يتم جمع المبيعات بعملات مختلفة أو عرض نمو افتراضي."));
  },
  async stores(host,refresh){
- const list=el("div"),onboard=card("إضافة متجر");host.replaceChildren(card("المتاجر المسجلة",list),onboard);
+ const list=el("div"),onboard=card("إضافة متجر");const invite=card("دعوة مالك متجر جديد");host.replaceChildren(card("المتاجر المسجلة",list),invite,onboard);
+ const inviteName=input("text",{required:true,minLength:2,maxLength:120}),inviteEmail=input("email",{required:true,maxLength:254}),inviteStatus=note("الدعوة ترسل رابطًا لصاحب المتجر لاختيار كلمة المرور. بعد إرسالها، أنشئ المتجر باستخدام نفس البريد. لا تمنح الدعوة وحدها صلاحية إدارة أي متجر.");
+ invite.append(inviteStatus);
+ form(invite,[field("اسم المالك",inviteName),field("بريد المالك",inviteEmail)],"إرسال دعوة",async()=>{
+  if(location.origin!=="https://velora-dashboard-nine.vercel.app")throw Error("إرسال الدعوات متاح فقط على النطاق الرسمي بعد نشر صفحة التفعيل.");
+  if(!confirm("إرسال دعوة حقيقية إلى "+inviteEmail.value.trim()+"؟"))return;
+  const {data:result,error}=await sb.functions.invoke("platform-invite-owner",{body:{full_name:inviteName.value.trim(),email:inviteEmail.value.trim().toLowerCase()}});
+  if(error){let message=error.message;try{const payload=await error.context?.json?.();message=payload?.error||message}catch(_){}throw Error(message||"تعذر إرسال الدعوة");}
+  if(!result?.success)throw Error("لم يتم تأكيد إرسال الدعوة.");
+  inviteStatus.textContent="قبل Supabase طلب إرسال الدعوة. أنشئ المتجر بنفس البريد بعد ذلك. تأكد من وصول الرسالة للمالك.";
+  inviteName.value="";inviteEmail.value="";
+ });
  await paged(list,"stores","id,name,slug,status,created_at",["الاسم","المعرف","الحالة","الإجراءات"],s=>[s.name,s.slug,textState(s.status),el("div",{className:"admin-actions"},btn("تفعيل",async()=>{if(s.status==="active")return;if(!confirm("تفعيل المتجر "+s.name+"؟"))return;await data(sb.from("stores").update({status:"active"}).eq("id",s.id).select("id").single());await refresh()}),btn("إيقاف",async()=>{if(s.status==="suspended")return;if(!confirm("إيقاف وصول المتجر "+s.name+"؟ لا يتم حذف البيانات."))return;await data(sb.from("stores").update({status:"suspended"}).eq("id",s.id).select("id").single());await refresh()}))]);
  const name=input("text",{required:true,minLength:2,maxLength:120}),slug=input("text",{required:true,pattern:"[a-z0-9][a-z0-9-]{1,79}",placeholder:"my-store"}),email=input("email",{required:true}),currency=input("text",{required:true,maxLength:3,value:"EGP",pattern:"[A-Za-z]{3}"}),rate=input("number",{required:true,min:"0.0001",max:10000,step:"any",value:"1"});
- onboard.append(note("المتجر يبدأ قيد التجهيز. يجب أن يكون حساب المالك موجودًا بالفعل، ثم يمكن تفعيله يدويًا. لا يتم إنشاء كلمة مرور أو إرسال بريد تلقائيًا."));
+ onboard.append(note("المتجر يبدأ قيد التجهيز. استخدم حساب مالك موجود أو أرسل دعوة من النموذج أعلاه. تفعيل المتجر يتم يدويًا."));
  form(onboard,[field("اسم المتجر",name),field("المعرف الفريد",slug),field("البريد المسجل للمالك",email),field("العملة (رمز ISO)",currency),field("النقاط لكل وحدة عملة",rate)],"إنشاء المتجر",async()=>{const owners=await data(sb.from("profiles").select("id").eq("email",email.value.trim().toLowerCase()).eq("platform_role","user").limit(2));if(owners?.length!==1)throw Error("لم يتم العثور على حساب مالك واحد بهذا البريد.");await rpc("platform_create_store",{p_name:name.value,p_slug:slug.value.trim(),p_owner_id:owners[0].id,p_currency:currency.value.trim().toUpperCase(),p_points_rate:Number(rate.value)});await refresh()});
  },
  async subscriptions(host,refresh){
