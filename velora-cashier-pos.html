@@ -89,7 +89,7 @@ label{display:block;color:#d0d2d7;font-size:13px}
       <strong id="customerName">—</strong>
       <div class="sub" id="storeName">—</div>
       <div class="points" id="cashierPoints"><span id="points">0</span> <small style="font-size:13px">نقطة</small></div>
-      <div class="sub" id="serial">—</div>
+      <div class="sub" id="serial">—</div><div class="v-chip hidden" id="cashierTier"></div>
     </div>
     <div id="customerStatus" class="status">لم يتم اختيار عميل بعد.</div>
   </section>
@@ -175,6 +175,16 @@ function tokenFromText(value){
   const direct=s.match(/^[a-f0-9]{32}$/i);
   return direct?direct[0]:null;
 }
+function showCashierTier(tier){
+ const el=$("cashierTier");const valid=tier&&["Member","Silver","Gold","VIP"].includes(tier.level);
+ el.classList.toggle("hidden",!valid);el.textContent=valid?"مستوى العضوية: "+tier.level:"";
+}
+async function refreshCashierTier(){
+ const customer=selectedCustomer,storeId=window.veloraEmployee?.store_id;
+ if(!customer||!storeId)return;
+ try{const {data,error}=await veloraAuth.functions.invoke("membership-tiers",{body:{store_id:storeId,customer_id:customer.customer_id,action:"customer"}});if(selectedCustomer!==customer||window.veloraEmployee?.store_id!==storeId)return;showCashierTier(error?null:data?.tier);}
+ catch(_){if(selectedCustomer===customer)showCashierTier(null);}
+}
 async function fetchCustomer(raw){
   if(busy||!window.veloraEmployee)return;
   const request=++customerRequest, targetStoreId=window.veloraEmployee.store_id;
@@ -189,6 +199,7 @@ async function fetchCustomer(raw){
     const card=data?.card;
     if(!data?.success||!card?.customer_id||card.store_id!==targetStoreId)throw Error("البطاقة غير متاحة لهذا المتجر.");
     selectedCustomer={...card,public_token:token};
+    showCashierTier(card.tier);
     $("customerName").textContent=card.customer_name||"عميل";
     $("storeName").textContent=card.store_name||"";
     $("points").textContent=card.points_balance??0;
@@ -378,6 +389,7 @@ $("approve").onclick=async()=>{
     if(!data?.success)throw Error(data?.error||"تعذر اعتماد الفاتورة.");
     approved=true;reviewed=false;
     selectedCustomer.points_balance=data.new_balance;$("points").textContent=data.new_balance;
+    await refreshCashierTier();
     setStatus("approvalStatus",stampState?.points_enabled===false?"تم تسجيل الفاتورة بنجاح بدون نقاط. يمكنك تسجيل الختم من قسم الأختام.":"تم تسجيل الفاتورة بنجاح. النقاط المضافة: "+data.points_earned+" · الرصيد: "+data.new_balance,"good");
   }catch(e){setStatus("approvalStatus","تعذر تأكيد العملية: "+e.message+" — لو الاتصال انقطع، راجع المعاملات قبل إعادة المحاولة بنفس رقم الفاتورة.","bad")}
   finally{busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;updateSummary()}
