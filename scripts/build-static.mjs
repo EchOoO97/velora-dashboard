@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 export const PUBLIC_FILES=Object.freeze([
  'index.html','store-dashboard.html','velora-cashier-pos.html','velora-invoice-ocr.html',
  'register.html','card.html','owner-activate.html','registration-qr.html',
- 'velora-ui.css','assets/platform-admin.css','assets/platform-admin.js'
+ 'velora-ui.css','assets/platform-admin.css','assets/platform-admin.js','assets/member-card.js'
 ]);
 export const OUTPUT_DIRECTORY='public';
 
