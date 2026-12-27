@@ -161,9 +161,17 @@ const views={
   host.append(results,detail);await load();
  },
  async transactions(host,call){
-  host.replaceChildren(node("h3",{text:"المعاملات"}));const result=node("div"),status=select([["","كل الحالات"],["completed","مكتملة"],["pending","معلقة"],["cancelled","ملغاة"]],"");
-  const load=async(page=1)=>{const d=await call("list-transactions",{page,limit:20,...(status.value?{status:status.value}:{})});result.replaceChildren(table(["الفاتورة","العميل","القيمة","النقاط","الحالة","التاريخ"],(d.transactions||[]).map(r=>[r.reference_number,r.customers?.full_name||r.customer_id,fmt(r.amount),fmt(r.points_earned),statusText(r.status),date(r.created_at)])));pagination(result,d.pagination,load)};
-  host.append(node("div",{className:"toolbar"},status,button("عرض",()=>load())),result);await load();
+  host.replaceChildren(node("h3",{text:"المعاملات"}),notice("إلغاء الفاتورة الكاملة يعكس نقاطها ورصيد Cashback المكتسب منها، إذا كان الرصيد كافيًا. لا ينفذ رد الأموال في نظام الدفع. الحالات المرتبطة بمكافآت أخرى تحتاج مراجعة."));
+  const result=node("div"),detail=node("div"),status=select([["","كل الحالات"],["completed","مكتملة"],["pending","معلقة"],["cancelled","ملغاة"]],"");
+  let revision=0;
+  const load=async(page=1)=>{const v=++revision;detail.replaceChildren();const d=await call("list-transactions",{page,limit:20,...(status.value?{status:status.value}:{})});if(v!==revision)return;
+  result.replaceChildren(table(["الفاتورة","العميل","القيمة","النقاط","الحالة","التاريخ","الإجراء"],(d.transactions||[]).map(r=>[r.reference_number,r.customers?.full_name||r.customer_id,fmt(r.amount),fmt(r.points_earned),statusText(r.status),date(r.created_at),r.status==="completed"?button("إلغاء",()=>review(r,page,v)):"—"])));pagination(result,d.pagination,load)};
+  function review(r,page,v){if(v!==revision)return;detail.replaceChildren(node("h3",{text:"مراجعة إلغاء الفاتورة"}),notice("رقم الإيصال: "+r.reference_number+" · القيمة: "+fmt(r.amount)+" · النقاط المكتسبة: "+fmt(r.points_earned)));
+    const reason=input("text",{required:true,minLength:3,maxLength:200,placeholder:"سبب الإلغاء أو المرتجع"});
+    form(detail,[field("سبب الإلغاء",reason)],"تأكيد الإلغاء الكامل",async()=>{if(v!==revision)throw Error("حدّث قائمة المعاملات أولًا.");if(!confirm("هل تؤكد إلغاء الفاتورة بالكامل؟ لا يمكن التراجع عن هذا الإجراء من الواجهة."))return;const d=await call("cancel-sale-transaction",{transaction_id:r.id,reason:reason.value.trim()});await load(page);detail.replaceChildren(notice("تم تأكيد إلغاء الفاتورة · النقاط المعكوسة: "+fmt(d.points_reversed)+" · رصيد الخصم المعكوس: "+d.cashback_reversed));});
+    detail.append(button("رجوع",()=>detail.replaceChildren()));
+  }
+  host.append(node("div",{className:"toolbar"},status,button("عرض",()=>load())),result,detail);await load();
  },
  async reports(host,call){
   host.replaceChildren(node("h3",{text:"تقارير الولاء"}));const start=input("date",{required:true}),end=input("date",{required:true}),result=node("div");const today=new Date(),past=new Date();past.setDate(today.getDate()-29);const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");start.value=day(past);end.value=day(today);
@@ -202,7 +210,7 @@ const views={
   const cb=await call("cashback-loyalty",{action:"state"}),cbEnabled=input("checkbox",{checked:!!cb.enabled}),cbRate=input("number",{required:true,min:0.01,max:100,step:0.01,value:String(cb.rate??5)});
   form(host,[node("label",{className:"field"},cbEnabled,node("span",{text:"تفعيل اكتساب رصيد الخصم"})),field("نسبة Cashback (%)",cbRate)],"حفظ إعدادات Cashback",async()=>{const rate=Number(cbRate.value);if(!confirm("تأكيد تغيير نسبة رصيد الخصم للمبيعات القادمة؟"))return;await call("cashback-loyalty",{action:"settings",enabled:cbEnabled.checked,rate});await reload()});
   const creditHistory=node("div");host.append(node("h3",{text:"سجل رصيد الخصومات"}),creditHistory);
-  async function loadCreditHistory(page=1){const d=await call("cashback-loyalty",{action:"history",page,limit:20});creditHistory.replaceChildren(table(["التاريخ","العميل","العملية","القيمة","الإيصال"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.kind==="earn"?"اكتساب":"خصم",Number(r.delta).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2}),r.reference_number||"—"])));pagination(creditHistory,d.pagination,loadCreditHistory)}
+  async function loadCreditHistory(page=1){const d=await call("cashback-loyalty",{action:"history",page,limit:20});creditHistory.replaceChildren(table(["التاريخ","العميل","العملية","القيمة","الإيصال"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.kind==="earn"?"اكتساب":r.kind==="reverse_earn"?"عكس اكتساب":"خصم",Number(r.delta).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2}),r.reference_number||"—"])));pagination(creditHistory,d.pagination,loadCreditHistory)}
   await loadCreditHistory();
   host.append(node("hr",{className:"v-divider"}),node("h3",{text:"Referral · دعوة الأصدقاء"}),notice("برنامج اختياري لمكافأة العميل الداعي بالنقاط بعد شراء مؤهل للعميل الجديد ومراجعة المدير. يجب تفعيل النقاط لإنشاء دعوات جديدة. تغيير الإعدادات لا يغير شروط الدعوات السابقة."));
   const referral=await call("referral-loyalty",{action:"settings"}),refEnabled=input("checkbox",{checked:!!referral.enabled}),refBonus=input("number",{required:true,min:1,max:1000000,step:1,value:String(referral.bonus_points??50)}),refMin=input("number",{required:true,min:0.01,max:1e8,step:0.01,value:String(referral.min_purchase??100)});
