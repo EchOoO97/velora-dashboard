@@ -42,3 +42,19 @@ test("wallet stamps-only with zero old points",()=>assert.deepEqual(walletView({
 test("wallet points-only",()=>assert.deepEqual(walletView({...snapshot,stamps:null}).fields.map(f=>f.key),["points"]));
 test("wallet preserves old points",()=>assert.equal(walletView({...snapshot,points_enabled:false}).fields[0].label,"النقاط السابقة"));
 test("wallet rejects wrong issuer class",()=>assert.throws(()=>googlePassObject(snapshot,{issuerId:"12345",classId:"678.test"})));
+
+const resolutionSource=extract("async function resolveSale(action)",'$("checkSale").onclick');
+async function pendingScenario(data,{action="status",match=true,error=null,confirmed=true}={}){
+ let pending={request_id:"qa",reference_number:"QA-1",amount:125,customer_id:"c"},calls=[],statuses=[],refreshes=0;
+ const els=new Map(),get=id=>{if(!els.has(id))els.set(id,{disabled:false,textContent:""});return els.get(id)};
+ const customer={customer_id:match?"c":"other",points_balance:10};
+ const create=new Function("window","readSalePending","saleKey","sessionStorage","$","setStatus","updateSummary","veloraAuth","confirm","refreshCashierTier","reloadCredit","customer","let selectedCustomer=customer,busy=false,scanningInvoice=false,approved=false,reviewed=true;"+resolutionSource+"\nreturn async action=>{await resolveSale(action);return {approved,reviewed,busy}}");
+ const run=create({veloraEmployee:{store_id:"s"}},()=>pending,()=>"qa",{removeItem(){pending=null}},get,(...a)=>statuses.push(a),()=>{}, {functions:{invoke:async(name,args)=>{calls.push({name,args});return {data,error}}}},()=>confirmed,async()=>{refreshes++},async()=>{refreshes++},customer);
+ const state=await run(action);return {pending,calls,statuses,refreshes,customer,state};
+}
+test("pending sale missing: no local clear",async()=>{const r=await pendingScenario({success:true,state:"not_found"});assert.ok(r.pending);assert.equal(r.state.busy,false)});
+test("pending sale recorded: reconcile once",async()=>{const r=await pendingScenario({success:true,state:"recorded",status:"completed",customer_id:"c",new_balance:250,points_earned:125,reference_number:"QA-1"});assert.equal(r.pending,null);assert.equal(r.customer.points_balance,250);assert.equal(r.state.approved,true);assert.equal(r.refreshes,2)});
+test("pending sale recorded for another selected customer: no balance mutation",async()=>{const r=await pendingScenario({success:true,state:"recorded",status:"cancelled",customer_id:"c",new_balance:0,points_earned:125,reference_number:"QA-1"},{action:"close",match:false});assert.equal(r.pending,null);assert.equal(r.customer.points_balance,10);assert.equal(r.refreshes,0)});
+test("pending sale closed: require review before approval",async()=>{const r=await pendingScenario({success:true,state:"closed"},{action:"close"});assert.equal(r.pending,null);assert.equal(r.state.approved,false);assert.equal(r.state.reviewed,false);assert.equal(r.calls[0].args.body.action,"close")});
+test("pending sale offline: preserve request",async()=>{const r=await pendingScenario(null,{error:{message:"offline"}});assert.ok(r.pending);assert.equal(r.state.busy,false)});
+test("pending sale close: requires confirmation",async()=>{const r=await pendingScenario({success:true,state:"closed"},{action:"close",confirmed:false});assert.ok(r.pending);assert.equal(r.calls.length,0)});
