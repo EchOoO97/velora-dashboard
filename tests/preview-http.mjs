@@ -8,11 +8,20 @@ assert.equal(base.protocol,'https:');assert.equal(base.hostname,expectedHost);
 assert.equal(base.username,'');assert.equal(base.password,'');assert.equal(base.port,'');
 const checks=[];
 async function request(file){
- const url=new URL(file,base);
- const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'Cache-Control':'no-cache'}});
- if(response.status===401||response.status===403)throw Error('Preview access is protected; authenticated acceptance is still required');
- if(response.status>=300&&response.status<400)throw Error('Unexpected preview redirect for '+file+'; no authentication bypass attempted');
- return response;
+ let url=new URL(file,base);
+ for(let redirects=0;redirects<3;redirects++){
+  const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'Cache-Control':'no-cache'}});
+  if(response.status===401||response.status===403)throw Error('Preview access is protected; authenticated acceptance is still required');
+  if(response.status>=300&&response.status<400){
+   const location=response.headers.get('location');if(!location)throw Error('Redirect without location for '+file);
+   const target=new URL(location,url);
+   // Permit only the same-origin root/index canonicalization. Never follow authentication or external redirects.
+   if(['/','/index.html'].includes(file)&&target.origin===base.origin&&['/','/index.html'].includes(target.pathname)&&!target.search&&!target.hash&&!target.username&&!target.password){url=target;continue;}
+   throw Error('Preview access redirected to '+target.origin+target.pathname+' (HTTP '+response.status+'); no authentication bypass attempted');
+  }
+  return response;
+ }
+ throw Error('Preview canonical redirect loop for '+file);
 }
 function privacy(response,file){
  assert.equal(response.headers.get('referrer-policy'),'no-referrer',file+' referrer policy');
