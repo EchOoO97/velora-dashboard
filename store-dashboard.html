@@ -198,10 +198,10 @@ const views={
  },
  async subscription(host,call){
   host.replaceChildren(node("h3",{text:"اشتراك Velora"}));const d=await call("store-subscription-summary"),sub=d.subscription;
-  if(!sub){host.append(notice("لا يوجد اشتراك مسجل لهذا المتجر حتى الآن. تواصل مع إدارة Velora لتحديد الباقة المناسبة."));return;}
+  if(!sub){host.append(notice("لا يوجد اشتراك مسجل لهذا المتجر حتى الآن. تواصل مع إدارة Velora لتسجيل اتفاقك الخاص."));return;}
   const state=({active:"نشط",trial:"تجريبي",expired:"منتهي",cancelled:"ملغى",scheduled:"لم يبدأ بعد"})[sub.effective_status]||sub.effective_status;
   const price=sub.agreed_price==null?"غير محدد":Number(sub.agreed_price).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+(sub.agreed_currency||"");
-  host.append(node("div",{className:"stats"},node("div",{className:"stat"},node("span",{text:"الباقة الحالية"}),node("strong",{text:sub.plan_name})),node("div",{className:"stat"},node("span",{text:"الحالة"}),node("strong",{text:state})),node("div",{className:"stat"},node("span",{text:sub.billing_period==="monthly"?"السعر الشهري":sub.billing_period==="yearly"?"السعر السنوي":"السعر المتفق عليه"}),node("strong",{text:price}))),table(["تاريخ البداية","تاريخ النهاية"],[[date(sub.starts_at),date(sub.ends_at)]]),notice("إدارة الاشتراك يدوية حاليًا. لا يتم خصم أي مبلغ أو إيقاف المتجر تلقائيًا من هذه الصفحة."));
+  host.append(node("div",{className:"stats"},node("div",{className:"stat"},node("span",{text:"نوع الاتفاق"}),node("strong",{text:"اتفاق خاص"})),node("div",{className:"stat"},node("span",{text:"الحالة"}),node("strong",{text:state})),node("div",{className:"stat"},node("span",{text:sub.billing_period==="monthly"?"السعر الشهري":sub.billing_period==="yearly"?"السعر السنوي":"السعر المتفق عليه"}),node("strong",{text:price}))),table(["تاريخ البداية","تاريخ النهاية"],[[date(sub.starts_at),date(sub.ends_at)]]),notice("اشتراكك وفق الاتفاق الخاص مع إدارة Velora. لا يتم تحصيل مبالغ أو إيقاف المتجر تلقائيًا من هذه الصفحة."));
  },
  async settings(host,call,store,reload){
   const d=await call("get-loyalty-settings"),p=d.active_program;
