@@ -126,12 +126,24 @@ const views={
  },
  async employees(host,call,store,reload){
   const d=await call(store.role==="owner"?"list-employees":"get-store-members");
+  let branchRows=[],assignments=[],assignmentReady=false;
+  if(store.role==="owner"){
+   const [branches,assigned]=await Promise.all([sb.from("store_branches").select("id,name,is_active").eq("store_id",store.id).order("name").limit(1000),sb.from("store_cashier_branches").select("user_id,branch_id").eq("store_id",store.id).limit(1000)]);
+   if(!branches.error&&!assigned.error){branchRows=branches.data||[];assignments=assigned.data||[];assignmentReady=true}
+  }
   host.replaceChildren(node("h3",{text:"فريق المتجر"}));
+  if(store.role==="owner")host.append(notice(assignmentReady?"يمكن تخصيص فرع لفواتير كل كاشير. الأرصدة والمكافآت مشتركة على مستوى النشاط. بدون تخصيص يستطيع تسجيل الفواتير في الفروع المتاحة.":"تعذر تحميل تخصيص الفروع؛ بقية إجراءات الموظفين متاحة."));
   host.append(table(["الاسم","البريد","الصلاحية","الحالة","الإجراءات"],(d.employees||[]).map(r=>{
    const p=Array.isArray(r.profiles)?r.profiles[0]:r.profiles;const tools=node("div",{className:"toolbar"});
    if(store.role==="owner"&&["admin","cashier"].includes(r.role)){
     const roles=select([["cashier","كاشير"],["admin","مدير"]],r.role);
     tools.append(roles,button("حفظ الصلاحية",async()=>{await call("update-employee-role",{employee_user_id:r.user_id,role:roles.value,new_role:roles.value});await reload()}),button(r.status==="active"?"إيقاف":"تفعيل",async()=>{if(!confirm("تغيير حالة عضوية الموظف في هذا المتجر؟"))return;await call("update-store-member-status",{employee_user_id:r.user_id,status:r.status==="active"?"inactive":"active"});await reload()}));
+   }
+   if(assignmentReady&&r.role==="cashier"&&r.status==="active"){
+    const assigned=assignments.find(x=>x.user_id===r.user_id)?.branch_id||"";
+    const options=[["","كل الفروع"],...branchRows.filter(x=>x.is_active||x.id===assigned).map(x=>[x.id,x.name+(x.is_active?"":" (موقوف)")])];
+    const branchSelect=select(options,assigned);
+    tools.append(node("div",{className:"toolbar"},field("فرع تسجيل الفواتير",branchSelect),button("حفظ الفرع",async()=>{if(!confirm("تغيير الفرع المسموح لهذا الكاشير في تسجيل الفواتير؟"))return;await call("set-cashier-branch",{user_id:r.user_id,branch_id:branchSelect.value||null});await reload()})));
    }
    return [p?.full_name||r.full_name||"—",p?.email||r.email||"—",roleText(r.role),statusText(r.status),tools];
   })));
