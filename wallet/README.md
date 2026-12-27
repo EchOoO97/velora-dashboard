@@ -20,3 +20,8 @@ Official references:
 - https://developers.google.com/wallet/reference/rest/v1/genericobject
 
 No external account was created, no keys were requested or stored, and no real native pass was issued. Provider presentation is constrained by its native layout. No customer personal details are included in the draft provider models.
+
+## Synchronization groundwork
+- `issuance_id` is a new random identity for each web-card generation; old provider identities must never receive the replacement scan token.
+- Register only authorized issued passes with `register_wallet_sync`. Service-only polling snapshots detect changed balances, stamps, mode, branding and active state. `claim_wallet_sync` leases work for five minutes; `finish_wallet_sync` records digest and retry backoff. No provider calls occur inside database transactions.
+- `sync-worker.mjs` is a draft runner and `syncGoogleWallet` supports refresh and deactivation. Configure provider HTTP deadlines shorter than the lease; reconcile provider state after timeouts. For Apple, the adapter must trigger APNs and the authenticated pass update service. No cron or worker deployment is enabled. Load testing, external error handling, signed pass issuance and real device tests remain required.
