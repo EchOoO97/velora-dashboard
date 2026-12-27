@@ -38,3 +38,22 @@ export async function issueGoogleWallet(snapshot,config,fetcher=fetch){
  if(jwt.length>1800)throw Error("Google Wallet link too long");
  return "https://pay.google.com/gp/v/save/"+jwt;
 }
+
+export async function syncGoogleWallet(snapshot,config,fetcher=fetch){
+ if(config?.enabled!==true)throw Error("Google Wallet not enabled");
+ const issuer=String(config.issuerId||""),classId=String(config.classId||"");
+ if(!/^\d+$/.test(issuer)||!classId.startsWith(issuer+".")||!/^[A-Za-z0-9_.-]+$/.test(classId)||!/^[0-9a-f-]{36}$/i.test(snapshot?.issuance_id||""))throw Error("Invalid issuer or issuance");
+ const bearer=await accessToken(config.serviceAccount,fetcher);
+ if(snapshot.active===true)return upsertGoogleObject(googlePassObject(snapshot,config),bearer,fetcher);
+ if(snapshot.active!==false)throw Error("Invalid sync state");
+ return deactivateGoogleObject(issuer+"."+snapshot.issuance_id,classId,bearer,fetcher);
+}
+export async function deactivateGoogleObject(id,classId,bearer,fetcher=fetch){
+ const headers={Authorization:"Bearer "+bearer,"Content-Type":"application/json"},path=api+"/genericObject/"+encodeURIComponent(id);
+ const existing=await fetcher(path,{headers});
+ if(existing.status===404)return id;
+ if(!existing.ok||(await existing.json()).classId!==classId)throw Error("Wallet lookup or class mismatch");
+ const result=await fetcher(path,{method:"PATCH",headers,body:JSON.stringify({state:"INACTIVE"})});
+ if(!result.ok)throw Error("Google Wallet deactivation failed");
+ return id;
+}
