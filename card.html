@@ -13,8 +13,8 @@
 </style><link rel="stylesheet" href="velora-ui.css"><style>
 .velora-member .card.v-custom-card{background:var(--card-bg,#18382f);color:var(--card-fg,#fff);border-color:var(--card-accent,#e8bd71)}
 .velora-member .v-custom-card :is(.store,.customer,.label,.sub,.meta,.meta strong){color:var(--card-fg,#fff)}
-.velora-member .v-custom-card .points{background:var(--card-accent,#e8bd71);color:#111;border:0}
-.velora-member .v-custom-card .fallback{background:var(--card-accent,#e8bd71);color:#111}
+.velora-member .v-custom-card .points{background:var(--card-accent,#e8bd71);color:var(--card-accent-fg,#111);border:0}
+.velora-member .v-custom-card .fallback{background:var(--card-accent,#e8bd71);color:var(--card-accent-fg,#111)}
 .velora-member .v-custom-card .divider{background:var(--card-accent,#e8bd71);opacity:.45}
 .velora-member .v-custom-card .notice{background:#000a;color:#fff;border-color:#ffffff33}
 .velora-member .v-custom-card .notice b{color:#fff}
@@ -62,6 +62,7 @@ function safeImage(value,img,onload){
 if(brand){
  const card=document.getElementById("card");card.classList.add("v-custom-card");
  for(const [key,value] of [["--card-bg",brand.background_color],["--card-fg",brand.text_color],["--card-accent",brand.accent_color]])if(/^#[0-9a-f]{6}$/i.test(value||""))card.style.setProperty(key,value);
+ if(/^#[0-9a-f]{6}$/i.test(brand.accent_color||"")){const rgb=brand.accent_color.slice(1).match(/.{2}/g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));card.style.setProperty("--card-accent-fg",.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?"#111111":"#ffffff");}
  if(brand.program_title)document.getElementById("programTitle").textContent=brand.program_title;
  if(brand.reward_text){const reward=document.getElementById("customRewardText");reward.textContent=brand.reward_text;reward.hidden=false;}
  if(brand.layout==="cover"){const cover=document.getElementById("cardCover");safeImage(brand.cover_url,cover,()=>{cover.hidden=false});}
