@@ -622,12 +622,20 @@ async function verifyVeloraEmployee(user) {
       $("customerBox").style.display="none";$("tokenInput").value="";$("resetInvoice").click();
       window.veloraEmployee={user_id:user.id,store_id:store.id,store_name:store.name,role:member.role,branch_id:null,branchReady:false};
       branchChooser.disabled=true;branchChooser.replaceChildren();updateSummary();
-      const {data:branches,error:branchError}=await veloraAuth.from("store_branches").select("id,name,code").eq("store_id",id).eq("is_active",true).order("name").limit(1000);
+      const [{data:branches,error:branchError},assignment]=await Promise.all([
+       veloraAuth.from("store_branches").select("id,name,code").eq("store_id",id).eq("is_active",true).order("name").limit(1000),
+       member.role==="cashier"?veloraAuth.from("store_cashier_branches").select("branch_id").eq("store_id",id).eq("user_id",user.id).maybeSingle():Promise.resolve({data:null,error:null})
+      ]);
       if(version!==contextVersion)return;
-      if(branchError){setStatus("customerStatus","تعذر تحميل الفروع. اختر المتجر مجددًا قبل تسجيل فاتورة.","bad");return;}
-      const options=branches||[];const empty=document.createElement("option");empty.value="";empty.textContent=options.length?"اختر الفرع":"بدون فرع محدد";
+      if(branchError||assignment.error){setStatus("customerStatus","تعذر تحميل الفروع. اختر المتجر مجددًا قبل تسجيل فاتورة.","bad");return;}
+      const assignedId=assignment.data?.branch_id||null;
+      const options=(branches||[]).filter(b=>!assignedId||b.id===assignedId);
+      if(assignedId&&!options.length){setStatus("customerStatus","الفرع المخصص لك غير متاح. تواصل مع صاحب النشاط.","bad");return;}
+      const empty=document.createElement("option");empty.value="";empty.textContent=options.length?"اختر الفرع":"بدون فرع محدد";
       branchChooser.replaceChildren(empty,...options.map(b=>{const o=document.createElement("option");o.value=b.id;o.textContent=b.name+" · "+b.code;return o}));branchChooser.value="";branchChooser.disabled=!options.length;
-      window.veloraEmployee.branchReady=!options.length;window.veloraEmployee.branch_id=null;
+      const assigned=assignedId?options[0]:null;
+      if(assigned){branchChooser.value=assigned.id;branchChooser.disabled=true;}
+      window.veloraEmployee.branchReady=!!assigned||!options.length;window.veloraEmployee.branch_id=assigned?.id??null;window.veloraEmployee.branch_name=assigned?.name||"";
       branchChooser.onchange=()=>{if(busy||scanningInvoice){branchChooser.value=window.veloraEmployee.branch_id||"";return;}const selected=options.find(b=>b.id===branchChooser.value);window.veloraEmployee.branch_id=selected?.id??null;window.veloraEmployee.branchReady=!!selected||!options.length;window.veloraEmployee.branch_name=selected?.name||"";reviewed=false;setStatus("approvalStatus",selected?"الفرع: "+selected.name+" — راجع الفاتورة قبل اعتمادها.":"اختر الفرع قبل اعتماد الفاتورة.");updateSummary();};
       updateSummary();
       const {data:program}=await veloraAuth.from("loyalty_programs").select("currency,points_per_currency,is_active").eq("store_id",id).order("is_active",{ascending:false}).order("created_at",{ascending:false}).limit(1).maybeSingle();
