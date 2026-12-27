@@ -28,3 +28,5 @@ jobs:
         run: node tests/deployment-browser.mjs
       - name: Cashier desktop and mobile journeys (mock API, no camera)
         run: node tests/cashier-browser.mjs
+      - name: Member card desktop and mobile lifecycle (mock API and QR)
+        run: node tests/member-card-browser.mjs
