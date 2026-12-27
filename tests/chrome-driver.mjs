@@ -37,7 +37,12 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000}={
   const started=Date.now();
   while(Date.now()-started<timeout){
    const output=await call('Runtime.evaluate',{expression:"document.getElementById('qa-result')?.textContent||''",returnByValue:true},sessionId);
-   if(output.result?.value){const result=JSON.parse(output.result.value);const metrics=await call('Runtime.evaluate',{expression:'window.innerWidth',returnByValue:true},sessionId);return {...result,actualWidth:metrics.result.value};}
+   if(output.result?.value){
+    const result=JSON.parse(output.result.value);
+    // A long diagnostic <pre> is not part of the app's mobile layout.
+    const metrics=await call('Runtime.evaluate',{expression:"(()=>{document.getElementById('qa-result').hidden=true;return window.innerWidth})()",returnByValue:true},sessionId);
+    return {...result,actualWidth:metrics.result.value};
+   }
    await new Promise(r=>setTimeout(r,100));
   }
   throw Error('Browser scenario timeout; no qa-result reported');
