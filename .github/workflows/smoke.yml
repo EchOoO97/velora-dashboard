@@ -26,3 +26,5 @@ jobs:
         run: node tests/platform-admin-browser.mjs
       - name: Browser script-injection policy checks
         run: node tests/deployment-browser.mjs
+      - name: Cashier desktop and mobile journeys (mock API, no camera)
+        run: node tests/cashier-browser.mjs
