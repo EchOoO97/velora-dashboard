@@ -13,3 +13,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Run dependency-free regression tests
         run: node --test tests/smoke.test.mjs
+
+      - name: Browser enrollment smoke (mock API)
+        run: node tests/browser-smoke.mjs
