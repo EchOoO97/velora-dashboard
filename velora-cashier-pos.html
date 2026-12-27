@@ -137,10 +137,10 @@ label{display:block;color:#d0d2d7;font-size:13px}
   <section class="card">
     <div class="step">03 — APPROVAL</div>
     <div class="title">مراجعة العملية</div>
-    <div id="summary" class="note">اختار عميل واقرأ الفاتورة علشان تظهر ملخص العملية هنا.</div>
+    <div id="pointsEstimate" class="notice" style="margin:10px 0;font-weight:700;color:#e8bd71" aria-live="polite"></div><div id="summary" class="note">اختار عميل واقرأ الفاتورة علشان تظهر ملخص العملية هنا.</div>
     <div class="divider"></div>
     <button id="approve" disabled>اعتماد وإضافة النقاط</button>
-    <div id="approvalStatus" class="status">في انتظار اختيار العميل ومراجعة الفاتورة.</div>
+    <button id="retrySale" class="secondary hidden" type="button">استكمال اعتماد الفاتورة السابقة</button><div id="approvalStatus" class="status">في انتظار اختيار العميل ومراجعة الفاتورة.</div>
     <p class="note">يتم احتساب النقاط على الخادم حسب برنامج المتجر. راجع رقم الفاتورة وقيمتها قبل الاعتماد.</p>
   </section>
   <section class="card" id="pointRewards">
@@ -169,6 +169,7 @@ label{display:block;color:#d0d2d7;font-size:13px}
 const SUPABASE_URL = "https://tmxdujzbhbygywxccoye.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6";
 let scanner = null, selectedCustomer = null, invoiceData = null, invoiceImage = null, reviewed = false;
+let estimateRate=null;
 let busy=false, approved=false, customerRequest=0, previewUrl=null, scanningInvoice=false, currency="";
 
 
@@ -241,6 +242,44 @@ $("invoiceFile").onchange=e=>{
   setStatus("ocrStatus","الصورة جاهزة. اضغط قراءة الفاتورة.");
   updateSummary();
 };
+function parseReceipt(text){
+ const norm=s=>String(s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[أإآ]/g,"ا").replace(/[ىي]/g,"ي").replace(/ة/g,"ه").replace(/[ًٌٍَُِّْـ\u200e\u200f]/g,"").replace(/٫/g,".").replace(/٬/g,",").trim();
+ const lines=String(text||"").split(/\r?\n/).map(norm).filter(Boolean);
+ const inv=/(?:\b(?:invoice|receipt|bill|check|order)\s*(?:no\.?|number|#|id)\b|\b(?:invoice|receipt|bill)\s*#|رقم\s*(?:الفاتوره(?: الضريبيه)?|الايصال|الطلب|العمليه)|(?:فاتوره|ايصال)\s*رقم|كود\s*الفاتوره)/i;
+ const plain=/^(?:invoice|receipt|bill|check|order)\s*[:#]/i;
+ const ids=new Set();
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],match=line.match(inv)||line.match(plain);
+  if(!match)continue;
+  const after=line.slice(match.index+match[0].length).replace(/^[\s:#.-]+/,"");
+  const value=after.match(/^[A-Z0-9][A-Z0-9_/-]{0,99}(?=\s|$)/i)?.[0]||(!after?lines[i+1]?.match(/^[A-Z0-9][A-Z0-9_/-]{0,99}$/i)?.[0]:null);
+  if(value&&/\d/.test(value)&&!/^\d{1,4}\/\d{1,2}\/\d{1,4}$/.test(value))ids.add(value.toUpperCase());
+ }
+ function money(str){
+  let v=str.trim().replace(/(?:EGP|LE|L\.E\.|ج\.?م\.?|جنيه(?: مصري)?|جنيها|£)/gi,"").trim();
+  if(!/^\d[\d.,]*$/.test(v))return null;
+  if(/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(v))v=v.replace(/,/g,"");
+  else if(/^\d{1,3}(\.\d{3})+(,\d{1,2})$/.test(v))v=v.replace(/\./g,"").replace(",",".");
+  else if(/^\d+,\d{1,2}$/.test(v))v=v.replace(",",".");
+  else if(!/^\d+(?:\.\d{1,2})?$/.test(v))return null;
+  const n=Number(v);return Number.isFinite(n)&&n>0&&n<=1e8?n:null;
+ }
+ const strong=/(?:\bgrand\s*total\b|\bnet\s*total\b|\btotal\s*(?:due|payable)\b|\bamount\s*(?:due|payable)\b|\bnet\s*payable\b|الاجمالي\s*(?:النهائي|المستحق|بعد الضريبه|شامل الضريبه)|اجمالي\s*(?:الفاتوره|المستحق|النهائي)|المبلغ\s*(?:المستحق|المطلوب)|المطلوب\s*سداده|صافي\s*(?:الفاتوره|المبلغ|الاجمالي))/i;
+ const weak=/(?:\btotal\b|^net\b|^payable\b|(?:^|\s)(?:الاجمالي|اجمالي|الصافي)(?:\s|[:：]|$))/i;
+ const excluded=/(?:\bsub\s*total\b|\bsubtotal\b|\b(?:vat|tax|discount|change|cash|paid|savings|items|quantity|qty|balance)\b|الضريبه|ضريبه|الخصم|خصم|قبل\s*الضريبه|عدد\s*(?:الاصناف|القطع)|المدفوع|الباقي|نقدي)/i;
+ const candidates=[];
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],strongMatch=line.match(strong),weakMatch=line.match(weak),m=strongMatch||weakMatch;
+  if(!m||(!strongMatch&&excluded.test(line))||/قبل\s*الضريبه|before\s*tax/i.test(line))continue;
+  const after=line.slice(m.index+m[0].length).replace(/^[\s:：=]+/,"");
+  const before=line.slice(0,m.index).replace(/[\s:：=]+$/,"");
+  const n=money(after)??money(before)??(!after&&!before&&lines[i+1]?money(lines[i+1]):null);
+  if(n!==null)candidates.push({value:n,rank:strongMatch?2:1});
+ }
+ const rank=Math.max(0,...candidates.map(c=>c.rank)),best=[...new Set(candidates.filter(c=>c.rank===rank).map(c=>c.value))];
+ const date=lines.join("\n").match(/\b(?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.](?:20)?\d{2})\b/)?.[0]||"";
+ return {invoiceNumber:ids.size===1?[...ids][0]:"",total:best.length===1?best[0].toFixed(2):"",date,ambiguous:best.length>1||ids.size>1};
+}
 $("readInvoice").onclick=async()=>{
   if(!invoiceImage||busy||scanningInvoice)return;
   scanningInvoice=true; reviewed=false; approved=false; updateSummary();
@@ -251,84 +290,9 @@ $("readInvoice").onclick=async()=>{
     }});
     const text=result.data.text||"";
     $("ocrText").textContent=text||"لم يتم استخراج نص واضح.";
-    const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-
-    const normalizeDigits=s=>String(s)
-      .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
-      .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
-
-    const dateMatch=normalizeDigits(text).match(
-      /\b(?:20\d{2}[-\/.]\d{1,2}[-\/.]\d{1,2}|\d{1,2}[-\/.]\d{1,2}[-\/.](?:20)?\d{2})\b/
-    );
-
-    // Normalize OCR text so Arabic/English label variations can be recognized.
-    const normalizeLabel=s=>normalizeDigits(String(s))
-      .toLowerCase()
-      .replace(/[أإآ]/g,"ا")
-      .replace(/[ىي]/g,"ي")
-      .replace(/[ة]/g,"ه")
-      .replace(/[ًٌٍَُِّْـ]/g,"")
-      .replace(/\s+/g," ")
-      .trim();
-
-    // Invoice number keywords: only accept a number near a clear invoice identifier.
-    const invoiceLabelPattern=/(?:check\s*(?:no\.?|number|#)?|invoice\s*(?:no\.?|number|#)?|receipt\s*(?:no\.?|number|#)?|bill\s*(?:no\.?|number|#)?|order\s*(?:no\.?|number|#)?|رقم\s*(?:الفاتوره|الايصال|الطلب|الفاتوره الضريبيه|العمليه)|(?:فاتوره|ايصال)\s*(?:رقم|#)|كود\s*الفاتوره)/i;
-    let invoiceNumber="";
-    for(let i=0;i<lines.length;i++){
-      const line=normalizeDigits(lines[i]);
-      if(invoiceLabelPattern.test(normalizeLabel(line))){
-        const afterLabel=line.replace(invoiceLabelPattern," ");
-        const candidate=afterLabel.match(/[A-Z0-9][A-Z0-9\-\/]{1,}/i);
-        if(candidate){ invoiceNumber=candidate[0]; break; }
-        // OCR sometimes places the number on the following line.
-        if(lines[i+1]){
-          const next=normalizeDigits(lines[i+1]).match(/[A-Z0-9][A-Z0-9\-\/]{1,}/i);
-          if(next){ invoiceNumber=next[0]; break; }
-        }
-      }
-    }
-
-    // Parse money formats such as 1,201.56, 1201.56, or ١٢٠١٫٥٦.
-    const parseMoney=value=>{
-      const cleaned=normalizeDigits(value).replace(/٫/g,".").replace(/٬/g,",").replace(/[^0-9.,]/g,"");
-      if(!cleaned) return null;
-      let normalized=cleaned;
-      if(normalized.includes(",") && normalized.includes(".")){
-        normalized=normalized.replace(/,/g,"");
-      } else if(normalized.includes(",") && /,\d{1,2}$/.test(normalized)){
-        normalized=normalized.replace(",",".");
-      } else {
-        normalized=normalized.replace(/,/g,"");
-      }
-      const n=Number(normalized);
-      return Number.isFinite(n) && n>0 ? n : null;
-    };
-
-    // Total keywords in Arabic and English. Explicitly exclude subtotal/tax/VAT/discount lines.
-    const totalLabelPattern=/(?:\bgrand\s*total\b|\bnet\s*total\b|\btotal\s*due\b|\bamount\s*due\b|\bbalance\s*due\b|\bamount\s*payable\b|\btotal\b|\bpayable\b|الاجمالي|اجمالي|المبلغ\s*الاجمالي|اجمالي\s*الفاتوره|قيمه\s*الفاتوره|الصافي|المطلوب\s*سداده|المبلغ\s*المستحق|الاجمالي\s*المستحق)/i;
-    const excludedTotalPattern=/(?:sub\s*total|subtotal|\bvat\b|\btax\b|\bdiscount\b|\bchange\b|ضريبه|الضريبه|الخصم|خصم|قبل\s*الضريبه)/i;
-    const moneyPattern=/\d[\d,٬]*[.٫,]\d{1,2}|\d[\d,٬]{2,}/g;
-    let total="";
-    let matchedTotalLine=null;
-
-    for(let i=0;i<lines.length;i++){
-      const normalizedLine=normalizeLabel(lines[i]);
-      if(totalLabelPattern.test(normalizedLine) && !excludedTotalPattern.test(normalizedLine)){
-        matchedTotalLine=lines[i];
-        let matches=[...normalizeDigits(lines[i]).matchAll(moneyPattern)];
-        // If the label is on a separate line, inspect the next line too.
-        if(!matches.length && lines[i+1]){
-          matches=[...normalizeDigits(lines[i+1]).matchAll(moneyPattern)];
-        }
-        if(matches.length){
-          const candidate=parseMoney(matches[matches.length-1][0]);
-          if(candidate!==null){ total=candidate.toFixed(2); break; }
-        }
-      }
-    }
-
-    $("invoiceNumber").value=invoiceNumber;
-    $("invoiceDate").value=dateMatch?dateMatch[0]:"";
+    const parsed=parseReceipt(text),total=parsed.total;
+    $("invoiceNumber").value=parsed.invoiceNumber;
+    $("invoiceDate").value=parsed.date;
     $("invoiceTotal").value=total;
     invoiceData={raw_text:text};
     $("review").classList.remove("hidden");
@@ -336,9 +300,9 @@ $("readInvoice").onclick=async()=>{
     $("ocrProgress").style.width="100%";
     setStatus(
       "ocrStatus",
-      total
-        ? "انتهت القراءة. تم البحث باستخدام كلمات متعددة لرقم الفاتورة والإجمالي؛ راجع البيانات يدويًا قبل التأكيد."
-        : "انتهت القراءة، لكن لم أتعرف على الإجمالي من الكلمات الدالة. أدخله يدويًا بعد مراجعة الفاتورة.",
+      total && !parsed.ambiguous
+        ? "انتهت القراءة. راجع رقم الفاتورة والإجمالي قبل التأكيد."
+        : "بعض البيانات غير واضحة أو متعارضة. أكمل البيانات يدويًا من الفاتورة الأصلية.",
       total ? "good" : "bad"
     );
     updateSummary();
@@ -351,13 +315,16 @@ $("reviewReady").onclick=()=>{
   const amount=Number($("invoiceTotal").value);
   const reference=$("invoiceNumber").value.trim();
   if(!reference||reference.length>100){setStatus("reviewStatus","رقم الفاتورة مطلوب (حتى 100 حرف).","bad");return;}
-  if(!Number.isFinite(amount)||amount<=0||amount>100000000){setStatus("reviewStatus","اكتب إجمالي صحيح أكبر من صفر.","bad");return;}
+  if(!Number.isFinite(amount)||amount<=0||amount>100000000||!/^\d+(?:\.\d{1,2})?$/.test($("invoiceTotal").value.trim())){setStatus("reviewStatus","اكتب إجمالي صحيح أكبر من صفر.","bad");return;}
   invoiceData={...invoiceData,invoice_number:$("invoiceNumber").value.trim(),invoice_date:$("invoiceDate").value.trim(),total:amount};
   reviewed=true;setStatus("reviewStatus","تم تأكيد المراجعة المبدئية للبيانات.","good");updateSummary();
 };
 function updateSummary(){
   const ready=!!window.veloraEmployee&&window.veloraEmployee.branchReady!==false&&!!selectedCustomer&&!!invoiceData&&reviewed&&!approved&&!busy&&!scanningInvoice&&selectedCustomer.store_id===window.veloraEmployee.store_id;
-  $("approve").disabled=!ready;
+  const pending=readSalePending();$("approve").disabled=!ready||!!pending;
+  $("retrySale").classList.toggle("hidden",!pending);
+  $("retrySale").disabled=busy||scanningInvoice||!pending||selectedCustomer?.customer_id!==pending.customer_id||window.veloraEmployee?.branchReady===false||(window.veloraEmployee?.branch_id??null)!==pending.branch_id;
+  const v=Number($("invoiceTotal").value);$("pointsEstimate").textContent=approved?"":estimateRate!==null&&Number.isFinite(v)&&v>0&&Number.isSafeInteger(Math.floor(v*estimateRate))?"النقاط المتوقعة: "+Math.floor(v*estimateRate).toLocaleString("ar-EG")+" نقطة (الحساب النهائي على الخادم)":"";
   updateRewardControls();stampControls();creditControls();
   if(!selectedCustomer&&!invoiceImage&&!invoiceData){$("summary").textContent="اختار عميل واقرأ الفاتورة علشان تظهر ملخص العملية هنا.";return;}
   $("summary").innerHTML=
@@ -382,27 +349,32 @@ $("manualInvoice").onclick=()=>{
   $("resetInvoice").click();invoiceData={};$("review").classList.remove("hidden");
   $("reviewReady").disabled=false;setStatus("ocrStatus","أدخل رقم الفاتورة والإجمالي يدويًا.");updateSummary();
 };
+function saleKey(){const e=window.veloraEmployee;return e?"velora-sale:"+e.user_id+":"+e.store_id:null}
+function readSalePending(){try{const key=saleKey();return key?JSON.parse(sessionStorage.getItem(key)||"null"):null}catch(_){return null}}
+async function submitSale(request){
+ const e=window.veloraEmployee;
+ if(!e||busy||scanningInvoice||e.branchReady===false||selectedCustomer?.customer_id!==request.customer_id||(e.branch_id??null)!==request.branch_id)return;
+ const key=saleKey();try{sessionStorage.setItem(key,JSON.stringify(request))}catch(_){setStatus("approvalStatus","تعذر حفظ الطلب الآمن في المتصفح.","bad");return}
+ busy=true;updateSummary();
+ const locked=["invoiceNumber","invoiceDate","invoiceTotal","reviewReady","tokenInput","loadCustomer","startScan","invoiceFile","cameraButton","chooseButton","manualInvoice","resetInvoice","readInvoice","cashierStore","cashierBranch"];
+ const states=locked.map(id=>[id,$(id)?.disabled]);for(const id of locked)if($(id))$(id).disabled=true;
+ setStatus("approvalStatus","جارٍ اعتماد الفاتورة...");
+ try{
+  const {data,error}=await veloraAuth.functions.invoke("record-sale-transaction",{body:{store_id:e.store_id,...request}});
+  if(error){let msg=error.message,code;try{const p=await error.context?.json?.();msg=p?.error||msg;code=p?.code}catch(_){}if(code==="duplicate")sessionStorage.removeItem(key);throw Error(msg)}
+  if(!data?.success)throw Error("تعذر تأكيد الفاتورة.");
+  sessionStorage.removeItem(key);approved=true;reviewed=false;selectedCustomer.points_balance=data.new_balance;$("points").textContent=data.new_balance;
+  setStatus("approvalStatus",data.status==="cancelled"?"الفاتورة السابقة ملغاة؛ لم تُضف نقاط جديدة.":(data.replayed?"تم تأكيد الطلب السابق بدون تكرار. ":"تم اعتماد الفاتورة. ")+"النقاط المكتسبة: "+data.points_earned+" · الرصيد: "+data.new_balance,data.status==="cancelled"?"bad":"good");
+  await Promise.allSettled([refreshCashierTier(),reloadCredit()]);
+ }catch(e){setStatus("approvalStatus","تعذر التأكيد: "+e.message+(readSalePending()?" — اختر نفس العميل والفرع واضغط استكمال اعتماد الفاتورة السابقة.":" — راجع سجل المعاملات."),"bad")}
+ finally{busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;updateSummary()}
+}
 $("approve").onclick=async()=>{
-  if(busy||approved||!reviewed||!selectedCustomer||!invoiceData||window.veloraEmployee?.branchReady===false||selectedCustomer.store_id!==window.veloraEmployee?.store_id)return;
-  if(!confirm(stampState?.points_enabled===false?"اعتماد الفاتورة بدون نقاط؟":"اعتماد الفاتورة وإضافة النقاط للعميل المحدد؟"))return;
-  const storeId=window.veloraEmployee.store_id, customerId=selectedCustomer.customer_id,branchId=window.veloraEmployee.branch_id??null;
-  const amount=invoiceData.total, reference=invoiceData.invoice_number;
-  busy=true;updateSummary();
-  const locked=["invoiceNumber","invoiceDate","invoiceTotal","reviewReady","tokenInput","loadCustomer","startScan","invoiceFile","cameraButton","chooseButton","manualInvoice","resetInvoice","readInvoice","cashierStore","cashierBranch"];
-  const states=locked.map(id=>[id,$(id)?.disabled]);
-  for(const id of locked)if($(id))$(id).disabled=true;
-  setStatus("approvalStatus","جارٍ اعتماد الفاتورة...");
-  try{
-    const {data,error}=await veloraAuth.functions.invoke("record-sale-transaction",{body:{store_id:storeId,customer_id:customerId,amount,reference_number:reference,branch_id:branchId}});
-    if(error){let msg=error.message;try{const p=await error.context?.json?.();msg=p?.error||msg}catch(_){}throw Error(msg)}
-    if(!data?.success)throw Error(data?.error||"تعذر اعتماد الفاتورة.");
-    approved=true;reviewed=false;
-    selectedCustomer.points_balance=data.new_balance;$("points").textContent=data.new_balance;
-    await Promise.all([refreshCashierTier(),reloadCredit()]);
-    setStatus("approvalStatus",stampState?.points_enabled===false?"تم تسجيل الفاتورة بنجاح بدون نقاط. يمكنك تسجيل الختم من قسم الأختام.":"تم تسجيل الفاتورة بنجاح. النقاط المضافة: "+data.points_earned+" · الرصيد: "+data.new_balance,"good");
-  }catch(e){setStatus("approvalStatus","تعذر تأكيد العملية: "+e.message+" — لو الاتصال انقطع، راجع المعاملات قبل إعادة المحاولة بنفس رقم الفاتورة.","bad")}
-  finally{busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;updateSummary()}
+ if($("approve").disabled||busy||readSalePending()||!selectedCustomer||!invoiceData||!reviewed)return;
+ if(!confirm("تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟"))return;
+ await submitSale({customer_id:selectedCustomer.customer_id,amount:invoiceData.total,reference_number:invoiceData.invoice_number,branch_id:window.veloraEmployee.branch_id??null,request_id:crypto.randomUUID()});
 };
+$("retrySale").onclick=async()=>{const p=readSalePending();if(!p||$("retrySale").disabled)return;if(confirm("استكمال طلب الفاتورة "+p.reference_number+" بقيمة "+p.amount+"؟"))await submitSale(p)};
 
 
 let rewardRows=[];
@@ -642,7 +614,7 @@ async function verifyVeloraEmployee(user) {
       const version=++contextVersion;
       const store=stores.find(s=>s.id===id);if(!store)return;
       const member=members.find(m=>m.store_id===id);
-      customerRequest++;selectedCustomer=null;reviewed=false;approved=false;currency="";
+      customerRequest++;selectedCustomer=null;reviewed=false;approved=false;currency="";estimateRate=null;
       $("customerBox").style.display="none";$("tokenInput").value="";$("resetInvoice").click();
       window.veloraEmployee={user_id:user.id,store_id:store.id,store_name:store.name,role:member.role,branch_id:null,branchReady:false};
       branchChooser.disabled=true;branchChooser.replaceChildren();updateSummary();
@@ -654,9 +626,9 @@ async function verifyVeloraEmployee(user) {
       window.veloraEmployee.branchReady=!options.length;window.veloraEmployee.branch_id=null;
       branchChooser.onchange=()=>{if(busy||scanningInvoice){branchChooser.value=window.veloraEmployee.branch_id||"";return;}const selected=options.find(b=>b.id===branchChooser.value);window.veloraEmployee.branch_id=selected?.id??null;window.veloraEmployee.branchReady=!!selected||!options.length;window.veloraEmployee.branch_name=selected?.name||"";reviewed=false;setStatus("approvalStatus",selected?"الفرع: "+selected.name+" — راجع الفاتورة قبل اعتمادها.":"اختر الفرع قبل اعتماد الفاتورة.");updateSummary();};
       updateSummary();
-      const {data:program}=await veloraAuth.from("loyalty_programs").select("currency").eq("store_id",id).order("is_active",{ascending:false}).order("created_at",{ascending:false}).limit(1).maybeSingle();
+      const {data:program}=await veloraAuth.from("loyalty_programs").select("currency,points_per_currency,is_active").eq("store_id",id).order("is_active",{ascending:false}).order("created_at",{ascending:false}).limit(1).maybeSingle();
       if(version!==contextVersion||window.veloraEmployee?.store_id!==id)return;
-      currency=program?.currency||"";$("currencyLabel").textContent=currency?"("+currency+")":"";
+      currency=program?.currency||"";estimateRate=program?.is_active===false?0:program?.points_per_currency==null?null:Number(program.points_per_currency);$("currencyLabel").textContent=currency?"("+currency+")":"";
       setStatus("customerStatus","المتجر الحالي: "+store.name);updateSummary();await reloadRewards();await Promise.all([reloadStamps(),reloadCredit()]);
     }
     chooser.onchange=()=>{if(scanningInvoice||busy){chooser.value=window.veloraEmployee.store_id;return;}activate(chooser.value)};
