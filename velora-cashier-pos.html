@@ -140,7 +140,8 @@ label{display:block;color:#d0d2d7;font-size:13px}
     <div id="pointsEstimate" class="notice" style="margin:10px 0;font-weight:700;color:#e8bd71" aria-live="polite"></div><div id="summary" class="note">اختار عميل واقرأ الفاتورة علشان تظهر ملخص العملية هنا.</div>
     <div class="divider"></div>
     <button id="approve" disabled>اعتماد وإضافة النقاط</button>
-    <button id="retrySale" class="secondary hidden" type="button">استكمال اعتماد الفاتورة السابقة</button><div id="approvalStatus" class="status">في انتظار اختيار العميل ومراجعة الفاتورة.</div>
+    <button id="retrySale" class="secondary hidden" type="button">استكمال اعتماد الفاتورة السابقة</button>
+    <div id="saleResolution" class="hidden"><p id="pendingSaleInfo" class="note"></p><div class="actions"><button id="checkSale" class="secondary" type="button">التحقق من حالة الفاتورة السابقة</button><button id="closeSale" class="secondary" type="button">إغلاق الطلب غير المسجل</button></div></div><div id="approvalStatus" class="status">في انتظار اختيار العميل ومراجعة الفاتورة.</div>
     <p class="note">يتم احتساب النقاط على الخادم حسب برنامج المتجر. راجع رقم الفاتورة وقيمتها قبل الاعتماد.</p>
   </section>
   <section class="card" id="pointRewards">
@@ -327,6 +328,9 @@ function updateSummary(){
   const ready=!!window.veloraEmployee&&window.veloraEmployee.branchReady!==false&&!!selectedCustomer&&!!invoiceData&&reviewed&&!approved&&!busy&&!scanningInvoice&&selectedCustomer.store_id===window.veloraEmployee.store_id;
   const pending=readSalePending();$("approve").disabled=!ready||!!pending;
   $("retrySale").classList.toggle("hidden",!pending);
+  $("saleResolution").classList.toggle("hidden",!pending);
+  $("pendingSaleInfo").textContent=pending?"طلب سابق: "+pending.reference_number+" · "+pending.amount+" — تحقق من حالته قبل تسجيل فاتورة جديدة.":"";
+  $("checkSale").disabled=$("closeSale").disabled=busy||scanningInvoice||!pending;
   $("retrySale").disabled=busy||scanningInvoice||!pending||selectedCustomer?.customer_id!==pending.customer_id||window.veloraEmployee?.branchReady===false||(window.veloraEmployee?.branch_id??null)!==pending.branch_id;
   const v=Number($("invoiceTotal").value);$("pointsEstimate").textContent=approved?"":estimateRate!==null&&Number.isFinite(v)&&v>0&&Number.isSafeInteger(Math.floor(v*estimateRate))?"النقاط المتوقعة: "+Math.floor(v*estimateRate).toLocaleString("ar-EG")+" نقطة (الحساب النهائي على الخادم)":"";
   updateRewardControls();stampControls();creditControls();
@@ -365,12 +369,12 @@ async function submitSale(request){
  setStatus("approvalStatus","جارٍ اعتماد الفاتورة...");
  try{
   const {data,error}=await veloraAuth.functions.invoke("record-sale-transaction",{body:{store_id:e.store_id,...request}});
-  if(error){let msg=error.message,code;try{const p=await error.context?.json?.();msg=p?.error||msg;code=p?.code}catch(_){}if(code==="duplicate")sessionStorage.removeItem(key);throw Error(msg)}
+  if(error){let msg=error.message,code;try{const p=await error.context?.json?.();msg=p?.error||msg;code=p?.code}catch(_){}throw Error(msg)}
   if(!data?.success)throw Error("تعذر تأكيد الفاتورة.");
   sessionStorage.removeItem(key);approved=true;reviewed=false;selectedCustomer.points_balance=data.new_balance;$("points").textContent=data.new_balance;
   setStatus("approvalStatus",data.status==="cancelled"?"الفاتورة السابقة ملغاة؛ لم تُضف نقاط جديدة.":(data.replayed?"تم تأكيد الطلب السابق بدون تكرار. ":"تم اعتماد الفاتورة. ")+"النقاط المكتسبة: "+data.points_earned+" · الرصيد: "+data.new_balance,data.status==="cancelled"?"bad":"good");
   await Promise.allSettled([refreshCashierTier(),reloadCredit()]);
- }catch(e){setStatus("approvalStatus","تعذر التأكيد: "+e.message+(readSalePending()?" — اختر نفس العميل والفرع واضغط استكمال اعتماد الفاتورة السابقة.":" — راجع سجل المعاملات."),"bad")}
+ }catch(e){setStatus("approvalStatus","تعذر التأكيد: "+e.message+(readSalePending()?" — تحقق من حالة الطلب السابق، أو اختر نفس العميل والفرع لاستكماله.":" — راجع سجل المعاملات."),"bad")}
  finally{busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;updateSummary()}
 }
 $("approve").onclick=async()=>{
@@ -379,6 +383,34 @@ $("approve").onclick=async()=>{
  await submitSale({customer_id:selectedCustomer.customer_id,amount:invoiceData.total,reference_number:invoiceData.invoice_number,branch_id:window.veloraEmployee.branch_id??null,request_id:crypto.randomUUID()});
 };
 $("retrySale").onclick=async()=>{const p=readSalePending();if(!p||$("retrySale").disabled)return;if(confirm("استكمال طلب الفاتورة "+p.reference_number+" بقيمة "+p.amount+"؟"))await submitSale(p)};
+async function resolveSale(action){
+ const e=window.veloraEmployee,p=readSalePending();
+ if(!e||!p||busy||scanningInvoice)return;
+ if(action==="close"&&!confirm("لو الطلب السابق غير مسجل، سيتم إغلاقه نهائيًا ومنع أي طلب متأخر بنفس المعرف. لو كان مسجلًا، لن يتم إلغاء الفاتورة أو خصم نقاطها. متابعة؟"))return;
+ const key=saleKey();busy=true;updateSummary();
+ const locked=["invoiceNumber","invoiceDate","invoiceTotal","reviewReady","tokenInput","loadCustomer","startScan","invoiceFile","cameraButton","chooseButton","manualInvoice","resetInvoice","readInvoice","cashierStore","cashierBranch"];
+ const states=locked.map(id=>[id,$(id)?.disabled]);for(const id of locked)if($(id))$(id).disabled=true;
+ setStatus("approvalStatus","جارٍ التحقق من حالة الطلب...");
+ try{
+  const {data,error}=await veloraAuth.functions.invoke("resolve-pending-sale",{body:{store_id:e.store_id,request_id:p.request_id,action}});
+  if(error){let msg=error.message;try{const payload=await error.context?.json?.();msg=payload?.error||msg}catch(_){}throw Error(msg)}
+  if(!data?.success||!["recorded","closed","not_found"].includes(data.state))throw Error("استجابة غير مؤكدة.");
+  if(data.state==="not_found"){setStatus("approvalStatus","الطلب غير مسجل حتى الآن. يمكنك استكماله بنفس المعرف أو إغلاقه لمنع وصول طلب متأخر.","bad");return;}
+  sessionStorage.removeItem(key);reviewed=false;
+  if(data.state==="closed"){approved=false;setStatus("approvalStatus","تم إغلاق الطلب غير المسجل. راجع بيانات الفاتورة من جديد قبل أي اعتماد.","good");return;}
+  approved=true;
+  if(selectedCustomer?.customer_id===data.customer_id&&data.new_balance!=null){
+   selectedCustomer.points_balance=data.new_balance;$("points").textContent=data.new_balance;
+   await Promise.allSettled([refreshCashierTier(),reloadCredit()]);
+  }
+  const message=data.status==="cancelled"?"الفاتورة السابقة ملغاة. لم تُضف نقاط جديدة.":"الفاتورة مسجلة بالفعل. لم يتم تكرارها.";
+  setStatus("approvalStatus",message+" رقم: "+data.reference_number+" · النقاط الأصلية: "+data.points_earned+" — ابدأ فاتورة جديدة.",data.status==="cancelled"?"bad":"good");
+ }catch(err){setStatus("approvalStatus","تعذر التحقق: "+err.message+" — الطلب محفوظ، حاول مجددًا.","bad")}
+ finally{busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;updateSummary()}
+}
+$("checkSale").onclick=()=>resolveSale("status");
+$("closeSale").onclick=()=>resolveSale("close");
+
 
 
 let rewardRows=[];
