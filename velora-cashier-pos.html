@@ -179,11 +179,15 @@ $("chooseButton").onclick=()=>{ $("invoiceFile").removeAttribute("capture"); $("
 
 function setStatus(id,msg,cls=""){ $(id).textContent=msg; $(id).className="status "+cls; }
 function tokenFromText(value){
-  const s=(value||"").trim();
-  const q=s.match(/[?&]token=([a-f0-9]{32})/i);
-  if(q) return q[1];
-  const direct=s.match(/^[a-f0-9]{32}$/i);
-  return direct?direct[0]:null;
+  const s=String(value||"").trim();
+  if(/^[a-f0-9]{32}$/i.test(s))return s.toLowerCase();
+  try{
+    const u=new URL(s,location.href);
+    if(!["http:","https:"].includes(u.protocol)||u.username||u.password||!u.pathname.endsWith("/card.html"))return null;
+    const q=u.searchParams.getAll("token"),h=new URLSearchParams(u.hash.slice(1)).getAll("token");
+    const tokens=[...q,...h].map(t=>t.toLowerCase());
+    return tokens.length===1&&/^[a-f0-9]{32}$/.test(tokens[0])?tokens[0]:null;
+  }catch(_){return null;}
 }
 function showCashierTier(tier){
  const el=$("cashierTier");const valid=tier&&["Member","Silver","Gold","VIP"].includes(tier.level);
