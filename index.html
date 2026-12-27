@@ -92,27 +92,29 @@ const views={
  form(onboard,[field("اسم المتجر",name),field("المعرف الفريد",slug),field("البريد المسجل للمالك",email),field("العملة (رمز ISO)",currency),field("النقاط لكل وحدة عملة",rate)],"إنشاء المتجر",async()=>{const owners=await data(sb.from("profiles").select("id").eq("email",email.value.trim().toLowerCase()).eq("platform_role","user").limit(2));if(owners?.length!==1)throw Error("لم يتم العثور على حساب مالك واحد بهذا البريد.");await rpc("platform_create_store",{p_name:name.value,p_slug:slug.value.trim(),p_owner_id:owners[0].id,p_currency:currency.value.trim().toUpperCase(),p_points_rate:Number(rate.value)});await refresh()});
  },
  async subscriptions(host,refresh){
- const list=el("div"),edit=card("اتفاق خاص مع متجر"),heading=el("h3",{text:"تسجيل اتفاق"});host.replaceChildren(card("اتفاقات المتاجر",note("كل متجر له اتفاق مستقل. لا توجد باقات أو أسعار موحدة، ولا يتم تحصيل أي مبلغ تلقائيًا."),btn("تسجيل اتفاق جديد",()=>openAgreement()),list),edit);
+ const list=el("div"),edit=card("اتفاق خاص مع متجر"),heading=el("h3",{text:"تسجيل اتفاق"});
+ const effective=r=>["active","trial"].includes(r.status)?(r.ends_at&&Date.parse(r.ends_at)<=Date.now()?"منتهي حسب التاريخ":r.starts_at&&Date.parse(r.starts_at)>Date.now()?"لم يبدأ بعد":r.ends_at&&Date.parse(r.ends_at)<=Date.now()+30*86400000?"ساري · قريب التجديد":textState(r.status)):textState(r.status);
+host.replaceChildren(card("اتفاقات المتاجر",note("كل متجر له اتفاق مستقل. لا توجد باقات أو أسعار موحدة، ولا يتم تحصيل أي مبلغ تلقائيًا."),btn("تسجيل اتفاق جديد",()=>openAgreement()),list),edit);
  edit.hidden=true;edit.append(heading);
  const storeSlug=input("text",{required:true,placeholder:"معرف المتجر"}),price=input("number",{min:0,max:1e8,step:0.01,placeholder:"اختياري"}),currency=input("text",{maxLength:3,pattern:"[A-Za-z]{3}",value:"EGP"}),period=select([["","حسب الاتفاق"],["monthly","شهري"],["yearly","سنوي"]],""),status=select([["trial","تجريبي"],["active","نشط"],["expired","منتهي"],["cancelled","ملغى"]],"active"),start=input("date",{required:true}),end=input("date");
- let selectedStore=null;
+ let selectedStore=null,originalAgreement=null;
  const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
  function openAgreement(row=null){
-  selectedStore=row?.store_id||null;storeSlug.value=row?.stores?.slug||"";storeSlug.disabled=!!selectedStore;
+  originalAgreement=row;selectedStore=row?.store_id||null;storeSlug.value=row?.stores?.slug||"";storeSlug.disabled=!!selectedStore;
   heading.textContent=row?"تعديل اتفاق "+(row.stores?.name||"المتجر"):"تسجيل اتفاق جديد";
   price.value=row?.agreed_price??"";currency.value=row?.agreed_currency||"EGP";period.value=row?.billing_period||"";status.value=row?.status||"active";
   start.value=row?.starts_at?day(new Date(row.starts_at)):day(new Date());end.value=row?.ends_at?day(new Date(row.ends_at)):"";
   edit.hidden=false;edit.scrollIntoView({behavior:"smooth",block:"nearest"});
  }
- await paged(list,"subscriptions","id,store_id,status,starts_at,ends_at,agreed_price,agreed_currency,billing_period,stores(name,slug)",["المتجر","السعر المتفق عليه","الحالة","البداية","النهاية","الإجراء"],r=>[r.stores?.name||r.store_id,r.agreed_price==null?"غير مسجل":Number(r.agreed_price).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+r.agreed_currency+(r.billing_period==="monthly"?" / شهر":r.billing_period==="yearly"?" / سنة":""),["active","trial"].includes(r.status)&&r.ends_at&&Date.parse(r.ends_at)<=Date.now()?"منتهي حسب التاريخ":textState(r.status),dt(r.starts_at),dt(r.ends_at),btn("تعديل الاتفاق",()=>openAgreement(r))]);
+ await paged(list,"subscriptions","id,store_id,status,starts_at,ends_at,agreed_price,agreed_currency,billing_period,stores(name,slug)",["المتجر","السعر المتفق عليه","الحالة","البداية","النهاية","الإجراء"],r=>[r.stores?.name||r.store_id,r.agreed_price==null?"غير مسجل":Number(r.agreed_price).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+r.agreed_currency+(r.billing_period==="monthly"?" / شهر":r.billing_period==="yearly"?" / سنة":""),effective(r),dt(r.starts_at),dt(r.ends_at),btn("تعديل الاتفاق",()=>openAgreement(r))]);
  form(edit,[field("معرف المتجر",storeSlug),field("المبلغ المتفق عليه (اختياري)",price),field("العملة",currency),field("دورة السداد",period),field("الحالة",status),field("تاريخ البداية",start),field("تاريخ النهاية (اختياري)",end)],"حفظ الاتفاق",async()=>{
   const st=selectedStore?{id:selectedStore}:await data(sb.from("stores").select("id").eq("slug",storeSlug.value.trim()).maybeSingle());if(!st)throw Error("المتجر غير موجود.");
-  const a=new Date(start.value+"T00:00:00"),b=end.value?new Date(end.value+"T00:00:00"):null;if(!Number.isFinite(+a)||(b&&(!Number.isFinite(+b)||b<=a)))throw Error("راجع تواريخ الاتفاق.");
+  const a=originalAgreement?.starts_at&&start.value===day(new Date(originalAgreement.starts_at))?new Date(originalAgreement.starts_at):new Date(start.value+"T00:00:00"),b=end.value?(originalAgreement?.ends_at&&end.value===day(new Date(originalAgreement.ends_at))?new Date(originalAgreement.ends_at):new Date(end.value+"T00:00:00")):null;if(!Number.isFinite(+a)||(b&&(!Number.isFinite(+b)||b<=a)))throw Error("راجع تواريخ الاتفاق.");
   const amount=price.value.trim()===""?null:Number(price.value);if(amount!==null&&(!Number.isFinite(amount)||amount<0||amount>1e8||!/^[A-Za-z]{3}$/.test(currency.value.trim())))throw Error("راجع المبلغ والعملة.");
   if(!confirm("حفظ الاتفاق الخاص بهذا المتجر؟"))return;
   await rpc("platform_set_store_agreement",{p_store_id:st.id,p_status:status.value,p_starts_at:a.toISOString(),p_ends_at:b?b.toISOString():null,p_agreed_price:amount,p_currency:amount===null?null:currency.value.trim().toUpperCase(),p_billing_period:amount===null?null:period.value||null});await refresh();
  });
- edit.append(btn("رجوع",()=>{edit.hidden=true;selectedStore=null}),note("يمكن حفظ الاتفاق بدون مبلغ. انتهاء المدة لا يوقف المتجر تلقائيًا."));
+ edit.append(btn("رجوع",()=>{edit.hidden=true;selectedStore=null;originalAgreement=null}),note("يمكن حفظ الاتفاق بدون مبلغ. التاريخ الجديد يُسجل عند منتصف الليل حسب توقيت جهازك؛ تعديل السعر فقط لا يغير أوقات الاتفاق الأصلية. انتهاء المدة لا يوقف المتجر تلقائيًا."));
  },
  async customers(host){const list=el("div");host.replaceChildren(card("العملاء عبر المتاجر",list));await paged(list,"customers","id,full_name,points_balance,status,stores(name)",["الاسم","المتجر","الرصيد","الحالة"],r=>[r.full_name,r.stores?.name,fmt(r.points_balance),textState(r.status)])},
  async programs(host){const list=el("div");host.replaceChildren(card("برامج الولاء",list));await paged(list,"loyalty_programs","id,name,currency,points_per_currency,is_active,stores(name)",["الاسم","المتجر","العملة","معدل النقاط","الحالة"],r=>[r.name,r.stores?.name,r.currency,fmt(r.points_per_currency),r.is_active?"نشط":"متوقف"])},
