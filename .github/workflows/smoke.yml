@@ -5,15 +5,24 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - name: Run dependency-free regression tests
-        run: node --test tests/smoke.test.mjs
+        run: node --test tests/smoke.test.mjs tests/deployment-policy.test.mjs
+      - name: Build and validate browser-only deployment
+        run: node scripts/build-static.mjs
       - name: Browser enrollment smoke (mock API)
         run: node tests/browser-smoke.mjs
       - name: Platform admin desktop and mobile browser checks (mock API)
         run: node tests/platform-admin-browser.mjs
+      - name: Browser script-injection policy checks
+        run: node tests/deployment-browser.mjs
