@@ -35,3 +35,9 @@ Use a dedicated test store and test customers, not real customer records. Record
 - Production merge and final smoke only after authenticated acceptance succeeds. Preview is not production.
 
 No paid provider was activated; no real sales or customer records were created by rollback tests. Do not label the project production-ready until these gates are closed.
+
+## Integrated database acceptance — 2026-12-27
+- `tests/loyalty-journey.sql`: passed against the connected database with an isolated temporary store/customer. Registration, assigned cashier sale, exact points, invoice retry, redemption retry/refund, cancellation, stamps-only and hybrid modes, retained balances and branch report reconciliation all passed; transaction rolled back.
+- `tests/credit-tier-journey.sql`: passed for cashback earning/spending/retry, cancellation reversal, Silver/Gold transitions, paused earning with remaining spendable credit and rollback.
+- Legacy stamp settings now reject disabling stamps when there is no active points program. SQL rollback verification passed; switching to points remains supported.
+- These are real database tests, not authenticated HTTP/browser acceptance. No production merge, no wallet or recovery activation. Camera/OCR image, printing and live browser tests remain pending.
