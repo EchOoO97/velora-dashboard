@@ -1,6 +1,13 @@
 /* Test-only services. No request is sent to Supabase, no real QR is generated. */
 (() => {
 'use strict';
+function failFast(message){
+ if(document.getElementById('qa-result'))return;
+ const out=document.createElement('pre');out.id='qa-result';out.hidden=true;
+ out.textContent=JSON.stringify({success:false,error:String(message),checks:[]});document.body.append(out);
+}
+window.addEventListener('error',event=>failFast(event.message));
+window.addEventListener('unhandledrejection',event=>failFast(event.reason?.message||'Unhandled rejection'));
 const token='a'.repeat(32),other='b'.repeat(32);
 const qa=window.__memberQA={calls:[],copied:[],mode:'ok',held:[],qrMode:'ok',clipboardFail:false,aborted:0};
 qa.reset=()=>{qa.calls=[];qa.copied=[];qa.mode='ok';qa.held=[];qa.qrMode='ok';qa.clipboardFail=false;qa.aborted=0;window.QRCode=QRCode;qa.card={store_name:'QA Coffee',customer_name:'QA Member',serial_number:'QA-001',points_balance:250,points_enabled:true};};qa.reset();
