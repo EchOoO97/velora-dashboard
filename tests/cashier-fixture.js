@@ -4,7 +4,7 @@
  const id=n=>String(n).padStart(8,'0')+'-1111-4111-8111-111111111111';
  const storeA=id(1),storeB=id(2),user=id(9),a=id(11),b=id(12),c=id(13),branch=id(21),reward=id(31);
  const tokens={a:'a'.repeat(32),b:'b'.repeat(32),c:'c'.repeat(32)};
- const members=[{store_id:storeA,role:'cashier',status:'active'},{store_id:storeB,role:'cashier',status:'active'}];
+ const members=[{user_id:user,store_id:storeA,role:'cashier',status:'active'},{user_id:user,store_id:storeB,role:'cashier',status:'active'}];
  const tables={store_members:members,stores:[{id:storeA,name:'QA Points',slug:'qa-points',status:'active'},{id:storeB,name:'QA Stamps',slug:'qa-stamps',status:'active'}],store_branches:[{id:branch,store_id:storeA,name:'QA Assigned',code:'main',is_active:true}],store_cashier_branches:[{store_id:storeA,user_id:user,branch_id:branch}],loyalty_programs:[{store_id:storeA,currency:'EGP',points_per_currency:2,is_active:true},{store_id:storeB,currency:'EGP',points_per_currency:2,is_active:false}],rewards:[{id:reward,store_id:storeA,name:'QA Reward',points_required:100,is_active:true}]};
  const clients=new Map([[tokens.a,{customer_id:a,store_id:storeA,customer_name:'QA Member One',points_balance:0,serial_number:'QA-001'}],[tokens.b,{customer_id:b,store_id:storeA,customer_name:'QA Member Two',points_balance:0,serial_number:'QA-002'}],[tokens.c,{customer_id:c,store_id:storeB,customer_name:'QA Stamp Member',points_balance:0,serial_number:'QA-003'}]]);
  const sales=new Map(),closed=new Set(),redemptions=new Map(),stampRequests=new Map();
