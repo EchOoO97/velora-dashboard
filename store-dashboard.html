@@ -28,7 +28,7 @@
 <section id="appView" class="hidden"><div class="layout">
 <aside class="sidebar"><div class="storebox"><strong id="storeName">اسم المتجر</strong><small id="userRole">حساب المتجر</small><select id="storeChooser" class="hidden" aria-label="اختيار المتجر"></select></div>
 <nav class="nav" id="nav">
-<button class="active" data-section="home">▦ الرئيسية</button><button data-section="employees">♙ إدارة الموظفين</button><button data-section="customers">♧ العملاء</button><button data-section="points">✧ إدارة النقاط</button><button data-section="rewards">♜ المكافآت</button><button data-section="transactions">⇄ المعاملات</button><button data-section="redemptions">↺ الاسترداد</button><button data-section="wallet">▤ الكروت</button><button data-section="reports">▥ التقارير</button><button data-section="settings">⚙ إعدادات البرنامج</button>
+<button class="active" data-section="home">▦ الرئيسية</button><button data-section="employees">♙ إدارة الموظفين</button><button data-section="customers">♧ العملاء</button><button data-section="points">✧ إدارة النقاط</button><button data-section="rewards">♜ المكافآت</button><button data-section="transactions">⇄ المعاملات</button><button data-section="redemptions">↺ الاسترداد</button><button data-section="wallet">▤ الكروت</button><button data-section="reports">▥ التقارير</button><button data-section="settings">⚙ إعدادات البرنامج</button><button data-section="subscription">▤ اشتراك Velora</button>
 </nav></aside>
 <main class="main"><div class="welcome"><div><h2 id="pageTitle">أهلاً بك في لوحة متجرك</h2><p id="pageSubtitle">إدارة برنامج الولاء الخاص بمتجرك من مكان واحد.</p></div></div>
 <div id="homeContent"><div class="stats"><div class="stat"><span>العملاء</span><strong>—</strong></div><div class="stat"><span>النقاط الممنوحة</span><strong>—</strong></div><div class="stat"><span>المعاملات</span><strong>—</strong></div></div><div class="panel"><h3>تم تسجيل الدخول بنجاح</h3><div class="notice">تم التحقق من جلسة حسابك وعضويتك في المتجر. سنربط بيانات العملاء والنقاط والمعاملات بعد تجهيز العمليات الآمنة.</div></div></div>
@@ -41,7 +41,7 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 let user=null,stores=[],current=null,view="home",epoch=0;
-const names={home:"الرئيسية",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",redemptions:"الاسترداد",wallet:"الكروت الرقمية",reports:"التقارير",settings:"إعدادات البرنامج"};
+const names={home:"الرئيسية",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",redemptions:"الاسترداد",wallet:"الكروت الرقمية",reports:"التقارير",settings:"إعدادات البرنامج",subscription:"اشتراك Velora"};
 const roleText=r=>({owner:"صاحب المتجر",admin:"مدير المتجر",cashier:"كاشير"}[r]||r);
 const statusText=s=>({active:"نشط",inactive:"موقوف",blocked:"محظور",disabled:"معطل",completed:"مكتملة",pending:"معلقة",cancelled:"ملغاة"}[s]||s);
 const fmt=n=>n==null?"—":Number(n).toLocaleString("ar-EG");
@@ -177,6 +177,13 @@ const views={
   host.replaceChildren(node("h3",{text:"تقارير الولاء"}));const start=input("date",{required:true}),end=input("date",{required:true}),result=node("div");const today=new Date(),past=new Date();past.setDate(today.getDate()-29);const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");start.value=day(past);end.value=day(today);
   async function load(){const from=new Date(start.value+"T00:00:00"),to=new Date(end.value+"T00:00:00");to.setDate(to.getDate()+1);if(!Number.isFinite(+from)||!Number.isFinite(+to)||from>=to||to-from>366*86400000)throw Error("اختر فترة صحيحة لا تتجاوز 366 يومًا.");const q={from_date:from.toISOString(),to_date:to.toISOString()};const [sales,customers,redemptions]=await Promise.all([call("get-sales-report",q),call("get-customer-report",q),call("get-redemption-report")]);const r=redemptions.report||{};result.replaceChildren(node("h3",{text:"العملاء خلال الفترة"}),node("div",{className:"stats"},metric("عملاء جدد",customers.new_customers),metric("نشطون (الإجمالي)",customers.active_customers),metric("محظورون (الإجمالي)",customers.inactive_customers)),node("h3",{text:"المبيعات اليومية (توقيت قاعدة البيانات)"}),table(["اليوم","المعاملات","المبيعات","النقاط"],(sales.daily_report||[]).map(x=>[x.date||x.day||x.sale_date,fmt(x.total_transactions??x.transactions_count??x.transactions),fmt(x.total_sales),fmt(x.total_points_earned??x.points_earned)])),node("h3",{text:"الاسترداد — منذ بداية البرنامج"}),node("div",{className:"stats"},metric("الاستردادات المكتملة",r.completed_redemptions),metric("النقاط المستبدلة",r.total_points_spent),metric("الملغاة",r.cancelled_redemptions)))}
   form(host,[field("من تاريخ",start),field("حتى تاريخ (شامل)",end)],"عرض التقرير",load);host.append(result);await load();
+ },
+ async subscription(host,call){
+  host.replaceChildren(node("h3",{text:"اشتراك Velora"}));const d=await call("store-subscription-summary"),sub=d.subscription;
+  if(!sub){host.append(notice("لا يوجد اشتراك مسجل لهذا المتجر حتى الآن. تواصل مع إدارة Velora لتحديد الباقة المناسبة."));return;}
+  const state=({active:"نشط",trial:"تجريبي",expired:"منتهي",cancelled:"ملغى",scheduled:"لم يبدأ بعد"})[sub.effective_status]||sub.effective_status;
+  const price=sub.agreed_price==null?"غير محدد":Number(sub.agreed_price).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+(sub.agreed_currency||"");
+  host.append(node("div",{className:"stats"},node("div",{className:"stat"},node("span",{text:"الباقة الحالية"}),node("strong",{text:sub.plan_name})),node("div",{className:"stat"},node("span",{text:"الحالة"}),node("strong",{text:state})),node("div",{className:"stat"},node("span",{text:sub.billing_period==="monthly"?"السعر الشهري":sub.billing_period==="yearly"?"السعر السنوي":"السعر المتفق عليه"}),node("strong",{text:price}))),table(["تاريخ البداية","تاريخ النهاية"],[[date(sub.starts_at),date(sub.ends_at)]]),notice("إدارة الاشتراك يدوية حاليًا. لا يتم خصم أي مبلغ أو إيقاف المتجر تلقائيًا من هذه الصفحة."));
  },
  async settings(host,call,store,reload){
   const d=await call("get-loyalty-settings"),p=d.active_program;
