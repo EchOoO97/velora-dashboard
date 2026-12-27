@@ -28,7 +28,7 @@
 <section id="appView" class="hidden"><div class="layout">
 <aside class="sidebar"><div class="storebox"><strong id="storeName">اسم المتجر</strong><small id="userRole">حساب المتجر</small><select id="storeChooser" class="hidden" aria-label="اختيار المتجر"></select></div>
 <nav class="nav" id="nav">
-<button class="active" data-section="home">▦ الرئيسية</button><button data-section="employees">♙ إدارة الموظفين</button><button data-section="customers">♧ العملاء</button><button data-section="points">✧ إدارة النقاط</button><button data-section="rewards">♜ المكافآت</button><button data-section="transactions">⇄ المعاملات</button><button data-section="redemptions">↺ الاسترداد</button><button data-section="wallet">▤ الكروت</button><button data-section="reports">▥ التقارير</button><button data-section="settings">⚙ إعدادات البرنامج</button><button data-section="subscription">▤ اشتراك Velora</button>
+<button class="active" data-section="home">▦ الرئيسية</button><button data-section="branches">⌂ الفروع</button><button data-section="employees">♙ إدارة الموظفين</button><button data-section="customers">♧ العملاء</button><button data-section="points">✧ إدارة النقاط</button><button data-section="rewards">♜ المكافآت</button><button data-section="transactions">⇄ المعاملات</button><button data-section="redemptions">↺ الاسترداد</button><button data-section="wallet">▤ الكروت</button><button data-section="reports">▥ التقارير</button><button data-section="settings">⚙ إعدادات البرنامج</button><button data-section="subscription">▤ اشتراك Velora</button>
 </nav></aside>
 <main class="main"><div class="welcome"><div><h2 id="pageTitle">أهلاً بك في لوحة متجرك</h2><p id="pageSubtitle">إدارة برنامج الولاء الخاص بمتجرك من مكان واحد.</p></div></div>
 <div id="homeContent"><div class="stats"><div class="stat"><span>العملاء</span><strong>—</strong></div><div class="stat"><span>النقاط الممنوحة</span><strong>—</strong></div><div class="stat"><span>المعاملات</span><strong>—</strong></div></div><div class="panel"><h3>تم تسجيل الدخول بنجاح</h3><div class="notice">تم التحقق من جلسة حسابك وعضويتك في المتجر. سنربط بيانات العملاء والنقاط والمعاملات بعد تجهيز العمليات الآمنة.</div></div></div>
@@ -41,7 +41,7 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 let user=null,stores=[],current=null,view="home",epoch=0;
-const names={home:"الرئيسية",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",redemptions:"الاسترداد",wallet:"الكروت الرقمية",reports:"التقارير",settings:"إعدادات البرنامج",subscription:"اشتراك Velora"};
+const names={home:"الرئيسية",branches:"إدارة الفروع",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",redemptions:"الاسترداد",wallet:"الكروت الرقمية",reports:"التقارير",settings:"إعدادات البرنامج",subscription:"اشتراك Velora"};
 const roleText=r=>({owner:"صاحب المتجر",admin:"مدير المتجر",cashier:"كاشير"}[r]||r);
 const statusText=s=>({active:"نشط",inactive:"موقوف",blocked:"محظور",disabled:"معطل",completed:"مكتملة",pending:"معلقة",cancelled:"ملغاة"}[s]||s);
 const fmt=n=>n==null?"—":Number(n).toLocaleString("ar-EG");
@@ -178,12 +178,29 @@ const views={
   }
   host.append(results,detail);await load();
  },
+ async branches(host,call,store,reload){
+  const {data:branches,error}=await sb.from("store_branches").select("id,code,name,address,is_active").eq("store_id",store.id).order("name").limit(1000);
+  if(error)throw Error(error.message);
+  const rows=branches||[],editor=node("div",{className:"hidden"}),result=node("div");
+  host.replaceChildren(node("h3",{text:"فروع النشاط"}),notice("كارت الولاء ورصيد العميل مشترك بين فروع نفس المتجر. اختر الفرع عند اعتماد الفاتورة لتسجيل المبيعات عليه. أرقام الفواتير يجب أن تكون فريدة على مستوى المتجر."),node("div",{className:"stats"},metric("إجمالي الفروع",rows.length),metric("الفروع النشطة",rows.filter(r=>r.is_active).length)),node("div",{className:"toolbar"},button("إضافة فرع",()=>openBranch(null),false)),table(["الفرع","الرمز","العنوان","الحالة","الإجراء"],rows.map(r=>[r.name,r.code,r.address||"—",r.is_active?"نشط":"موقوف",button("تعديل",()=>openBranch(r))])),editor,node("hr",{className:"v-divider"}),node("h3",{text:"مبيعات الفروع"}));
+  function openBranch(row){
+   editor.classList.remove("hidden");editor.replaceChildren(node("h3",{text:row?"تعديل الفرع":"إضافة فرع جديد"}));
+   const code=input("text",{required:true,maxLength:40,pattern:"[a-z0-9][a-z0-9_-]{0,39}",value:row?.code||"",placeholder:"main"}),name=input("text",{required:true,minLength:2,maxLength:120,value:row?.name||""}),address=input("text",{maxLength:300,value:row?.address||""}),active=input("checkbox",{checked:row?.is_active??true});
+   form(editor,[field("رمز الفرع",code),field("اسم الفرع",name),field("العنوان (اختياري)",address),node("label",{className:"field"},active,node("span",{text:"الفرع نشط"}))],"حفظ الفرع",async()=>{if(!confirm("حفظ بيانات الفرع؟"))return;await call("store-branches",{action:"save",branch_id:row?.id??null,code:code.value.trim().toLowerCase(),name:name.value.trim(),address:address.value.trim(),is_active:active.checked});await reload()});
+   editor.append(button("رجوع",()=>{editor.classList.add("hidden");editor.replaceChildren()}));
+  }
+  const start=input("date",{required:true}),end=input("date",{required:true}),today=new Date(),past=new Date();past.setDate(today.getDate()-29);
+  const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  start.value=day(past);end.value=day(today);
+  async function report(){const a=new Date(start.value+"T00:00:00"),b=new Date(end.value+"T00:00:00");b.setDate(b.getDate()+1);if(!Number.isFinite(+a)||!Number.isFinite(+b)||a>=b||b-a>366*86400000)throw Error("اختر فترة صحيحة لا تتجاوز 366 يومًا.");const d=await call("store-branches",{action:"report",from_date:a.toISOString(),to_date:b.toISOString()});result.replaceChildren(table(["الفرع","المعاملات المكتملة","المبيعات","النقاط المكتسبة"],(d.branches||[]).map(r=>[r.name,fmt(r.transactions),fmt(r.total_sales),fmt(r.points_earned)])),notice("التقرير يشمل المبيعات المكتملة فقط؛ المعاملات القديمة بدون فرع تظل ظاهرة في بند مستقل."));}
+  form(host,[field("من تاريخ",start),field("حتى تاريخ (شامل)",end)],"عرض التقرير",report);host.append(result);await report();
+ },
  async transactions(host,call){
   host.replaceChildren(node("h3",{text:"المعاملات"}),notice("إلغاء الفاتورة الكاملة يعكس نقاطها ورصيد Cashback المكتسب منها، إذا كان الرصيد كافيًا. لا ينفذ رد الأموال في نظام الدفع. الحالات المرتبطة بمكافآت أخرى تحتاج مراجعة."));
   const result=node("div"),detail=node("div"),status=select([["","كل الحالات"],["completed","مكتملة"],["pending","معلقة"],["cancelled","ملغاة"]],"");
   let revision=0;
   const load=async(page=1)=>{const v=++revision;detail.replaceChildren();const d=await call("list-transactions",{page,limit:20,...(status.value?{status:status.value}:{})});if(v!==revision)return;
-  result.replaceChildren(table(["الفاتورة","العميل","القيمة","النقاط","الحالة","التاريخ","الإجراء"],(d.transactions||[]).map(r=>[r.reference_number,r.customers?.full_name||r.customer_id,fmt(r.amount),fmt(r.points_earned),statusText(r.status),date(r.created_at),r.status==="completed"?button("إلغاء",()=>review(r,page,v)):"—"])));pagination(result,d.pagination,load)};
+  result.replaceChildren(table(["الفاتورة","العميل","الفرع","القيمة","النقاط","الحالة","التاريخ","الإجراء"],(d.transactions||[]).map(r=>[r.reference_number,r.customers?.full_name||r.customer_id,r.store_branches?.name||"بدون فرع",fmt(r.amount),fmt(r.points_earned),statusText(r.status),date(r.created_at),r.status==="completed"?button("إلغاء",()=>review(r,page,v)):"—"])));pagination(result,d.pagination,load)};
   function review(r,page,v){if(v!==revision)return;detail.replaceChildren(node("h3",{text:"مراجعة إلغاء الفاتورة"}),notice("رقم الإيصال: "+r.reference_number+" · القيمة: "+fmt(r.amount)+" · النقاط المكتسبة: "+fmt(r.points_earned)));
     const reason=input("text",{required:true,minLength:3,maxLength:200,placeholder:"سبب الإلغاء أو المرتجع"});
     form(detail,[field("سبب الإلغاء",reason)],"تأكيد الإلغاء الكامل",async()=>{if(v!==revision)throw Error("حدّث قائمة المعاملات أولًا.");if(!confirm("هل تؤكد إلغاء الفاتورة بالكامل؟ لا يمكن التراجع عن هذا الإجراء من الواجهة."))return;const d=await call("cancel-sale-transaction",{transaction_id:r.id,reason:reason.value.trim()});await load(page);detail.replaceChildren(notice("تم تأكيد إلغاء الفاتورة · النقاط المعكوسة: "+fmt(d.points_reversed)+" · رصيد الخصم المعكوس: "+d.cashback_reversed));});
