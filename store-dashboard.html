@@ -252,9 +252,9 @@ const views={
    for(const r of rows){const val=Number(r.sales)||0;const bar=node("div",{className:"v-sales-bar",title:r.day+" · "+fmtMoney(val,currency)});bar.style.height=Math.max(val>0?2:0,val/max*100)+"%";graph.append(node("div",{className:"v-sales-column"},bar))}
    return node("div",{className:"v-chart-panel"},node("div",{className:"v-chart-header"},node("strong",{text:"المبيعات اليومية"}),node("span",{text:"أعلى يوم: "+fmtMoney(Math.max(0,...rows.map(r=>Number(r.sales)||0)),currency)})),graph,node("div",{className:"v-chart-axis"},node("span",{text:rows[0]?.day||""}),node("span",{text:rows.at(-1)?.day||""})));
   }
-  function renderReport(d){
+  function renderReport(d,branchLabel){
    const x=d.summary,p=d.previous,w=d.store_wide,c=d.currency,repeat=Number(d.repeat_customers||0),buyers=Number(x.purchasing_customers||0);
-   result.replaceChildren(node("div",{className:"v-report-meta",text:store.name+" · "+d.from+" — "+d.to+" · "+(branch.options[branch.selectedIndex]?.textContent||"كل الفروع")+" · "+d.timezone}),
+   result.replaceChildren(node("div",{className:"v-report-meta",text:store.name+" · "+d.from+" — "+d.to+" · "+branchLabel+" · "+d.timezone}),
     node("div",{className:"stats"},kpi("إجمالي المبيعات",fmtMoney(x.sales,c),change(x.sales,p.sales)),kpi("الفواتير المكتملة",fmt(x.transactions),change(x.transactions,p.transactions)),kpi("متوسط الفاتورة",fmtMoney(x.average_invoice,c),change(x.average_invoice,p.average_invoice)),kpi("النقاط المكتسبة",fmt(x.points_earned),change(x.points_earned,p.points_earned)),kpi("عملاء اشتروا",fmt(buyers),change(buyers,p.purchasing_customers)),kpi("العملاء المتكررون",fmt(repeat),buyers?Math.round(repeat/buyers*100)+"% من عملاء الفترة":"لا توجد مشتريات"),kpi("الفواتير الملغاة",fmt(d.cancelled_transactions),"مستبعدة من المبيعات")),
     chart(d.daily,c),node("h3",{text:"تفاصيل المبيعات"}),table(["اليوم","الفواتير المكتملة","المبيعات","النقاط"],d.daily.map(r=>[r.day,fmt(r.transactions),fmtMoney(r.sales,c),fmt(r.points)])),
     node("h3",{text:"إحصائيات النشاط بالكامل"}),notice("هذه الإحصائيات تشمل جميع الفروع حتى عند تصفية تقرير المبيعات لفرع واحد."),
@@ -262,19 +262,21 @@ const views={
     notice("تُحسب المبيعات من الفواتير المسجلة في Velora فقط، وليست إجمالي مبيعات نظام المحاسبة الخارجي. المقارنة مع فترة سابقة مساوية في عدد الأيام. العملاء المتكررون لديهم فاتورتان مكتملتان أو أكثر خلال الفترة."));
   }
   async function load(){
-   const id=++request;latest=null;exportBtn.disabled=true;printBtn.disabled=true;
+   const id=++request;latest=null;exportBtn.disabled=true;printBtn.disabled=true;status.textContent="";
    const span=(Date.parse(end.value)-Date.parse(start.value))/86400000;
    if(!Number.isInteger(span)||span<0||span>365){result.replaceChildren();throw Error("اختر فترة صحيحة لا تتجاوز 366 يومًا.")}
    status.textContent="جارٍ إعداد التقرير...";result.replaceChildren();
    try{
+    const branchLabel=branch.options[branch.selectedIndex]?.textContent||"كل الفروع";
     const d=await call("store-analytics",{from_date:start.value,to_date:end.value,timezone:timezone.value,branch_id:branch.value||null});
     if(id!==request)return;
-    latest=d;renderReport(d);exportBtn.disabled=false;printBtn.disabled=false;status.textContent="تم تحديث التقرير.";
+    latest=d;renderReport(d,branchLabel);exportBtn.disabled=false;printBtn.disabled=false;status.textContent="تم تحديث التقرير.";
    }catch(e){if(id===request){status.textContent="تعذر تحميل التقرير.";throw e}}
   }
   host.replaceChildren(node("h3",{text:"تحليلات النشاط"}),notice("اختر الفترة والفرع لعرض المبيعات والنقاط وسلوك تكرار الشراء. التوقيت الافتراضي القاهرة ويمكن اختيار UTC."),node("div",{className:"toolbar"},...[7,30,90].map(n=>button("آخر "+n+" يوم",async()=>{preset(n);await load()}))));
   form(host,[node("div",{className:"v-report-filters"},field("من تاريخ",start),field("حتى تاريخ (شامل)",end),field("الفرع",branch),field("التوقيت",timezone))],"عرض التقرير",load);
   host.append(node("div",{className:"toolbar v-report-actions"},exportBtn,printBtn),status,result);
+  for(const control of [start,end,branch,timezone])control.addEventListener("change",()=>{request++;latest=null;exportBtn.disabled=true;printBtn.disabled=true;result.replaceChildren();status.textContent="اضغط عرض التقرير لتطبيق الفلاتر الجديدة."});
   const {data,error}=await sb.from("store_branches").select("id,name,is_active").eq("store_id",store.id).order("name").limit(1000);
   if(error)host.append(notice("تعذر تحميل الفروع؛ يمكنك عرض التقرير لكل النشاط."));else branch.append(...(data||[]).map(x=>node("option",{value:x.id,text:x.name+(x.is_active?"":" (موقوف)")})));
   try{await load()}catch(e){status.textContent=e.message||"تعذر تحميل التقرير."}
