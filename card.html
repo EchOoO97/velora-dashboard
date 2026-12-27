@@ -2,75 +2,41 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#101113"><title>كارت الولاء | Velora</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#18382f"><title>كارت الولاء | Velora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="velora-ui.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script defer src="assets/member-card.js"></script>
 <style>
-:root{--bg:#0b0c0e;--panel:#17191c;--line:#30343a;--muted:#a6abb1;--gold:#f5c900;--red:#e23b32}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:25px 15px 40px;background:radial-gradient(ellipse at top,#393329 0,#171719 35%,var(--bg) 75%);color:#f7f7f4;font-family:Cairo,sans-serif}
-.wrap{width:min(100%,480px);margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.brand{display:flex;gap:10px;align-items:center;font-weight:900;letter-spacing:1px}.mark{width:38px;height:38px;border-radius:12px;background:var(--gold);color:#111;display:grid;place-items:center;font-size:22px}.powered{font-size:11px;color:var(--muted)}
-.card{position:relative;overflow:hidden;border:1px solid #514a39;border-radius:27px;padding:23px;background:linear-gradient(135deg,#242528,#101113 65%,#292116);box-shadow:0 25px 65px #0009}.head{display:flex;align-items:center;gap:13px}.logo,.fallback{width:64px;height:64px;border-radius:16px;object-fit:contain;background:#292b2e;border:1px solid #4b4d50;padding:5px}.fallback{display:grid;place-items:center;background:var(--gold);color:#111;font-size:25px;font-weight:900}.store{font-size:21px;font-weight:900}.sub{font-size:11px;color:#c3c0b7}.active{margin-right:auto;background:#173522;color:#9be3b2;border:1px solid #326c4b;border-radius:30px;padding:4px 10px;font-size:11px}.divider{height:1px;background:#514a3c;margin:22px 0}.label{font-size:12px;color:var(--muted)}.customer{font-size:23px;font-weight:800}.points{margin-top:19px;padding:16px 18px;border-radius:18px;background:linear-gradient(110deg,#f6d20a,#e8aa00);color:#171717;display:flex;align-items:center;justify-content:space-between}.points small{font-weight:800}.number{font-size:39px;font-weight:900;line-height:1.3}.star{font-size:34px}.meta{display:flex;justify-content:space-between;margin-top:16px;color:#b9bdc1;font-size:11px}.meta strong{display:block;color:white;font-size:12px;direction:ltr;margin-top:3px}.qr{margin-top:18px;padding:18px;border-radius:22px;background:#f8f8f5;color:#161616;text-align:center}.qr b{font-size:15px}.qr p{font-size:11px;color:#666;margin:2px 0 12px}#qrcode{display:flex;justify-content:center;min-height:170px;margin:10px auto}#qrcode img{margin:auto}.footqr{font-size:10px;color:#666}.notice{margin-top:15px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#121417;color:#b9bec4;font-size:12px;line-height:1.8}.notice b{color:var(--gold)}.error{display:none;margin-top:15px;padding:14px;border:1px solid #773b36;background:#2b1716;color:#ffb8b2;border-radius:14px;text-align:center}.loading{text-align:center;padding:75px 15px;color:#ddd}.spinner{width:32px;height:32px;border:3px solid #ffffff22;border-top-color:var(--gold);border-radius:50%;margin:0 auto 14px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.footer{text-align:center;color:#777e85;font-size:11px;margin-top:20px}.footer b{color:var(--gold)}[hidden]{display:none!important}
-</style><link rel="stylesheet" href="velora-ui.css"><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:25px 15px 40px;background:#101e19;color:#f7f7f4;font-family:Cairo,Arial,sans-serif}
+.wrap{width:min(100%,480px);margin:auto}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:22px}.brand{display:flex;gap:10px;align-items:center;font-weight:900}.mark{width:38px;height:38px;border-radius:12px;background:#e8bd71;color:#172d24;display:grid;place-items:center;font-size:22px}.powered{font-size:10px;color:#b1c6b8}
+.velora-member .card{position:relative;overflow:hidden;border:1px solid #486a55;border-radius:27px;padding:23px;background:#18382f;color:#fff;box-shadow:0 25px 65px #0005}
+.head{display:flex;align-items:center;gap:13px}.head>div:nth-child(3){min-width:0;flex:1}.logo,.fallback{flex-shrink:0;width:64px;height:64px;border-radius:16px;object-fit:contain;background:#fff;border:1px solid #809488;padding:5px}.fallback{display:grid;place-items:center;background:#e8bd71;color:#172d24;font-size:25px;font-weight:900}.store{font-size:21px;font-weight:900}.sub{font-size:11px}.active{flex-shrink:0;background:#173522;color:#b1edc3;border:1px solid #326c4b;border-radius:30px;padding:4px 10px;font-size:11px}
+.divider{height:1px;background:#62725b;margin:22px 0}.label{font-size:12px}.customer{font-size:23px;font-weight:800}.points{margin-top:19px;padding:16px 18px;border-radius:18px;background:#e8bd71;color:#171717;display:flex;align-items:center;justify-content:space-between;gap:6px}.points small{font-weight:800}.number{font-size:39px;font-weight:900;line-height:1.3}.star{font-size:34px}.meta{display:flex;justify-content:space-between;gap:14px;margin-top:16px;font-size:11px}.meta>div{min-width:0}.meta strong{display:block;font-size:12px;direction:ltr;margin-top:3px}
+.velora-member .qr{margin-top:20px;padding:18px;border-radius:22px;background:#fff;color:#161616;text-align:center;box-shadow:none}.qr b{font-size:15px}.qr p,.footqr{font-size:11px;color:#555}.qr p{margin:2px 0 12px}#qrcode{display:flex;justify-content:center;min-height:170px;margin:10px auto;align-items:center;font-size:13px}#qrcode img{margin:auto;max-width:100%;height:auto}
+.notice{margin-top:15px;padding:12px 14px;border:1px solid #55725f;border-radius:14px;background:#11271f;color:#e1ede6;font-size:12px;line-height:1.8}.error{display:none;margin-top:15px;padding:14px;border:1px solid #773b36;background:#2b1716;color:#ffb8b2;border-radius:14px;text-align:center}.loading{text-align:center;padding:60px 15px;color:#ddd}.spinner{width:32px;height:32px;border:3px solid #ffffff22;border-top-color:#e8bd71;border-radius:50%;margin:0 auto 14px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.footer{text-align:center;color:#b1c6b8;font-size:11px;margin-top:20px}.footer b{color:#e8bd71}[hidden]{display:none!important}
 .velora-member .card.v-custom-card{background:var(--card-bg,#18382f);color:var(--card-fg,#fff);border-color:var(--card-accent,#e8bd71)}
 .velora-member .v-custom-card :is(.store,.customer,.label,.sub,.meta,.meta strong){color:var(--card-fg,#fff)}
-.velora-member .v-custom-card .points{background:var(--card-accent,#e8bd71);color:var(--card-accent-fg,#111);border:0}
-.velora-member .v-custom-card .fallback{background:var(--card-accent,#e8bd71);color:var(--card-accent-fg,#111)}
-.velora-member .v-custom-card .divider{background:var(--card-accent,#e8bd71);opacity:.45}
-.velora-member .v-custom-card .notice{background:#000a;color:#fff;border-color:#ffffff33}
-.velora-member .v-custom-card .notice b{color:#fff}
-.v-card-cover{display:block;width:calc(100% + 46px);max-width:none;height:clamp(120px,36vw,220px);object-fit:cover;margin:18px -23px 0}
-.v-custom-reward{margin:14px 0;font-size:14px;line-height:1.8;overflow-wrap:anywhere}
-.velora-member .card .qr{box-shadow:none;margin-top:20px;background:#fff;color:#161616}
-.velora-member .card #qrcode img{max-width:100%;height:auto}
+.velora-member .v-custom-card .points,.velora-member .v-custom-card .fallback{background:var(--card-accent,#e8bd71);color:var(--card-accent-fg,#111);border:0}
+.velora-member .v-custom-card .divider{background:var(--card-accent,#e8bd71);opacity:.45}.velora-member .v-custom-card .notice{background:#000a;color:#fff;border-color:#ffffff33}.velora-member .v-custom-card .notice b{color:#fff}
+.v-card-cover{display:block;width:calc(100% + 46px);max-width:none;height:clamp(120px,36vw,220px);object-fit:cover;margin:18px -23px 0}.v-custom-reward{margin:14px 0;font-size:14px;line-height:1.8}.v-balance{font-size:26px;font-weight:900;margin:6px 0}progress{width:100%;margin-top:10px}.copy-referral{background:#e8bd71;color:#102b28;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:800}.copy-value{width:100%;margin-top:10px;padding:8px}
+.points>div:first-child{min-width:0}.number{overflow-wrap:anywhere}.store,.customer,.sub,.meta strong,.v-custom-reward,#memberUpdate{overflow-wrap:anywhere}button:focus-visible,input:focus-visible{outline:3px solid #e8bd71;outline-offset:3px}button:disabled{opacity:.6;cursor:default}#memberControls button{min-height:44px}#memberControls{margin-bottom:16px}#memberCode{font-size:12px;padding:10px}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}@media(max-width:360px){.head{gap:8px}.logo,.fallback{width:48px;height:48px}.store{font-size:18px}.number{font-size:32px}}
 </style></head>
 <body class="velora-ui velora-member"><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">V</div>VELORA</div><div class="powered">LOYALTY EXPERIENCE</div></header>
-<div id="loading" class="loading"><div class="spinner"></div>جاري تحميل كارت الولاء...</div>
+<div id="loading" class="loading"><div class="spinner"></div>جارٍ تحميل كارت الولاء...</div>
 <section id="card" class="card" hidden>
-<div class="head"><div id="fallback" class="fallback">5</div><img id="logo" class="logo" alt="شعار المتجر" hidden><div><div id="store" class="store">اسم المتجر</div><div class="sub" id="programTitle">LOYALTY MEMBER CARD</div></div><span class="active">نشط</span></div>
-<img id="cardCover" class="v-card-cover" alt="صورة غلاف برنامج الولاء" hidden><div class="divider"></div><div id="tierPanel" class="v-tier-panel" hidden><div class="v-tier-top"><span>مستوى العضوية</span><strong id="tierLevel" class="v-tier-badge"></strong></div><div id="tierNext" class="v-tier-next"></div></div><div class="label">مرحباً بك في برنامج الولاء</div><div id="customer" class="customer">اسم العميل</div>
-<div class="points" id="memberPoints"><div><small>رصيد نقاطك الحالي</small><div><span id="points" class="number">0</span> <b>نقطة</b></div></div><div class="star">★</div></div>
-<div id="customRewardText" class="v-custom-reward" hidden></div><section id="stampProgress" class="notice" hidden><b>برنامج الأختام</b><div id="stampCount" style="font-size:24px;font-weight:800;margin:6px 0"></div><div id="stampReward"></div><div id="stampGrid" class="v-stamp-grid" aria-hidden="true"></div><progress id="stampBar" style="width:100%;margin-top:10px" value="0" max="1"></progress></section><section id="creditPanel" class="notice" hidden><b>Cashback · رصيد الخصومات</b><div id="creditBalance" style="font-size:26px;font-weight:900;margin:6px 0"></div><div id="creditHint"></div></section><section id="referralPanel" class="notice" hidden><b>ادعُ أصحابك</b><p id="referralText"></p><button id="copyReferral" type="button" style="background:#e8bd71;color:#102b28;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:800">نسخ رابط الدعوة</button><input id="referralLink" readonly hidden aria-label="رابط الدعوة" style="width:100%;margin-top:10px;padding:8px"><div id="referralStatus" role="status"></div></section><div class="meta"><div>رقم العضوية<strong id="serial">—</strong></div><div>نوع البطاقة<strong>WEB MEMBER</strong></div></div>
+<div class="head"><div id="fallback" class="fallback">V</div><img id="logo" class="logo" alt="شعار النشاط" hidden><div><div id="store" class="store"></div><div class="sub" id="programTitle">LOYALTY MEMBER CARD</div></div><span class="active">نشط</span></div>
+<img id="cardCover" class="v-card-cover" alt="غلاف برنامج الولاء" hidden><div class="divider"></div>
+<div id="tierPanel" class="v-tier-panel" hidden><div class="v-tier-top"><span>مستوى العضوية</span><strong id="tierLevel" class="v-tier-badge"></strong></div><div id="tierNext" class="v-tier-next"></div></div>
+<div class="label">مرحبًا بك في برنامج الولاء</div><div id="customer" class="customer"></div>
+<div class="points" id="memberPoints"><div><small>رصيد نقاطك الحالي</small><div><span id="points" class="number"></span> <b>نقطة</b></div></div><div class="star" aria-hidden="true">&#9733;</div></div>
+<div id="customRewardText" class="v-custom-reward" hidden></div>
+<section id="stampProgress" class="notice" hidden><b>برنامج الأختام</b><div id="stampCount" class="v-balance"></div><div id="stampReward"></div><div id="stampGrid" class="v-stamp-grid" aria-hidden="true"></div><progress id="stampBar" aria-label="برنامج الأختام" value="0" max="1"></progress></section>
+<section id="creditPanel" class="notice" hidden><b>Cashback &middot; رصيد الخصومات</b><div id="creditBalance" class="v-balance"></div><div id="creditHint"></div></section>
+<section id="referralPanel" class="notice" hidden><b>ادعُ أصحابك</b><p id="referralText"></p><button id="copyReferral" type="button" class="copy-referral">نسخ رابط الدعوة</button><input id="referralLink" readonly hidden aria-label="رابط الدعوة" class="copy-value"><div id="referralStatus" role="status"></div></section>
+<div class="meta"><div>رقم العضوية<strong id="serial"></strong></div><div>نوع الكارت<strong>WEB MEMBER</strong></div></div>
 <section id="qrPanel" class="qr" hidden><b>كارت العضوية الخاص بك</b><p>اعرض هذا الرمز عند الكاشير للتعرف على عضويتك</p><div id="qrcode"></div><div class="footqr">احتفظ بهذا الرمز ولا تشاركه علنًا</div></section></section>
-<div id="error" class="error"></div><div id="notice" class="notice" hidden>رصيد النقاط بيتحدث عند فتح الكارت بعد تسجيل المشتريات. <b>لا يمكن إضافة النقاط من صفحة العميل.</b></div>
-<footer class="footer">Powered by <b>VELORA</b> · Loyalty made simple</footer></main>
-<script>
-(async()=>{
-const SUPABASE_URL="https://tmxdujzbhbygywxccoye.supabase.co";
-const PUBLISHABLE_KEY="sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6";
-const token=new URLSearchParams(location.hash.slice(1)).get("token")||new URLSearchParams(location.search).get("token");
-if(token&&/^[a-f0-9]{32}$/i.test(token))history.replaceState(null,"",location.pathname+"#token="+token.toLowerCase());
-const loading=document.getElementById("loading"), errorBox=document.getElementById("error");
-function fail(message){loading.hidden=true;errorBox.textContent=message;errorBox.style.display="block";}
-if(!token||!/^[a-f0-9]{32}$/i.test(token)){fail("رابط الكارت غير صحيح. برجاء استخدام رابط العضوية المرسل من المتجر.");return;}
-try{
-const res=await fetch(SUPABASE_URL+"/functions/v1/get-customer-card",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+PUBLISHABLE_KEY},body:JSON.stringify({public_token:token.toLowerCase()})});
-const result=await res.json();if(!res.ok||!result.success||!result.card)throw new Error(result.error||"تعذر تحميل الكارت حاليًا.");
-const d=result.card;
-if(d.referral&&/^[a-f0-9]{32}$/.test(d.referral.code)&&typeof d.referral.store_slug==="string"){const share=new URL("register.html",location.href);share.searchParams.set("store",d.referral.store_slug);share.searchParams.set("ref",d.referral.code);const el=id=>document.getElementById(id);el("referralText").textContent="اكسب "+d.referral.bonus_points+" نقطة بعد أول عملية شراء مؤهلة بقيمة "+d.referral.min_purchase+" أو أكثر ومراجعة المتجر. شارك رابط الدعوة فقط، وليس كارتك الخاص.";el("referralLink").value=share.href;el("copyReferral").onclick=async()=>{try{await navigator.clipboard.writeText(share.href);el("referralStatus").textContent="تم نسخ رابط الدعوة."}catch(_){el("referralLink").hidden=false;el("referralLink").select();el("referralStatus").textContent="انسخ الرابط الظاهر."}};el("referralPanel").hidden=false;}
-document.getElementById("store").textContent=d.store_name||"متجر Velora";
-document.getElementById("customer").textContent=d.customer_name||"عميلنا العزيز";
-document.getElementById("points").textContent=Number(d.points_balance||0).toLocaleString("ar-EG");
-document.getElementById("serial").textContent=d.serial_number||"—";
-if(d.cashback&&(d.cashback.enabled||Number(d.cashback.balance)>0)){document.getElementById("creditBalance").textContent=Number(d.cashback.balance||0).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+(d.cashback.currency||"");document.getElementById("creditHint").textContent=d.cashback.enabled?"اكسب "+d.cashback.rate+"% رصيد خصم مع مشترياتك · للاستخدام داخل المتجر فقط":"يمكن استخدام رصيدك السابق داخل المتجر.";document.getElementById("creditPanel").hidden=false;}
-if(d.tier&&["Member","Silver","Gold","VIP"].includes(d.tier.level)){const panel=document.getElementById("tierPanel"),badge=document.getElementById("tierLevel");badge.textContent=d.tier.level;panel.dataset.level=d.tier.level;document.getElementById("tierNext").textContent=d.tier.next_level?"متبقي "+Number(d.tier.remaining).toLocaleString("ar-EG",{maximumFractionDigits:2})+" "+(d.tier.currency||"")+" للوصول إلى "+d.tier.next_level:"أنت في أعلى مستوى عضوية";panel.hidden=false;}if(d.points_enabled===false&&Number(d.points_balance||0)===0)document.getElementById("memberPoints").hidden=true;
-if(d.stamps?.enabled&&Number(d.stamps.stamps_required)>=2){const count=Number(d.stamps.balance||0),goal=Number(d.stamps.stamps_required);document.getElementById("stampCount").textContent=count.toLocaleString("ar-EG")+" / "+goal.toLocaleString("ar-EG")+" ختم";document.getElementById("stampReward").textContent=count>=goal?"مكافأتك متاحة: "+d.stamps.reward_name:"باقي "+(goal-count).toLocaleString("ar-EG")+" ختم للحصول على "+d.stamps.reward_name;const bar=document.getElementById("stampBar");bar.max=goal;bar.value=Math.min(count,goal);const grid=document.getElementById("stampGrid");if(goal<=20){grid.replaceChildren(...Array.from({length:goal},(_,i)=>{const mark=document.createElement("span");mark.className="v-stamp"+(i<count?" earned":"");mark.textContent=i<count?"✓":i===goal-1?"★":"·";return mark;}));}document.getElementById("stampProgress").hidden=false;}
-const brand=d.branding;
-function safeImage(value,img,onload){
- if(!value)return;try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password)return;img.referrerPolicy="no-referrer";img.onload=onload;img.onerror=()=>{img.hidden=true};img.src=u.href;}catch(_){}
-}
-if(brand){
- const card=document.getElementById("card");card.classList.add("v-custom-card");
- for(const [key,value] of [["--card-bg",brand.background_color],["--card-fg",brand.text_color],["--card-accent",brand.accent_color]])if(/^#[0-9a-f]{6}$/i.test(value||""))card.style.setProperty(key,value);
- if(/^#[0-9a-f]{6}$/i.test(brand.accent_color||"")){const rgb=brand.accent_color.slice(1).match(/.{2}/g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));card.style.setProperty("--card-accent-fg",.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?"#111111":"#ffffff");}
- if(brand.program_title)document.getElementById("programTitle").textContent=brand.program_title;
- if(brand.reward_text){const reward=document.getElementById("customRewardText");reward.textContent=brand.reward_text;reward.hidden=false;}
- if(brand.layout==="cover"){const cover=document.getElementById("cardCover");safeImage(brand.cover_url,cover,()=>{cover.hidden=false});}
-}
-const logoUrl=brand?.logo_url||d.store_logo;
-if(logoUrl){const img=document.getElementById("logo");img.onload=()=>{img.hidden=false;document.getElementById("fallback").hidden=true;};try{const u=new URL(logoUrl);if(u.protocol==="https:"){img.referrerPolicy="no-referrer";img.src=u.href;}}catch(_){}}
-document.getElementById("card").hidden=false;document.getElementById("qrPanel").hidden=false;document.getElementById("notice").hidden=false;loading.hidden=true;
-if(window.QRCode){new QRCode(document.getElementById("qrcode"),{text:token.toLowerCase(),width:170,height:170,colorDark:"#111",colorLight:"#f8f8f5",correctLevel:QRCode.CorrectLevel.M});}else{document.getElementById("qrcode").textContent="تعذر تحميل QR. تحقق من اتصال الإنترنت.";}
-}catch(e){fail(e.message||"حدث خطأ أثناء تحميل الكارت.");}
-})();
-</script></body></html>
+<div id="error" class="error"></div><div id="notice" class="notice" hidden>اضغط تحديث الرصيد بعد اعتماد الفاتورة. لا يمكن إضافة النقاط من صفحة العميل.</div>
+<footer class="footer">Powered by <b>VELORA</b> &middot; Loyalty made simple</footer><noscript>فعّل JavaScript لعرض كارت الولاء.</noscript></main>
+</body></html>
