@@ -46,6 +46,31 @@
     qa.emit('SIGNED_OUT');qa.pause='store_members';$('email').value='owner@example.invalid';$('password').value='synthetic-password';submit($('loginForm'));await wait(()=>qa.hold);qa.emit('SIGNED_OUT');qa.hold();await tick();assert(isLogin()&&!$('homeContent').textContent,'late login context must not reopen dashboard');
    }else if(qa.mode==='page-restore'){
     dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));assert(isLogin(),'pagehide scrub');qa.verified=false;dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));await wait(()=>$('loginError').textContent);assert(isLogin()&&!$('homeContent').textContent,'restored session reverified');assert(qa.calls.filter(c=>c.auth==='getUser').length===2,'second server user check');
+   }else if(['wallet-link-refresh-failure','wallet-disable-refresh-failure','wallet-link-store-switch'].includes(qa.mode)){
+    nav('wallet');await wait(()=>textButton('عرض'));textButton('عرض').click();
+    await wait(()=>document.querySelector('#sectionContent form'));
+    const form=document.querySelector('#sectionContent form');
+    const reason=form.querySelector('input[type=text]');assert(!!reason,'reason field');reason.value='QA test card rotation';
+    if(qa.mode==='wallet-disable-refresh-failure'){const choice=form.querySelector('select');choice.value='disable';choice.dispatchEvent(new Event('change'));}
+    qa.failWalletRefresh=true;
+    submit(form);await wait(()=>calls('manage-web-card').length===1);
+    const requested=calls('manage-web-card')[0].body;
+    assert(requested.store_id==='store-a'&&requested.request_id,'request is scoped and idempotent');
+    await wait(()=>textButton('تحديث قائمة الكروت'));
+    const link=document.querySelector('#sectionContent a[href*="card.html#token="]');
+    if(qa.mode==='wallet-disable-refresh-failure'){
+     assert(!link,'disable must not reveal a private link');
+     assert(document.querySelector('#sectionContent').textContent.includes('تم إيقاف الكارت بنجاح'),'confirmed disable visible');
+    }else{
+     assert(link&&link.hash==='#token='+ 'a'.repeat(32),'confirmed private URL survives list failure');
+     assert(!!textButton('نسخ الرابط الخاص'),'confirmed link remains actionable');
+     assert(!document.querySelector('#sectionContent form'),'completed form removed');
+     if(qa.mode==='wallet-link-store-switch'){
+      changeStore('store-b');
+      await wait(()=>$('storeName').textContent==='Beta Studio'&&$('homeContent').getAttribute('aria-busy')==='false');
+      assert(!document.querySelector('a[href*="card.html#token="]'),'private URL removed after store switch');
+     }
+    }
    }else if(['report-csv','stale-report','failed-report','viewport'].includes(qa.mode)){
     if(qa.mode==='stale-report')qa.pause='store-analytics';nav('reports');
     if(qa.mode==='stale-report'){
