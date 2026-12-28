@@ -6,7 +6,8 @@ BEGIN
  WHERE n.nspname IN ('public','velora_private') AND c.relkind='r';
  IF tables<>33 THEN RAISE EXCEPTION 'Expected 33 Velora app tables, found %',tables;END IF;
  SELECT count(*) INTO funcs FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
- WHERE n.nspname IN ('public','velora_private') AND p.prokind='f';
+ WHERE n.nspname IN ('public','velora_private') AND p.prokind='f'
+ AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e');
  IF funcs<>73 THEN RAISE EXCEPTION 'Expected 73 Velora functions, found %',funcs;END IF;
  SELECT count(*) INTO policies FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','velora_private');
