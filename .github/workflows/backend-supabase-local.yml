@@ -5,6 +5,7 @@ on:
     paths:
       - 'backend/sql/**'
       - 'backend/scripts/**'
+      - 'backend/tests/**'
       - 'backend/supabase/config.toml'
       - '.github/workflows/backend-supabase-local.yml'
   workflow_dispatch:
@@ -48,3 +49,5 @@ jobs:
             apply "$file"
           done
           echo "Fresh isolated Supabase schema restore succeeded"
+          apply backend/tests/supabase_security_smoke.sql
+          echo "Supabase database least-privilege security smoke succeeded"
