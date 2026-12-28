@@ -28,7 +28,7 @@ const server=createServer((req,res)=>{
  res.setHeader('Content-Type',item[0]+'; charset=utf-8');res.end(item[1]);
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const cases=['overview','admin','cashier','expired','sdk-missing','read-switch','stale-form','mutation-lock','mutation-logout','failed-write','signout-pending','signout-error','external-signout','login-race','page-restore','report-csv','stale-report','failed-report','wallet-link-refresh-failure','wallet-disable-refresh-failure','wallet-link-store-switch','wallet-designer-points','wallet-designer-stamps','loyalty-points','loyalty-stamps','loyalty-hybrid','viewport'];
+const cases=['overview','premium-ui','admin','cashier','expired','sdk-missing','read-switch','stale-form','mutation-lock','mutation-logout','failed-write','signout-pending','signout-error','external-signout','login-race','page-restore','report-csv','stale-report','failed-report','wallet-link-refresh-failure','wallet-disable-refresh-failure','wallet-link-store-switch','wallet-designer-points','wallet-designer-stamps','loyalty-points','loyalty-stamps','loyalty-hybrid','viewport'];
 try{
  for(const width of [1440,390])for(const name of cases){
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/store-dashboard.html?case='+name,{width,height:width===390?844:1000,timeout:15000});
