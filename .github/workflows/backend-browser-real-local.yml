@@ -4,6 +4,12 @@ on:
     branches: [velora-full-source-handoff]
     paths:
       - 'backend/tests/browser_real_local.mjs'
+      - 'backend/tests/platform_browser_real_local.mjs'
+      - 'backend/tests/platform_browser.scenario.js'
+      - 'index.html'
+      - 'assets/platform-admin.js'
+      - 'assets/platform-admin.css'
+      - 'tests/chrome-driver.mjs'
       - 'backend/scripts/install-local-sql.sh'
       - 'scripts/store-session-hardening.mjs'
       - 'scripts/store-points-adjustment.mjs'
@@ -61,3 +67,4 @@ jobs:
           set -euo pipefail
           export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
           node backend/tests/browser_real_local.mjs
+          node backend/tests/platform_browser_real_local.mjs
