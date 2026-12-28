@@ -119,3 +119,120 @@ body.velora-entry{background:radial-gradient(ellipse at 80% 5%,#e6eee2 0,#f7f6f1
 .v-tier-panel[data-level="Gold"] .v-tier-badge{background:#e8bd71;color:#263729;border-color:#e8bd71}
 .v-tier-panel[data-level="VIP"] .v-tier-badge{background:#f2dfb1;color:#19382e;border-color:#f2dfb1;box-shadow:0 0 18px #e8bd7130}
 .v-tier-next{margin-top:8px;font-size:12px;color:#c5d8cd;line-height:1.7}
+
+
+/* VELORA MERCHANT PREMIUM SHELL
+   Matches platform admin without modifying points, stamps or card customizations. */
+body.velora-dashboard{
+ --bg:#f1f3ee;--surface:#fffefa;--surface2:#f0f4ee;--text:#17312b;
+ --muted:#63786b;--line:#dce5db;--brand:#155345;--brand2:#154c40;
+ --shadow:0 12px 38px rgba(15,56,43,.065);
+ background:radial-gradient(ellipse 760px 380px at 91% 0%,#dce9db 0%,transparent 76%),
+            radial-gradient(ellipse 420px 380px at 1% 40%,#fcf5e7 0%,transparent 80%),var(--bg);
+}
+.velora-dashboard .wrap{max-width:1560px;padding:22px 34px 35px}
+.velora-dashboard .top{
+ border:1px solid var(--line);background:var(--surface);
+ box-shadow:0 9px 31px #1a433008;border-radius:21px;
+ padding:16px 21px;margin-bottom:24px;
+}
+.velora-dashboard .logo{
+ width:49px;height:49px;display:grid;place-items:center;
+ background:linear-gradient(145deg,#123d34,#26705a);color:#f6d7a0;
+ font-size:29px;box-shadow:0 13px 27px #12483823;border-radius:16px;
+}
+.velora-dashboard .brand h1{font-size:25px}
+.velora-dashboard .brand small{letter-spacing:2px;color:var(--muted)}
+.velora-dashboard .top .btn{border-radius:12px}
+.velora-dashboard .layout{grid-template-columns:258px minmax(0,1fr);gap:23px}
+.velora-dashboard .sidebar{
+ padding:19px 12px 16px;border-radius:23px;overflow:hidden;
+ background:linear-gradient(153deg,#10332d,#194b3e 72%,#245b47);
+ color:#f1f4ed;border:1px solid #315f4d;
+ box-shadow:0 21px 45px rgba(10,48,38,.18);
+}
+.velora-dashboard .storebox{position:relative;padding:13px 14px 20px;border-bottom:1px solid #ffffff28}
+.velora-dashboard .storebox strong{font-size:17px;color:#f1f2e7}
+.velora-dashboard .storebox small{color:#bfd2c5;font-size:11px}
+.velora-dashboard #storeChooser{
+ background:#204a3d;color:#f6efe0;border:1px solid #638979;
+ border-radius:12px;min-height:43px;
+}
+.velora-dashboard .nav{gap:4px;position:relative;margin-top:13px}
+.velora-dashboard .nav button{
+ display:flex;align-items:center;gap:8px;text-align:start;width:100%;
+ min-height:43px;padding:11px 14px;border-radius:12px;
+ color:#d0ded3;background:transparent;font-size:12px;
+ border:1px solid transparent;transition:background .15s,color .15s;
+}
+.velora-dashboard .nav button.active{
+ background:linear-gradient(110deg,#f8e0b0,#e4bc7f);color:#17382e;
+ box-shadow:0 7px 20px #08251c4d;font-weight:850;
+}
+.velora-dashboard .nav button:not(.active):hover{background:#ffffff18;color:#fff}
+.velora-dashboard .welcome{
+ min-height:146px;padding:30px 31px;border:1px solid #2d6b54;
+ border-radius:23px;background:radial-gradient(circle 250px at 89% 14%,#35755776,transparent 84%),
+ linear-gradient(112deg,#10372e,#205b46);
+ box-shadow:0 18px 40px #15453225;
+}
+.velora-dashboard .welcome:after{
+ width:290px;height:290px;top:-158px;inset-inline-end:24px;
+ border-color:#fff3c940;box-shadow:0 0 0 30px #e8bd710a,0 0 0 61px #e8bd7107;
+}
+.velora-dashboard .welcome h2{font-size:clamp(24px,2.25vw,30px);font-weight:900}
+.velora-dashboard .welcome p{color:#d5e6d8;line-height:1.85}
+.velora-dashboard .stats{gap:15px;margin-bottom:21px}
+.velora-dashboard .stat{
+ min-height:150px;padding:21px 23px;border-radius:19px;
+ background:linear-gradient(145deg,var(--surface),#f9fcf7);
+ border-color:var(--line);box-shadow:var(--shadow);
+}
+.velora-dashboard .stat:before{top:20px;bottom:auto;height:30px;width:4px;background:#d6ab66}
+.velora-dashboard .stat:nth-child(2):before{background:#6db496}
+.velora-dashboard .stat:nth-child(3):before{background:#9da974}
+.velora-dashboard .stat span{font-size:12px;font-weight:700}
+.velora-dashboard .stat strong{font-size:clamp(26px,2.5vw,36px);margin:16px 0 0;letter-spacing:-1px}
+.velora-dashboard .panel{background:var(--surface);border-radius:19px}
+.velora-dashboard .panel h3{letter-spacing:-.2px}
+.velora-dashboard .table-wrap{background:var(--surface);border-radius:14px}
+.velora-dashboard .table-wrap th{background:var(--surface2)}
+.velora-dashboard tbody tr:nth-child(even){background:#285b3605}
+.velora-dashboard .btn,.velora-dashboard .admin-btn{border-radius:12px;font-weight:800}
+.velora-dashboard .btn.secondary,.velora-dashboard .admin-btn.secondary{background:var(--surface2);color:var(--text);border-color:var(--line)}
+.velora-dashboard .login{border-top:5px solid #d7ac68;box-shadow:0 28px 75px #124c321c}
+[data-theme="dark"] body.velora-dashboard{
+ --bg:#0c1715;--surface:#182823;--surface2:#26382d;--text:#edf5ec;
+ --muted:#afc3b4;--line:#375045;--brand:#a1dbbc;--brand2:#266b52;
+ --shadow:0 16px 42px #0003;
+ background:radial-gradient(ellipse 780px 420px at 88% 3%,#1a4c3480,transparent 74%),var(--bg);
+}
+[data-theme="dark"] .velora-dashboard .top{background:#192b24;border-color:#365347}
+[data-theme="dark"] .velora-dashboard .sidebar{border-color:#416b57}
+[data-theme="dark"] .velora-dashboard .stat{background:linear-gradient(145deg,#192b24,#21352b)}
+[data-theme="dark"] .velora-dashboard tbody tr:nth-child(even){background:#ffffff04}
+[data-theme="dark"] .velora-dashboard .brand small{color:#b4cbbb}
+@media(max-width:1000px){
+ .velora-dashboard .layout{grid-template-columns:215px minmax(0,1fr);gap:17px}
+ .velora-dashboard .wrap{padding:18px 22px}
+}
+@media(max-width:700px){
+ .velora-dashboard .wrap{padding:11px}
+ .velora-dashboard .top{padding:12px 14px;margin-bottom:16px}
+ .velora-dashboard .layout{grid-template-columns:minmax(0,1fr);gap:13px}
+ .velora-dashboard .sidebar{position:static;padding:11px;border-radius:18px}
+ .velora-dashboard .storebox{padding:8px 10px 15px}
+ .velora-dashboard .nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .velora-dashboard .nav button{padding:9px 10px;font-size:11px;min-height:42px}
+ .velora-dashboard .welcome{padding:22px 20px;min-height:0}
+ .velora-dashboard .welcome h2{font-size:23px}
+ .velora-dashboard .stats{gap:10px}
+ .velora-dashboard .stat{padding:16px;min-height:128px}
+ .velora-dashboard .stat strong{font-size:26px;margin-top:11px}
+ .velora-dashboard .panel{padding:17px}
+}
+@media(max-width:380px){
+ .velora-dashboard .stats{grid-template-columns:1fr}
+ .velora-dashboard .top .brand h1{font-size:20px}
+ .velora-dashboard .nav button{font-size:10px}
+}
