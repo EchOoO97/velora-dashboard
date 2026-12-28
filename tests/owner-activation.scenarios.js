@@ -27,6 +27,8 @@ try{
    submit('short');assert(stage()==='ready'&&q.saved===0,'short password rejected locally');
    submit('long-enough-password','not-the-same');assert(q.saved===0,'mismatch rejected');
    $('password').value='long-enough-password';$('confirm').value='long-enough-password';$('reveal').click();assert($('password').type==='text'&&$('reveal').getAttribute('aria-pressed')==='true','accessible reveal');$('reveal').click();assert($('password').type==='password','hide password');
+   history.replaceState(null,'','/owner-activate.html#access_token=new-private-credential');dispatchEvent(new HashChangeEvent('hashchange'));
+   assert(stage()==='closed'&&location.hash===''&&location.search==='','new URL credentials scrubbed on navigation');submit();assert(q.saved===0,'new hash cannot reuse prior verified session');
   }else if(q.name==='restored-page'){
    $('password').value='private-before-leave';$('confirm').value='private-before-leave';dispatchEvent(new Event('pagehide'));dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));assert(stage()==='closed'&&$('password').value===''&&$('account').textContent==='','restored view scrubbed');submit();assert(q.saved===0,'restored form cannot save');
   }else if(q.name==='unsafe-email'){
