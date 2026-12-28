@@ -111,7 +111,7 @@ $('form').addEventListener('submit',async event=>{
  }catch(_){if(!disposed&&ticket===epoch)terminal(sent?'uncertain':'unavailable',sent?copy.uncertain:copy.unavailable);}
  finally{password='';}
 });
-function leave(){disposed=true;terminal('closed',copy.closed);}
+function leave(){disposed=true;try{history.replaceState(null,'',location.pathname)}catch(_){}terminal('closed',copy.closed);}
 addEventListener('pagehide',leave);
 addEventListener('pageshow',event=>{if(event.persisted)leave();});
 addEventListener('hashchange',leave);
