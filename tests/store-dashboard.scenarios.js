@@ -71,6 +71,27 @@
       assert(!document.querySelector('a[href*="card.html#token="]'),'private URL removed after store switch');
      }
     }
+   }else if(['wallet-designer-points','wallet-designer-stamps'].includes(qa.mode)){
+    nav('branding');await wait(()=>document.querySelector('#sectionContent .v-wallet-preview'));
+    const root=document.querySelector('#sectionContent .v-wallet-preview');
+    assert(root.querySelector('.v-preview-head')&&root.querySelector('.v-preview-media')&&root.querySelector('.v-preview-summary')&&root.querySelector('.v-preview-qr'),'Wallet layout sections');
+    const positions=['.v-preview-head','.v-preview-media','.v-preview-summary','.v-preview-qr'].map(s=>root.querySelector(s).getBoundingClientRect().top);
+    assert(positions.every((v,i)=>i===0||v>=positions[i-1]),'Wallet header, banner, summary and QR order');
+    assert(root.querySelector('.v-preview-qr-pattern').getBoundingClientRect().width>=180,'prominent QR placeholder');
+    assert(!root.textContent.includes('token='),'preview may not reveal a real membership token');
+    assert(root.querySelector('.v-preview-merchant strong').textContent==='Alpha Cafe','merchant-branded card');
+    const counter=root.querySelector('.v-preview-counter'),summary=root.querySelector('.v-preview-summary'),valueColumn=summary.querySelectorAll('.v-preview-summary-cell')[1];
+    if(qa.mode==='wallet-designer-stamps'){
+     assert(counter.textContent.includes('STAMPS')&&summary.textContent.includes('3 / 8 ختم'),'stamps-only counter and reward progress');
+     assert(valueColumn.hidden&&summary.textContent.includes('مكافأة بعد 8 ختم'),'stamps have no fabricated cash equivalent');
+    }else{
+     assert(counter.textContent.includes('POINTS')&&counter.textContent.includes('250'),'points-only header balance');
+     assert(!valueColumn.hidden&&valueColumn.textContent.includes('25.00 ج.م'),'configured 0.10 EGP rate means 250 points = 25 EGP');
+     const price=[...document.querySelectorAll('#sectionContent input[type=number]')].find(x=>x.step==='0.000001');
+     assert(price,'redemption display rate editor exists');price.value='';price.dispatchEvent(new Event('input',{bubbles:true}));
+     assert(valueColumn.textContent.includes('حسب مكافآت المتجر'),'no monetary claim when rate cleared');
+    }
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'Wallet designer fits actual viewport');
    }else if(['report-csv','stale-report','failed-report','viewport'].includes(qa.mode)){
     if(qa.mode==='stale-report')qa.pause='store-analytics';nav('reports');
     if(qa.mode==='stale-report'){
