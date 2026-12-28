@@ -12,10 +12,18 @@ export function walletView(snapshot){
  const stampEnabled=!!st?.enabled&&Number.isSafeInteger(Number(st.stamps_required))&&Number(st.stamps_required)>=2;
  const count=Number(st?.balance||0),goal=Number(st?.stamps_required||0);
  if(stampEnabled&&(!Number.isSafeInteger(count)||count<0))throw Error("Invalid stamps");
+ const stampsOnly=snapshot.points_enabled===false;
+ if(stampsOnly&&!stampEnabled)throw Error("Stamps-only wallet state unavailable");
  const fields=[];
- if(snapshot.points_enabled!==false||points>0)fields.push({key:"points",label:snapshot.points_enabled===false?"النقاط السابقة":"النقاط",value:String(points)});
- if(stampEnabled)fields.push({key:"stamps",label:"الأختام",value:count+" / "+goal});
- if(!fields.length)fields.push({key:"membership",label:"العضوية",value:"نشطة"});
+ // In stamps-only mode, stamps are the primary value even if an old points balance remains.
+ // Keep historical points secondary without implying that earning or EGP redemption is active.
+ if(stampsOnly){
+  fields.push({key:"stamps",label:"الأختام",value:count+" / "+goal});
+  if(points>0)fields.push({key:"points",label:"النقاط السابقة",value:String(points)});
+ }else{
+  fields.push({key:"points",label:"النقاط",value:String(points)});
+  if(stampEnabled)fields.push({key:"stamps",label:"الأختام",value:count+" / "+goal});
+ }
  const notes=[];
  if(stampEnabled&&st.reward_name)notes.push({key:"stamp_reward",label:"مكافأة الأختام",value:clean(st.reward_name,120)});
  if(b.reward_text)notes.push({key:"reward",label:"المكافآت",value:clean(b.reward_text,180)});
