@@ -9,11 +9,15 @@ import {resolveDeployment,compileDeploymentText,buildOutputConfig,PRODUCTION_PRO
 export const PUBLIC_FILES=Object.freeze([
  'index.html','store-dashboard.html','velora-cashier-pos.html','velora-invoice-ocr.html',
  'register.html','card.html','owner-activate.html','registration-qr.html',
- 'velora-ui.css','assets/platform-admin.css','assets/platform-admin.js','assets/member-card.js','assets/enrollment.js','assets/owner-activation.js'
+ 'velora-ui.css','assets/platform-admin.css','assets/platform-admin.js','assets/member-card.js','assets/enrollment.js','assets/owner-activation.js',
+ 'velora-card-showcase.html','assets/brand-showcase.js'
 ]);
 export const OUTPUT_DIRECTORY='public';
 export const GENERATED_PUBLIC_FILES=Object.freeze(['velora-deployment.json']);
-export const BLOCKED_PUBLIC_FILES=Object.freeze([...PUBLIC_FILES.filter(name=>name.endsWith('.html')),...GENERATED_PUBLIC_FILES]);
+export const SHOWCASE_FILES=Object.freeze(['velora-card-showcase.html','assets/brand-showcase.js']);
+// In an unconfigured preview, every operational page stays disabled. Only this
+// fixed fictional/zero-backend showcase is available for product review.
+export const BLOCKED_PUBLIC_FILES=Object.freeze([...PUBLIC_FILES.filter(name=>name.endsWith('.html')&&!SHOWCASE_FILES.includes(name)),...GENERATED_PUBLIC_FILES]);
 export const VERCEL_OUTPUT_DIRECTORY='.vercel/output';
 
 const BLOCKED_HTML=`<!DOCTYPE html>
@@ -65,7 +69,10 @@ export async function buildStatic(root=fileURLToPath(new URL('../',import.meta.u
   }
   return {name,bytes:Buffer.from(text,'utf8')};
  }));
- const files=config.configured?sources:BLOCKED_PUBLIC_FILES.filter(name=>name.endsWith('.html')).map(name=>({name,bytes:Buffer.from(BLOCKED_HTML,'utf8')}));
+ const files=config.configured?sources:[
+  ...BLOCKED_PUBLIC_FILES.filter(name=>name.endsWith('.html')).map(name=>({name,bytes:Buffer.from(BLOCKED_HTML,'utf8')})),
+  ...sources.filter(file=>SHOWCASE_FILES.includes(file.name))
+ ];
  files.push({name:GENERATED_PUBLIC_FILES[0],bytes:Buffer.from(JSON.stringify(manifest(config),null,2)+'\n','utf8')});
  const outputConfig=JSON.stringify(buildOutputConfig(config),null,2)+'\n';
  for(const file of files){const text=file.bytes.toString('utf8');validatePublicText(file.name,text);rejectProductionInStaging(file.name,text,config);}
