@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {PUBLIC_FILES,GENERATED_PUBLIC_FILES,BLOCKED_PUBLIC_FILES,buildStatic,validatePublicText} from '../scripts/build-static.mjs';
 import {hardenStoreDashboard} from '../scripts/store-session-hardening.mjs';
+import {hardenPointsAdjustment} from '../scripts/store-points-adjustment.mjs';
 import {compileDeploymentText,buildOutputConfig,PRODUCTION_PROJECT_REF,PRODUCTION_PUBLISHABLE_KEY,PRODUCTION_APP_ORIGIN} from '../scripts/deployment-config.mjs';
 import {STAGING_ENV,STAGING_CONFIG,SOURCE_CONFIG,headersFor} from './deployment-fixture.mjs';
 const storeSource=await readFile(new URL('../store-dashboard.html',import.meta.url),'utf8');
@@ -39,7 +40,7 @@ test('deployment publishes only browser allowlist and preserves untransformed by
  for(const name of ['wallet/issuer.mjs','tests/private.js','.env','docs/internal.md']){await mkdir(path.dirname(path.join(dir,name)),{recursive:true});await writeFile(path.join(dir,name),'private fixture');}
  await mkdir(path.join(dir,'public'),{recursive:true});await writeFile(path.join(dir,'public','stale.js'),'old');
  const copied=await buildStatic(dir,productionEnv);assert.deepEqual(copied,activeFiles);await mirrors(dir,activeFiles);
- for(const name of PUBLIC_FILES){const result=await readFile(path.join(dir,'public',name),'utf8');assert.equal(result,name==='store-dashboard.html'?hardenStoreDashboard(storeSource):await readFile(path.join(dir,name),'utf8'));}
+ for(const name of PUBLIC_FILES){const result=await readFile(path.join(dir,'public',name),'utf8');assert.equal(result,name==='store-dashboard.html'?hardenPointsAdjustment(hardenStoreDashboard(storeSource)):await readFile(path.join(dir,name),'utf8'));}
  const manifest=JSON.parse(await readFile(path.join(dir,'public/velora-deployment.json'),'utf8'));
  assert.deepEqual(manifest,{schemaVersion:1,mode:'production',configured:true,projectRef:PRODUCTION_PROJECT_REF,supabaseOrigin:SOURCE_CONFIG.supabaseOrigin,appOrigin:PRODUCTION_APP_ORIGIN,e2e:false,ownerInvitationsEnabled:true});
  assert.deepEqual(JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8')),buildOutputConfig(SOURCE_CONFIG));
@@ -96,7 +97,7 @@ test('staging emits exact compiled consumers mirrored artifacts and a key-free m
  for(const name of PUBLIC_FILES){
   const source=await readFile(path.join(dir,name),'utf8'),actual=await readFile(path.join(dir,'public',name),'utf8');
   const compiled=compileDeploymentText(name,source,STAGING_CONFIG);
-  assert.equal(actual,name==='store-dashboard.html'?hardenStoreDashboard(compiled):compiled,name+' exact emitted source');
+  assert.equal(actual,name==='store-dashboard.html'?hardenPointsAdjustment(hardenStoreDashboard(compiled)):compiled,name+' exact emitted source');
   for(const marker of [PRODUCTION_PROJECT_REF,PRODUCTION_PUBLISHABLE_KEY,PRODUCTION_APP_ORIGIN,'NEVER_COPY_ENVIRONMENT'])assert.ok(!actual.includes(marker),name+' leaked configuration');
  }
  const text=await readFile(path.join(dir,'public/velora-deployment.json'),'utf8'),manifest=JSON.parse(text);
