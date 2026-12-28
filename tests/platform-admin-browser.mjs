@@ -20,7 +20,7 @@ const base='http://127.0.0.1:'+server.address().port;
 try{
  for(const width of [1440,390]){
   const result=await runChromePage(base+'/index.html',{width,height:width===390?844:1000});
-  assert.equal(result.success,true,JSON.stringify(result));assert.equal(result.checks.length,15);
+  assert.equal(result.success,true,JSON.stringify(result));assert.equal(result.checks.length,18);
   assert.equal(result.viewport,width,'scenario viewport must match requested width');
   assert.equal(result.actualWidth,width,'browser viewport must not use the CLI minimum');
   console.log('PASS platform admin '+width+' under deployment headers: '+result.checks.join('; '));
