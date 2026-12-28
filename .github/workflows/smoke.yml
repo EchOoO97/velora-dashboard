@@ -17,7 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run dependency-free regression tests
-        run: node --test tests/smoke.test.mjs tests/deployment-policy.test.mjs
+        run: node --test tests/smoke.test.mjs tests/deployment-policy.test.mjs tests/card-api-contract.test.mjs tests/live-api-boundaries.test.mjs
       - name: Build and validate browser-only deployment
         run: node scripts/build-static.mjs
       - name: Browser enrollment smoke (mock API)
