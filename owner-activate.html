@@ -1,32 +1,26 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Velora | تفعيل حساب المالك</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#183548;font-family:Tahoma,Arial,sans-serif;padding:24px}main{max-width:440px;margin:8vh auto;background:white;border:1px solid #e2eaf0;border-radius:18px;padding:26px}h1{font-size:23px}label{display:block;margin:18px 0 8px;font-size:14px}input{width:100%;padding:13px;border:1px solid #cbd5dd;border-radius:9px;font:inherit}button,a{display:inline-block;margin-top:18px;background:#15566a;color:white;border:0;border-radius:9px;padding:12px 18px;font:inherit;text-decoration:none;cursor:pointer}button:disabled{opacity:.5}.message,.error{line-height:1.8;font-size:14px}.error{color:#ad3535}[hidden]{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="velora-ui.css"></head><body class="velora-ui velora-entry"><main><div class="v-brandline"><span class="v-brandmark">V</span><div><div class="v-wordmark">Velora</div><div class="v-eyebrow">Loyalty made simple</div></div></div><h1>Velora · تفعيل الحساب</h1><p id="account"></p><p id="status" class="message" role="status">جارٍ التحقق من الدعوة...</p><form id="form" hidden><label for="password">كلمة المرور الجديدة</label><input id="password" type="password" minlength="12" required autocomplete="new-password"><label for="confirm">تأكيد كلمة المرور</label><input id="confirm" type="password" minlength="12" required autocomplete="new-password"><button id="submit">حفظ كلمة المرور</button></form><a id="login" href="store-dashboard.html" hidden>دخول لوحة المتجر</a></main><script>
-const SUPABASE_URL = "https://tmxdujzbhbygywxccoye.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6";
-
-const params=new URLSearchParams(location.hash.slice(1));
-const access=params.get("access_token"),refresh=params.get("refresh_token"),type=params.get("type");
-history.replaceState(null,"",location.pathname);
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-const $=id=>document.getElementById(id);
-function message(t,bad=false){$("status").textContent=t;$("status").className=bad?"error":"message";}
-let ready=false;
-(async()=>{
- try{
-  if(type!=="invite"||!access||!refresh)throw Error("رابط الدعوة غير صالح أو انتهت صلاحيته. اطلب دعوة جديدة من إدارة Velora.");
-  const {error}=await sb.auth.setSession({access_token:access,refresh_token:refresh});if(error)throw Error("انتهت صلاحية الدعوة أو تم استخدامها.");
-  const {data,error:ue}=await sb.auth.getUser();if(ue||!data?.user)throw Error("تعذر التحقق من الدعوة.");
-  $("account").textContent=data.user.email||"حساب المالك";ready=true;$("form").hidden=false;message("اختار كلمة مرور قوية لحسابك.");
- }catch(e){message(e.message,true);}
-})();
-$("form").addEventListener("submit",async e=>{
- e.preventDefault();if(!ready)return;
- const pass=$("password").value;
- if(pass.length<12||pass!==$("confirm").value){message("كلمة المرور لازم تكون 12 حرف على الأقل ومتطابقة.",true);return;}
- $("submit").disabled=true;
- try{
-  const {error}=await sb.auth.updateUser({password:pass});if(error)throw Error("تعذر حفظ كلمة المرور. راجع شروط كلمة المرور أو اطلب رابطًا جديدًا.");
-  ready=false;$("password").value="";$("confirm").value="";$("form").hidden=true;await sb.auth.signOut({scope:"local"});
-  message("تم إعداد كلمة المرور. يمكنك تسجيل الدخول بعد تفعيل متجرك.");$("login").hidden=false;
- }catch(e){message(e.message,true)}finally{$("submit").disabled=false;}
-});
-
-</script></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>Velora | تفعيل حساب المالك</title>
+<link rel="stylesheet" href="velora-ui.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f1;color:#18382f;font-family:"Segoe UI",Tahoma,Arial,sans-serif;padding:24px}main{width:100%;max-width:470px;margin:6vh auto;background:#fff;border:1px solid #dce5df;border-top:4px solid #c49b56;border-radius:22px;padding:28px;box-shadow:0 22px 60px #102b2810}h1{font-size:23px;line-height:1.5}label{display:block;margin:18px 0 8px;font-size:14px;font-weight:600}input{width:100%;min-width:0;padding:13px;border:1px solid #cbd5dd;border-radius:10px;font:inherit}button,a.action{display:inline-block;min-height:44px;margin-top:16px;background:#18594e;color:#fff;border:1px solid transparent;border-radius:10px;padding:12px 16px;font:inherit;text-decoration:none;cursor:pointer}button.secondary{background:#edf4ef;color:#18382f;border-color:#dce5df}button:disabled{opacity:.5;cursor:not-allowed}.message,.error,.hint{line-height:1.85;font-size:14px;overflow-wrap:anywhere}.error{color:#a32929}.hint{color:#52685e}#account{direction:ltr;text-align:right;overflow-wrap:anywhere}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.brand{font-weight:900;font-size:23px;letter-spacing:1px}.brand small{display:block;font-size:10px;letter-spacing:2px;color:#52685e}.notice{border:1px solid #dce5df;background:#f4f7f3;border-radius:12px;padding:12px}:focus-visible{outline:3px solid #bc9147;outline-offset:3px}[hidden]{display:none!important}@media(max-width:480px){body{padding:14px}main{margin:3vh auto;padding:20px}.row button{flex:1}}
+</style>
+<script defer src="assets/owner-activation.js"></script>
+</head><body class="velora-ui velora-entry"><main>
+<div class="brand">Velora<small>OWNER ACTIVATION</small></div>
+<h1>تفعيل حساب المالك</h1>
+<p id="account"></p><p id="status" class="message" role="status" aria-live="polite">جارٍ التحقق من الدعوة...</p>
+<form id="form" hidden>
+<label for="password">كلمة المرور الجديدة</label>
+<input id="password" type="password" minlength="12" maxlength="256" required autocomplete="new-password" aria-describedby="passwordHelp">
+<label for="confirm">تأكيد كلمة المرور</label>
+<input id="confirm" type="password" minlength="12" maxlength="256" required autocomplete="new-password">
+<p id="passwordHelp" class="hint">استخدم 12 حرفًا على الأقل. لا تشارك كلمة المرور أو رابط الدعوة مع أي شخص.</p>
+<div class="row"><button id="submit" type="submit">حفظ كلمة المرور</button><button id="reveal" class="secondary" type="button" aria-controls="password confirm" aria-pressed="false">إظهار الكلمة</button></div>
+</form>
+<a id="login" class="action" href="store-dashboard.html" hidden>دخول لوحة المتجر</a>
+<p class="hint notice">الدعوة تجهز حسابك فقط. ملكية المتجر وتفعيله تحددهما إدارة Velora.</p>
+<noscript>فعّل JavaScript لفتح الدعوة. لا ترسل الرابط لأحد.</noscript>
+</main></body></html>
