@@ -10,11 +10,12 @@ export const PUBLIC_FILES=Object.freeze([
  'index.html','store-dashboard.html','velora-cashier-pos.html','velora-invoice-ocr.html',
  'register.html','card.html','owner-activate.html','registration-qr.html',
  'velora-ui.css','assets/platform-admin.css','assets/platform-admin.js','assets/member-card.js','assets/enrollment.js','assets/owner-activation.js',
- 'velora-card-showcase.html','assets/brand-showcase.js'
+ 'velora-card-showcase.html','assets/brand-showcase.js',
+ 'velora-home.html','assets/velora-home.css','assets/velora-home.js'
 ]);
 export const OUTPUT_DIRECTORY='public';
 export const GENERATED_PUBLIC_FILES=Object.freeze(['velora-deployment.json']);
-export const SHOWCASE_FILES=Object.freeze(['velora-card-showcase.html','assets/brand-showcase.js']);
+export const SHOWCASE_FILES=Object.freeze(['velora-card-showcase.html','assets/brand-showcase.js','velora-home.html','assets/velora-home.css','assets/velora-home.js']);
 // In an unconfigured preview, every operational page stays disabled. Only this
 // fixed fictional/zero-backend showcase is available for product review.
 export const BLOCKED_PUBLIC_FILES=Object.freeze([...PUBLIC_FILES.filter(name=>name.endsWith('.html')&&!SHOWCASE_FILES.includes(name)),...GENERATED_PUBLIC_FILES]);
