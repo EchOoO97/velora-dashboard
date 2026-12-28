@@ -57,3 +57,4 @@ jobs:
         run: |
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -f backend/tests/security_smoke.sql
+          psql -X -v ON_ERROR_STOP=1 -f backend/tests/tenant_rls_isolation.sql
