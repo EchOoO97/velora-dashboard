@@ -118,7 +118,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try{
  for(const width of [1440,390]){
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/store-dashboard.html',
-   {width,height:width===390?844:1000,timeout:70000,
+   {width,height:width===390?844:1000,timeout:70000,startupTimeout:35000,
     preloadScript:'window.__LOCAL_BROWSER_CREDENTIALS='+JSON.stringify({email,password})+';'});
   assert.equal(result.success,true,JSON.stringify(result).slice(0,700));
   assert.equal(result.actualWidth,width);
