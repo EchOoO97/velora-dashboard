@@ -16,8 +16,8 @@ function visible(c,id){return !c.get(id).hidden;}
 try{
  let c=await open();assert(visible(c,'card')&&c.qa.calls.length===1,'initial card');assert(c.qa.calls[0].cache==='no-store'&&c.qa.calls[0].referrerPolicy==='no-referrer'&&c.qa.calls[0].credentials==='omit','request privacy');assert(c.d.querySelector('[data-qr]').dataset.qr===A,'QR must contain raw member token');checks.push('valid points card and private request settings');
  assert(c.get('headerBalanceLabel').textContent==='POINTS'&&c.get('headerBalanceValue').textContent,'top wallet balance');
- assert(c.get('summaryProgress').textContent.includes('250')&&c.get('summaryValue').textContent==='حسب مكافآت المتجر','earn rate cannot be falsely displayed as redemption cash');
- assert(visible(c,'walletSummary')&&visible(c,'qrPanel')&&c.get('qrPanel').compareDocumentPosition(c.get('stampProgress'))&Node.DOCUMENT_POSITION_FOLLOWING,'wallet structure requires QR before supplementary sections');
+ assert(c.get('summaryProgress').textContent.includes(Number(250).toLocaleString('ar-EG'))&&c.get('summaryValue').textContent==='حسب مكافآت المتجر','earn rate cannot be falsely displayed as redemption cash');
+ assert(visible(c,'walletSummary')&&visible(c,'qrPanel')&&c.get('walletSummary').compareDocumentPosition(c.get('qrPanel'))&Node.DOCUMENT_POSITION_FOLLOWING,'wallet structure requires QR before supplementary sections');
  assert(c.get('cardCoverFallback').hidden===false,'cover missing still has brand-safe placeholder');
  checks.push('brand-first wallet layout and honest value placeholder');
  c=await open('?token='+A.toUpperCase());assert(c.w.location.search===''&&c.w.location.hash==='#token='+A,'legacy token canonicalization');checks.push('legacy URL becomes fragment before lookup');
@@ -29,6 +29,16 @@ try{
  c.qa.card.points_enabled=true;c.qa.card.points_balance=120;await reload(c);assert(visible(c,'memberPoints')&&visible(c,'stampProgress'),'hybrid');assert(c.get('stampGrid').children.length===5,'duplicate stamps on reload');checks.push('hybrid refresh does not duplicate stamp marks');
  assert(c.get('headerBalanceLabel').textContent==='POINTS'&&!c.get('summaryValueColumn').hidden&&c.get('summaryReward').textContent.includes('QA coffee'),'hybrid shows points and stamp reward');
  checks.push('hybrid header and reward retain both programs');
+ c.qa.card.branding={points_value_egp_per_point:0.10,layout:'classic',program_title:'QA Coffee Club'};
+ await reload(c);
+ assert(c.get('summaryValue').textContent.includes(Number(12).toLocaleString('ar-EG'))&&c.get('summaryValue').textContent.endsWith('.00 ج.م'),'configured exact money value');
+ // 120 points × 0.10 = EGP 12.00, not 120 EGP merely because earning rate is one point per pound.
+ checks.push('store-specific EGP value uses redemption rate rather than earning rate');
+ c.qa.card.branding.points_value_egp_per_point=0;await reload(c);
+ assert(c.get('summaryValue').textContent==='حسب مكافآت المتجر','invalid or disabled rate cannot invent cash value');
+ checks.push('no money balance when rate invalid or absent');
+ c.qa.card.branding=null;await reload(c);
+
  c.qa.card.points_enabled=false;await reload(c);assert(visible(c,'memberPoints'),'old points hidden');checks.push('prior positive points remain visible after mode change');
  c.qa.card.stamps={enabled:true,balance:20,stamps_required:100,reward_name:'QA gift'};await reload(c);assert(c.get('stampGrid').children.length===0&&c.get('stampBar').max===100,'large stamp goal');checks.push('large goals use bounded progress rather than oversized grid');
  c.qa.card.cashback={enabled:false,balance:'12.50',currency:'EGP'};c.qa.card.tier={level:'Gold',next_level:'VIP',remaining:200,currency:'EGP'};await reload(c);assert(visible(c,'creditPanel')&&visible(c,'tierPanel')&&c.get('tierLevel').textContent==='Gold','cashback/tier');checks.push('retained cashback and next-tier progress');
