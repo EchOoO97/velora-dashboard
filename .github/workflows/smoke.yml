@@ -32,3 +32,5 @@ jobs:
         run: node tests/member-card-browser.mjs
       - name: Public enrollment lifecycle and uncertain requests (mock API)
         run: node tests/enrollment-browser.mjs
+      - name: Owner activation lifecycle and isolated sessions (mock Auth and CDN)
+        run: node tests/owner-activation-browser.mjs
