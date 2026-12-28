@@ -79,7 +79,11 @@ Verified on **2026-12-28** against code commit [`574ddd14219789853fde5116a79c8d4
 - Every existing browser suite passed, including **33 cashier checks per viewport / 66 executions** and 19 built-dashboard scenarios per viewport. Service, Auth, QR and camera dependencies remained mocked according to each suite's documented scope.
 - Vercel reported a successful deployment for that exact code commit. This confirms its build completed; the published HTTP headers remain a separate acceptance check.
 
-The manifest-aware published Preview verifier was also exercised with mocked transport: valid blocked/staging artifacts passed, broadened script policy and private-file exposure failed. Live HTTP acceptance is recorded separately after the verifier is run against the published branch hostname. No production merge, backend provisioning or authenticated staging journey was performed.
+The manifest-aware published Preview verifier was also exercised with mocked transport: valid blocked/staging artifacts passed, broadened script policy and private-file exposure failed.
+
+**Published Preview access remains blocked.** [Preview HTTP run 52199374149](https://github.com/EchOoO97/velora-dashboard/actions/runs/52199374149), job `161417364810`, ran verifier commit [`97926ddea421727d236fc07e90c0a7b11b62a6af`](https://github.com/EchOoO97/velora-dashboard/commit/97926ddea421727d236fc07e90c0a7b11b62a6af) on 2026-12-28. Its first manifest request returned **HTTP 302 to `https://vercel.com/sso-api`**. The verifier refused that authentication redirect, and the workflow concluded **failure**, not pass or skip. It did not retrieve the application manifest or verify the live artifact's headers/private-file responses. Vercel separately reported a successful deployment for that verifier/documentation revision.
+
+Authorized access to the protected Preview is required to close published HTTP acceptance. An independent staging backend and the explicit E2E setup are additionally required before authenticated journeys. No deployment-protection bypass, production merge, backend provisioning or authenticated staging journey was performed.
 
 ## References
 
