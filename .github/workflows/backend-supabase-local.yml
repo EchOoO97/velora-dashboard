@@ -32,22 +32,5 @@ jobs:
         run: |
           set -euo pipefail
           supabase db start
-      - name: Apply complete exported Velora schema
-        run: |
-          set -euo pipefail
-          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_')"
-          test -n "$DB_CONTAINER"
-          apply() {
-            echo "Applying $1 to local-only Supabase database"
-            docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 < "$1"
-          }
-          apply backend/sql/01_tables.sql
-          node backend/scripts/assemble-functions.mjs > "$RUNNER_TEMP/velora-functions.sql"
-          apply "$RUNNER_TEMP/velora-functions.sql"
-          for file in backend/sql/03_constraints.sql backend/sql/04_indexes.sql backend/sql/05_triggers.sql backend/sql/06_rls.sql backend/sql/07_rls_policies.sql backend/sql/08_grants.sql backend/sql/09_storage.sql
-          do
-            apply "$file"
-          done
-          echo "Fresh isolated Supabase schema restore succeeded"
-          apply backend/tests/supabase_security_smoke.sql
-          echo "Supabase database least-privilege security smoke succeeded"
+      - name: Install and security-audit full Velora SQL on local-only database
+        run: bash backend/scripts/install-local-sql.sh
