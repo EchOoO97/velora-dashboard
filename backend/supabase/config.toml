@@ -3,6 +3,11 @@
 # Never deploy automatically to the live production project.
 project_id = "velora-portable-local"
 
+[db]
+port = 65432
+shadow_port = 65433
+major_version = 17
+
 [functions."adjust-customer-points"]
 verify_jwt = false
 
