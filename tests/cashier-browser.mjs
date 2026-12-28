@@ -28,11 +28,15 @@ const server=createServer((req,res)=>{
  if(!item){res.statusCode=404;res.end();return;}
  res.setHeader('Content-Type',item[0]+'; charset=utf-8');res.end(item[1]);
 });
+const cases=[['journey',18],['initial-absent-session',1],['initial-expired-session',1],['inactive-memberships',1],['inactive-stores',1],['missing-assigned-branch',1],['inactive-assigned-branch',1]];
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try{
  for(const width of [1440,390]){
-  const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/velora-cashier-pos.html',{width,height:width===390?844:1000,timeout:30000});
-  assert.equal(result.success,true,JSON.stringify(result));assert.equal(result.actualWidth,width);assert.equal(result.checks.length,18);
-  console.log('PASS cashier browser '+width+': '+result.checks.join('; '));
+  for(const [scenario,count] of cases){
+   // Each initial authorization state gets a new browser profile, page and ledger.
+   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/velora-cashier-pos.html?qa-case='+scenario,{width,height:width===390?844:1000,timeout:30000});
+   assert.equal(result.success,true,JSON.stringify(result));assert.equal(result.scenario,scenario);assert.equal(result.actualWidth,width);assert.equal(result.checks.length,count);
+   console.log('PASS cashier browser '+width+' '+scenario+': '+result.checks.join('; '));
+  }
  }
 }finally{await new Promise(resolve=>server.close(resolve));}

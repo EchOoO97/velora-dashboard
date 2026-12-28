@@ -11,7 +11,55 @@
  async function load(token,name){set('tokenInput',token);q('#loadCustomer').click();await wait(()=>q('#customerName').textContent===name&&q('#customerBox').style.display==='block'&&q('#loadCustomer').disabled===false,'load '+name);await tick()}
  function invoice(ref,amount){q('#manualInvoice').click();set('invoiceNumber',ref);set('invoiceTotal',amount);q('#reviewReady').click()}
  async function changeStore(id){q('#cashierStore').value=id;q('#cashierStore').dispatchEvent(new Event('change',{bubbles:true}));await wait(()=>window.veloraEmployee?.store_id===id&&window.veloraEmployee.branchReady,'store '+id);await tick()}
+ function noWrites(){
+  const writes=qa.log.filter(({name,body})=>name==='record-sale-transaction'||name==='redeem-reward'||name==='resolve-pending-sale'&&body.action==='close'||name==='stamp-loyalty'&&body.action!=='state'||name==='cashback-loyalty'&&body.action!=='state');
+  assert(writes.length===0,'blocked context must not invoke a write');
+  assert(qa.sales.size===0&&qa.redemptions.size===0&&qa.closed.size===0&&qa.stamps===0,'blocked context must not change a ledger');
+  assert([...qa.clients.values()].every(x=>x.points_balance===0),'blocked context must not change customer points');
+ }
+ async function negativeScenario(){
+  const scenario=qa.scenario,branchCase=scenario.endsWith('assigned-branch');
+  await wait(()=>qa.authCalls.includes('getSession')&&q('#veloraLogin'),'session check');
+  if(branchCase){
+   await wait(()=>q('#cashierLogout')&&q('#customerStatus').textContent.includes('الفرع المخصص لك غير متاح'),'unavailable assignment');
+   assert(getComputedStyle(q('.wrap')).display!=='none'&&getComputedStyle(q('#veloraLogin')).display==='none','branch problem must keep the authenticated view available');
+   assert(window.veloraEmployee?.store_id===qa.ids.storeA&&window.veloraEmployee.branchReady===false,'assigned branch must remain unready');
+   assert(window.veloraEmployee.branch_id===null&&q('#cashierBranch').disabled,'other active branch must not be selected as fallback');
+   await load(qa.tokens.a,'QA Member One');
+   invoice('QA-BLOCKED-BRANCH','10');
+   assert(q('#approve').disabled,'valid customer and reviewed invoice must not bypass unavailable assignment');
+   q('#approve').click();await tick();noWrites();
+   assert(!pending(),'blocked approval must not create a pending sale');
+   const previous={customer_id:qa.ids.a,amount:10,reference_number:'QA-PREVIOUS-BRANCH',branch_id:qa.ids.branch,request_id:crypto.randomUUID()};
+   sessionStorage.setItem(saleKey(),JSON.stringify(previous));q('#reviewReady').click();
+   assert(!q('#retrySale').classList.contains('hidden')&&q('#retrySale').disabled,'existing sale retry must stay blocked while assignment is unavailable');
+   q('#retrySale').click();await tick();noWrites();
+   assert(JSON.stringify(pending())===JSON.stringify(previous),'blocked retry must retain the exact pending request');
+   checks.push(scenario==='missing-assigned-branch'?'missing assigned branch blocks approval and retry without fallback':'inactive assigned branch blocks approval and retry without fallback');
+  }else{
+   const denial=scenario==='inactive-memberships'?'لا توجد عضوية نشطة لهذا الحساب.':scenario==='inactive-stores'?'لا توجد متاجر نشطة متاحة.':null;
+   if(denial)await wait(()=>q('#veloraLoginStatus').textContent===denial&&qa.authCalls.includes('signOut'),'authorization denial');
+   await tick();
+   assert(getComputedStyle(q('#veloraLogin')).display!=='none'&&getComputedStyle(q('.wrap')).display==='none','unauthorized cashier must see login with workspace hidden');
+   assert(!window.veloraEmployee,'unauthorized cashier must have no employee context');
+   assert(!q('#cashierStore')&&!q('#cashierBranch')&&!q('#cashierLogout'),'unauthorized cashier must not receive store controls');
+   if(scenario.startsWith('initial-'))assert(qa.queries.length===0,'missing or expired initial session must not query merchant data');
+   if(scenario==='inactive-memberships')assert(qa.queries.length===1&&qa.queries[0]==='store_members','inactive memberships must stop before querying stores');
+   if(scenario==='inactive-stores')assert(qa.queries.join(',')==='store_members,stores','inactive stores must stop before loading merchant details');
+   // Exercise the real handlers with valid input even though their containing view is hidden.
+   set('tokenInput',qa.tokens.a);q('#loadCustomer').click();invoice('QA-BLOCKED-AUTH','10');
+   assert(q('#approve').disabled,'reviewed invoice must remain blocked without employee context');
+   q('#approve').click();await tick();
+   assert(qa.log.length===0,'unauthorized context must not make customer lookup or function calls');
+   noWrites();assert(sessionStorage.length===0,'unauthorized context must not persist a transaction');
+   const labels={'initial-absent-session':'absent session at initial load blocks customer access and approval','initial-expired-session':'expired session response at initial load blocks customer access and approval','inactive-memberships':'inactive memberships block merchant access and approval','inactive-stores':'inactive stores block merchant access and approval'};
+   checks.push(labels[scenario]);
+  }
+  assert(document.documentElement.scrollWidth<=innerWidth+1,'negative-state page horizontal overflow');
+ }
  try{
+  if(qa.scenario!=='journey')await negativeScenario();
+  else{
   await wait(()=>q('#cashierLogout')&&q('#rewardChoice').options.length===1,'initialization');
   assert(window.veloraEmployee.branch_id===qa.ids.branch,'assigned branch selected');assert(q('#cashierBranch').disabled,'assigned branch locked');assert(q('#approve').disabled,'empty sale disabled');checks.push('cashier initialization and assigned branch');
   const lookups=calls('cashier-get-customer').length;
@@ -32,7 +80,8 @@
   invoice('QA-STAMPS-SALE','20');q('#approve').click();await wait(()=>qa.sales.size===3&&!q('#loadCustomer').disabled,'stamp mode sale');assert([...qa.sales.values()].at(-1).points_earned===0&&qa.clients.get(qa.tokens.c).points_balance===0&&qa.stamps===0,'stamp sale must not invent points or automatic stamps');checks.push('stamps-only invoice earns zero points and no automatic stamp');
   await changeStore(qa.ids.storeA);await load(qa.tokens.a,'QA Member One');assert(q('#points').textContent==='200'&&window.veloraEmployee.branch_id===qa.ids.branch,'mode switching retains balance and assignment');checks.push('return to points store preserves balance');
   assert(document.documentElement.scrollWidth<=innerWidth+1,'page horizontal overflow');checks.push('cashier layout fits actual viewport');
+  }
   assert(qa.errors.length===0,qa.errors.join('; '));
-  const out=document.createElement('pre');out.id='qa-result';out.hidden=true;out.textContent=JSON.stringify({success:true,viewport:innerWidth,checks});document.body.append(out);
- }catch(e){const out=document.createElement('pre');out.id='qa-result';out.hidden=true;out.textContent=JSON.stringify({success:false,error:e.message,checks,errors:qa.errors,lastCalls:qa.log.slice(-4)});document.body.append(out)}
+  const out=document.createElement('pre');out.id='qa-result';out.hidden=true;out.textContent=JSON.stringify({success:true,scenario:qa.scenario,viewport:innerWidth,checks});document.body.append(out);
+ }catch(e){const out=document.createElement('pre');out.id='qa-result';out.hidden=true;out.textContent=JSON.stringify({success:false,scenario:qa.scenario,error:e.message,checks,errors:qa.errors,lastCalls:qa.log.slice(-4)});document.body.append(out)}
 })();

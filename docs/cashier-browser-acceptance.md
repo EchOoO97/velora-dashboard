@@ -35,6 +35,31 @@ Run: `node tests/cashier-browser.mjs` (Chrome required; `CHROME_BIN` may select 
 
 The mock membership fixtures explicitly include user ownership to match the application's real `user_id` query. A missing fixture field was corrected during setup; no application assertion was weakened.
 
+## Initial access-state regression additions — awaiting CI
+
+Prepared from branch snapshot `e2c0982bdc515da34325ef5814878013b9d2bd9f` on 2026-12-28 (Africa/Cairo). The cashier application source is unchanged. The passing browser evidence above remains historical evidence for the original 18 scenarios; it does not yet cover these additions.
+
+The runner preserves that journey and adds six separately initialized browser cases at each exact viewport width of 1440 and 390 pixels:
+
+19. No session at initial page load: show login, hide the cashier workspace, create no employee context and make no merchant query or function call.
+20. An expired-session error returned by the initial session check: keep the same closed initial state and block customer access and approval.
+21. All eligible memberships inactive: stop after the membership query, show the denial and sign out without loading stores or invoking a customer/transaction function.
+22. All eligible stores suspended: stop after the store query, show the denial and sign out without loading merchant details or invoking a function.
+23. Assigned branch missing: keep the authenticated view available with a clear branch error, reject fallback to another active branch, and block approval even after loading a valid customer and reviewing a valid invoice.
+24. Assigned branch inactive: enforce the same branch gate even when another active branch exists.
+
+Both branch cases also seed a pending sale for the assigned branch and verify that retry stays disabled, makes no write call and retains the exact request. The access-denied cases exercise the real customer and invoice handlers with valid inputs and verify that approval stays disabled. All six cases assert no transaction-function invocation, ledger change or points change. The fixture does not manufacture authorization errors for write calls; the application must prevent those calls itself.
+
+Each of the seven cases, including the original journey, runs in a fresh Chrome profile so membership, session storage and ledger state cannot leak between cases. The configured total is **24 scenario checks per viewport, 48 executions**. The runner checks the actual viewport width and negative-state horizontal overflow.
+
+### Verification available at preparation
+
+- Node syntax checks passed for the fixture, scenario script, browser runner and unchanged Chrome driver.
+- Isolated Node VM fixture checks passed for all seven case configurations, including filtered membership/store/branch responses and retained branch assignment. A correctly shaped sale can still mutate each isolated fixture ledger, confirming that the fixture itself is not masking a missing UI gate. These checks do not execute the page DOM or prove browser behavior.
+- `CHROME_BIN=/usr/bin/chromium node tests/cashier-browser.mjs` was attempted locally but stopped before scenario execution: the installed launcher points to a missing `/usr/lib/chromium/chromium` executable. No new browser pass is claimed. Run the existing GitHub smoke workflow and record its exact tested commit and result before accepting this batch.
+
+The two session cases concern **initial page load only**. They do not cover expiry, revocation or sign-out after a cashier has already loaded a customer and reviewed an invoice. Live session-change handling remains a separate implementation and acceptance follow-up; the current cashier has no Auth state-change listener. These tests also do not establish server-side authorization.
+
 ## Safety boundary
 
 Changes in this batch are limited to three test files, the existing test workflow and this document. No Supabase schema, settings or data was changed. No customer records, balances, agreements, invitations, paid integrations or production branch were modified. The preview pull request remains unmerged.
@@ -43,7 +68,8 @@ This validates browser state transitions and layout against a simulated API, **n
 
 ## Next acceptance work
 
-- Add negative UI tests for missing sessions, inactive memberships/stores and unavailable assigned branches.
+- Run and record browser CI evidence for the new initial session, inactive membership/store and unavailable assigned-branch cases above.
+- Add and verify live session-change handling after initialization, including expiry/revocation with a customer or reviewed invoice already loaded.
 - Cross-check test fixture response shapes against the current Edge Functions without exposing credentials.
 - Run a real authenticated end-to-end acceptance in an authorized isolated test tenant; do not alter real customer records or claim mock tests satisfy it.
 - Validate physical camera scans, receipt-image OCR, real photo uploads, CSV files and printed registration QR.

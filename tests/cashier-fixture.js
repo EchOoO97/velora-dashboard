@@ -1,6 +1,9 @@
 /* Isolated browser fixtures. Never imported by a production page. */
 (() => {
  'use strict';
+ const scenario=new URLSearchParams(location.search).get('qa-case')||'journey';
+ const cases=new Set(['journey','initial-absent-session','initial-expired-session','inactive-memberships','inactive-stores','missing-assigned-branch','inactive-assigned-branch']);
+ if(!cases.has(scenario))throw Error('Unknown cashier fixture case');
  const id=n=>String(n).padStart(8,'0')+'-1111-4111-8111-111111111111';
  const storeA=id(1),storeB=id(2),user=id(9),a=id(11),b=id(12),c=id(13),branch=id(21),reward=id(31);
  const tokens={a:'a'.repeat(32),b:'b'.repeat(32),c:'c'.repeat(32)};
@@ -8,7 +11,15 @@
  const tables={store_members:members,stores:[{id:storeA,name:'QA Points',slug:'qa-points',status:'active'},{id:storeB,name:'QA Stamps',slug:'qa-stamps',status:'active'}],store_branches:[{id:branch,store_id:storeA,name:'QA Assigned',code:'main',is_active:true}],store_cashier_branches:[{store_id:storeA,user_id:user,branch_id:branch}],loyalty_programs:[{store_id:storeA,currency:'EGP',points_per_currency:2,is_active:true},{store_id:storeB,currency:'EGP',points_per_currency:2,is_active:false}],rewards:[{id:reward,store_id:storeA,name:'QA Reward',points_required:100,is_active:true}]};
  const clients=new Map([[tokens.a,{customer_id:a,store_id:storeA,customer_name:'QA Member One',points_balance:0,serial_number:'QA-001'}],[tokens.b,{customer_id:b,store_id:storeA,customer_name:'QA Member Two',points_balance:0,serial_number:'QA-002'}],[tokens.c,{customer_id:c,store_id:storeB,customer_name:'QA Stamp Member',points_balance:0,serial_number:'QA-003'}]]);
  const sales=new Map(),closed=new Set(),redemptions=new Map(),stampRequests=new Map();
- const qa=window.__cashierQA={ids:{storeA,storeB,user,a,b,c,branch,reward},tokens,tables,clients,log:[],sales,closed,redemptions,stamps:0,failSale:null,failReward:false,holdCustomer:null,releaseCustomer:null,holdSale:false,releaseSale:null,errors:[]};
+ const qa=window.__cashierQA={scenario,ids:{storeA,storeB,user,a,b,c,branch,reward},tokens,tables,clients,log:[],queries:[],authCalls:[],sales,closed,redemptions,stamps:0,failSale:null,failReward:false,holdCustomer:null,releaseCustomer:null,holdSale:false,releaseSale:null,errors:[]};
+ if(scenario==='inactive-memberships')for(const member of members)member.status='inactive';
+ if(scenario==='inactive-stores')for(const store of tables.stores)store.status='suspended';
+ if(scenario==='missing-assigned-branch')tables.store_branches.length=0;
+ if(scenario==='inactive-assigned-branch')tables.store_branches[0].is_active=false;
+ if(scenario==='missing-assigned-branch'||scenario==='inactive-assigned-branch'){
+  // Another usable branch must never become a fallback for an unavailable assignment.
+  tables.store_branches.push({id:id(22),store_id:storeA,name:'QA Other Branch',code:'other',is_active:true});
+ }
  const clone=v=>JSON.parse(JSON.stringify(v));
  const ok=data=>({data:{success:true,...data},error:null});
  const failure=(message,code,status=400)=>({data:null,error:{message,context:{status,json:async()=>({error:message,code})}}});
@@ -18,7 +29,7 @@
   select(){return this;}eq(key,value){this.filters.push(x=>x[key]===value);return this;}
   in(key,values){this.filters.push(x=>values.includes(x[key]));return this;}
   order(){return this;}limit(){return this;}maybeSingle(){this.one=true;return this;}
-  then(resolve,reject){return Promise.resolve().then(()=>{if(!Object.hasOwn(tables,this.table))throw Error('Unmocked table '+this.table);const rows=tables[this.table].filter(x=>this.filters.every(f=>f(x)));return {data:clone(this.one?rows[0]||null:rows),error:null}}).then(resolve,reject);}
+  then(resolve,reject){return Promise.resolve().then(()=>{qa.queries.push(this.table);if(!Object.hasOwn(tables,this.table))throw Error('Unmocked table '+this.table);const rows=tables[this.table].filter(x=>this.filters.every(f=>f(x)));return {data:clone(this.one?rows[0]||null:rows),error:null}}).then(resolve,reject);}
  }
  async function invoke(name,{body:x}){
   qa.log.push({name,body:clone(x)});
@@ -66,7 +77,16 @@
   }
   throw Error('Unmocked function '+name);
  }
- window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:user}}},error:null}),signOut:async()=>({error:null}),signInWithPassword:async()=>({data:{user:{id:user}},error:null})},from:table=>new Query(table),functions:{invoke}})};
+ window.supabase={createClient:()=>({auth:{
+  getSession:async()=>{
+   qa.authCalls.push('getSession');
+   if(scenario==='initial-absent-session')return {data:{session:null},error:null};
+   if(scenario==='initial-expired-session')return {data:{session:null},error:{message:'Session expired',status:401}};
+   return {data:{session:{user:{id:user}}},error:null};
+  },
+  signOut:async()=>{qa.authCalls.push('signOut');return {error:null}},
+  signInWithPassword:async()=>{qa.authCalls.push('signInWithPassword');return {data:{user:{id:user}},error:null}}
+ },from:table=>new Query(table),functions:{invoke}})};
  // External integrations are deliberately unavailable. No camera or OCR is exercised.
  window.fetch=async()=>{throw Error('Unexpected external request in cashier fixture')};
  window.confirm=()=>true;
