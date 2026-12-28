@@ -1,6 +1,6 @@
 # Cashier browser acceptance — 2026-12-28 (Africa/Cairo)
 
-## Scope and evidence
+## Original browser evidence
 
 Tested commit: `2bec6d3361a61b2963074a20b466193ed0847262`.
 GitHub Actions run: `52188006319`; job: `161380836621`; conclusion: **success**.
@@ -35,9 +35,9 @@ Run: `node tests/cashier-browser.mjs` (Chrome required; `CHROME_BIN` may select 
 
 The mock membership fixtures explicitly include user ownership to match the application's real `user_id` query. A missing fixture field was corrected during setup; no application assertion was weakened.
 
-## Initial access-state regression additions — awaiting CI
+## Initial access-state regression additions — verified in CI
 
-Prepared from branch snapshot `e2c0982bdc515da34325ef5814878013b9d2bd9f` on 2026-12-28 (Africa/Cairo). The cashier application source is unchanged. The passing browser evidence above remains historical evidence for the original 18 scenarios; it does not yet cover these additions.
+Prepared from branch snapshot `e2c0982bdc515da34325ef5814878013b9d2bd9f` on 2026-12-28 (Africa/Cairo), then committed onto the current branch with concurrent changes preserved. Tested commit: `e475286da76bae399c65d46b668947bda648a8fd`. [GitHub Actions run 52195243083](https://github.com/EchOoO97/velora-dashboard/actions/runs/52195243083), job `161404078046`, completed successfully. Vercel also reported success for this commit. This batch did not change the cashier application source. The original evidence above covers the earlier 18-scenario suite; the new run covers all 24 scenarios at both viewport widths.
 
 The runner preserves that journey and adds six separately initialized browser cases at each exact viewport width of 1440 and 390 pixels:
 
@@ -50,25 +50,25 @@ The runner preserves that journey and adds six separately initialized browser ca
 
 Both branch cases also seed a pending sale for the assigned branch and verify that retry stays disabled, makes no write call and retains the exact request. The access-denied cases exercise the real customer and invoice handlers with valid inputs and verify that approval stays disabled. All six cases assert no transaction-function invocation, ledger change or points change. The fixture does not manufacture authorization errors for write calls; the application must prevent those calls itself.
 
-Each of the seven cases, including the original journey, runs in a fresh Chrome profile so membership, session storage and ledger state cannot leak between cases. The configured total is **24 scenario checks per viewport, 48 executions**. The runner checks the actual viewport width and negative-state horizontal overflow.
+Each of the seven cases, including the original journey, runs in a fresh Chrome profile so membership, session storage and ledger state cannot leak between cases. The verified total is **24 scenario checks per viewport, 48 executions**. The runner checks the actual viewport width and negative-state horizontal overflow.
 
-### Verification available at preparation
+### Verification
 
+- GitHub job logs contain passing results for the original 18-scenario journey and each of the six isolated negative cases at both exact viewport widths, 1440 and 390 pixels. The complete smoke workflow also passed its existing regression, deployment and browser steps.
 - Node syntax checks passed for the fixture, scenario script, browser runner and unchanged Chrome driver.
 - Isolated Node VM fixture checks passed for all seven case configurations, including filtered membership/store/branch responses and retained branch assignment. A correctly shaped sale can still mutate each isolated fixture ledger, confirming that the fixture itself is not masking a missing UI gate. These checks do not execute the page DOM or prove browser behavior.
-- `CHROME_BIN=/usr/bin/chromium node tests/cashier-browser.mjs` was attempted locally but stopped before scenario execution: the installed launcher points to a missing `/usr/lib/chromium/chromium` executable. No new browser pass is claimed. Run the existing GitHub smoke workflow and record its exact tested commit and result before accepting this batch.
+- `CHROME_BIN=/usr/bin/chromium node tests/cashier-browser.mjs` was attempted locally but stopped before scenario execution: the installed launcher points to a missing `/usr/lib/chromium/chromium` executable. Browser acceptance therefore comes from the successful GitHub run linked above, not from that local attempt.
 
 The two session cases concern **initial page load only**. They do not cover expiry, revocation or sign-out after a cashier has already loaded a customer and reviewed an invoice. Live session-change handling remains a separate implementation and acceptance follow-up; the current cashier has no Auth state-change listener. These tests also do not establish server-side authorization.
 
 ## Safety boundary
 
-Changes in this batch are limited to three test files, the existing test workflow and this document. No Supabase schema, settings or data was changed. No customer records, balances, agreements, invitations, paid integrations or production branch were modified. The preview pull request remains unmerged.
+The original batch changed three test files, the existing test workflow and this document. The initial access-state follow-up changes only the three test files and this document. No Supabase schema, settings or data was changed. No customer records, balances, agreements, invitations, paid integrations or production branch were modified. The preview pull request remains unmerged.
 
 This validates browser state transitions and layout against a simulated API, **not** server authorization or a real authenticated HTTP customer journey. Idempotent storage in the mock is not evidence that the database is safe under concurrency; the separate SQL regressions remain relevant to that layer.
 
 ## Next acceptance work
 
-- Run and record browser CI evidence for the new initial session, inactive membership/store and unavailable assigned-branch cases above.
 - Add and verify live session-change handling after initialization, including expiry/revocation with a customer or reviewed invoice already loaded.
 - Cross-check test fixture response shapes against the current Edge Functions without exposing credentials.
 - Run a real authenticated end-to-end acceptance in an authorized isolated test tenant; do not alter real customer records or claim mock tests satisfy it.
