@@ -6,6 +6,7 @@ on:
       - 'backend/sql/**'
       - 'backend/tests/**'
       - 'backend/scripts/**'
+      - 'backend/supabase/**'
       - '.github/workflows/backend-fresh-install.yml'
   workflow_dispatch:
 permissions:
@@ -37,6 +38,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Verify portable Edge Function source and secrets hygiene
+        run: node --test backend/tests/edge_manifest.test.mjs
       - name: Prepare disposable Supabase-API schema stand-ins
         run: |
           set -euo pipefail
