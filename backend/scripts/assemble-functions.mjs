@@ -12,7 +12,7 @@ for(const file of files){
  for(const chunk of chunks){
   const matched=chunk.match(/^-- (public|velora_private)\.([a-z_][a-z0-9_]*)\(([^\n]*)\)\n(CREATE OR REPLACE FUNCTION[\s\S]*)$/);
   if(!matched){
-   if(chunk.trim().replace(/^--[^\n]*\n/gm,'').trim())throw Error('Unexpected function SQL segment in '+file);
+   if(chunk.replace(/^--[^\n]*(?:\n|$)/gm,'').trim())throw Error('Unexpected function SQL segment in '+file);
    continue;
   }
   const [,schema,name,args,definition]=matched;
