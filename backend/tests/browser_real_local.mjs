@@ -12,7 +12,8 @@ import {localStatus} from './write_local_edge_env.mjs';
 const {api,anon,service}=localStatus();
 if(api!=='http://127.0.0.1:54321')throw Error('Refusing non-local backend');
 const umdPath=process.env.VELORA_LOCAL_SUPABASE_UMD;
-if(!umdPath||!umdPath.startsWith('/tmp/')||!umdPath.endsWith('/supabase.js'))
+const runnerTemp=process.env.RUNNER_TEMP||'/tmp';
+if(!umdPath||!umdPath.startsWith(runnerTemp+'/velora-browser-sdk/node_modules/')||!umdPath.endsWith('/supabase.js'))
  throw Error('Local pinned UMD bundle path is required');
 const umd=readFileSync(umdPath,'utf8');
 assert.ok(umd.length>100000&&umd.includes('supabase'),'Expected pinned local SDK browser bundle');
