@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile, readdir, rm, symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {PUBLIC_FILES,GENERATED_PUBLIC_FILES,BLOCKED_PUBLIC_FILES,buildStatic,validatePublicText} from '../scripts/build-static.mjs';
+import {PUBLIC_FILES,GENERATED_PUBLIC_FILES,BLOCKED_PUBLIC_FILES,SHOWCASE_FILES,buildStatic,validatePublicText} from '../scripts/build-static.mjs';
 import {hardenStoreDashboard} from '../scripts/store-session-hardening.mjs';
 import {hardenPointsAdjustment} from '../scripts/store-points-adjustment.mjs';
 import {compileDeploymentText,buildOutputConfig,PRODUCTION_PROJECT_REF,PRODUCTION_PUBLISHABLE_KEY,PRODUCTION_APP_ORIGIN} from '../scripts/deployment-config.mjs';
@@ -105,13 +105,41 @@ test('staging emits exact compiled consumers mirrored artifacts and a key-free m
  assert.ok(!text.includes(STAGING_CONFIG.publishableKey)&&!text.includes('NEVER_COPY_ENVIRONMENT'));
  const routes=JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8'));assert.deepEqual(routes,buildOutputConfig(STAGING_CONFIG));assert.ok(!JSON.stringify(routes).includes(PRODUCTION_PROJECT_REF));
 }));
-test('unconfigured build publishes only eight inert pages and the blocked manifest',()=>fixture(async dir=>{
- const emitted=await buildStatic(dir,{});assert.deepEqual(emitted,[...BLOCKED_PUBLIC_FILES]);await mirrors(dir,BLOCKED_PUBLIC_FILES);
- assert.equal(emitted.filter(name=>name.endsWith('.html')).length,8);
- for(const name of emitted.filter(name=>name.endsWith('.html'))){
+test('unconfigured build publishes eight blocked operational pages and one synthetic offline showcase',()=>fixture(async dir=>{
+ const expected=[...BLOCKED_PUBLIC_FILES.filter(name=>name.endsWith('.html')),...SHOWCASE_FILES,...GENERATED_PUBLIC_FILES];
+ const emitted=await buildStatic(dir,{});assert.deepEqual(emitted,expected);await mirrors(dir,expected);
+ assert.equal(BLOCKED_PUBLIC_FILES.filter(name=>name.endsWith('.html')).length,8);
+ for(const name of BLOCKED_PUBLIC_FILES.filter(name=>name.endsWith('.html'))){
   const html=await readFile(path.join(dir,'public',name),'utf8');assert.ok(html.includes('id="velora-preview-blocked"'));
   assert.doesNotMatch(html,/<(?:script|form|input|button|iframe|img)\b/i);assert.doesNotMatch(html,/supabase|sb_publishable_|https?:\/\//i);
  }
+ const showcase=await readFile(path.join(dir,'public/velora-card-showcase.html'),'utf8');
+ const script=await readFile(path.join(dir,'public/assets/brand-showcase.js'),'utf8');
+ assert.ok(showcase.includes('assets/brand-showcase.js')&&showcase.includes('غير صالح للمسح'));
+ assert.ok(script.includes('stamps')&&script.includes('points'));
+ for(const text of [showcase,script])assert.ok(!text.includes(PRODUCTION_PROJECT_REF)&&!text.includes('sb_publishable_')&&!text.includes('fetch(')&&!text.includes('https://'));
+ const routes=JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8'));
+ const special=routes.routes.find(r=>r.src.includes('velora-card-showcase'));
+ assert.ok(special?.headers?.['Content-Security-Policy']?.includes("connect-src 'none'"));
+ const generic=routes.routes.find(r=>r.src==='^/(.*)
+test('invalid staging configuration preserves both existing artifact trees',()=>fixture(async dir=>{
+ await prior(dir);
+ for(const env of [{VELORA_STAGING_SUPABASE_URL:STAGING_CONFIG.supabaseOrigin},{...STAGING_ENV,VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY:'sb_secret_private_fixture'},{...STAGING_ENV,VELORA_E2E:'1'}]){
+  await assert.rejects(buildStatic(dir,env));await retained(dir);
+ }
+}));
+test('configuration source drift fails before deleting either previous artifact',()=>fixture(async dir=>{
+ await prior(dir);const file=path.join(dir,'assets/enrollment.js');await writeFile(file,(await readFile(file,'utf8'))+'\n// '+SOURCE_CONFIG.supabaseOrigin);
+ await assert.rejects(buildStatic(dir,STAGING_ENV),/exactly one/);await retained(dir);
+}));
+test('symlinked Vercel output parent cannot redirect build writes',()=>fixture(async dir=>{
+ await mkdir(path.join(dir,'public'));await writeFile(path.join(dir,'public/existing.txt'),'prior build');
+ await mkdir(path.join(dir,'external-output'));await symlink('external-output',path.join(dir,'.vercel'));
+ await assert.rejects(buildStatic(dir,STAGING_ENV),/regular .vercel directory/);
+ assert.equal(await readFile(path.join(dir,'public/existing.txt'),'utf8'),'prior build');assert.deepEqual(await readdir(path.join(dir,'external-output')),[]);
+}));
+);
+ assert.ok(generic?.headers?.['Content-Security-Policy']?.includes("script-src 'none'"));
  const manifest=JSON.parse(await readFile(path.join(dir,'public/velora-deployment.json'),'utf8'));
  assert.deepEqual(manifest,{schemaVersion:1,mode:'blocked',configured:false,projectRef:null,supabaseOrigin:null,appOrigin:null,e2e:false,ownerInvitationsEnabled:false});
 }));
