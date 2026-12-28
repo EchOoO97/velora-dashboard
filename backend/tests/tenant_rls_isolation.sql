@@ -52,7 +52,7 @@ SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claim.sub','',true);
 -- Anonymous RLS can deny SELECT outright when helper functions are not executable.
 -- Either an explicit permission denial or an empty result is safe; never any tenant row.
-DO $
+DO $anon_checks$
 DECLARE n int;
 BEGIN
  BEGIN
@@ -67,7 +67,7 @@ BEGIN
   SELECT count(*) INTO n FROM public.stores;
   IF n<>0 THEN RAISE EXCEPTION 'Anonymous read % store rows',n; END IF;
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-END $;
+END $anon_checks$;
 RESET ROLE;
 ROLLBACK;
 SELECT 'PASS: two isolated merchants; authenticated tenants read only their own rows; anon reads none; fixture rolled back' AS result;
