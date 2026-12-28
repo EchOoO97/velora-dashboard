@@ -1,0 +1,58 @@
+name: Velora local Edge runtime API smoke
+on:
+  push:
+    branches: [velora-full-source-handoff]
+    paths:
+      - 'backend/tests/edge_http_smoke.mjs'
+      - '.github/workflows/backend-edge-local.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: velora-local-edge-test
+  cancel-in-progress: true
+jobs:
+  edge-auth-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.0
+      - name: Start isolated Supabase local stack (never hosted)
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          test -z "$(printenv SUPABASE_ACCESS_TOKEN || true)"
+          test -z "$(printenv DATABASE_URL || true)"
+          supabase --version
+          supabase start
+      - name: Install Velora SQL into disposable local database
+        run: bash backend/scripts/install-local-sql.sh
+      - name: Serve exported Edge Functions locally
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          supabase functions serve > "$RUNNER_TEMP/velora-edge.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/velora-edge.pid"
+          for attempt in $(seq 1 45); do
+            if curl -sS --max-time 3 -o /dev/null http://127.0.0.1:54321/functions/v1/record-sale-transaction; then
+              echo "Local Edge gateway reachable"
+              exit 0
+            fi
+            if ! kill -0 "$(cat "$RUNNER_TEMP/velora-edge.pid")" 2>/dev/null; then
+              echo "Local Edge runtime exited before startup" >&2
+              tail -n 40 "$RUNNER_TEMP/velora-edge.log" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "Local Edge runtime startup timed out" >&2
+          tail -n 40 "$RUNNER_TEMP/velora-edge.log" >&2
+          exit 1
+      - name: Test unauthenticated HTTP and malformed public requests, no database writes
+        run: node backend/tests/edge_http_smoke.mjs
