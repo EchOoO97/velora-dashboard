@@ -7,6 +7,19 @@
  async function nav(key){if(innerWidth<=700&&getComputedStyle(q('#nav')).display==='none')q('#menuToggle').click();q('#nav [data-page="'+key+'"]').click();await wait(()=>q('#content').getAttribute('aria-busy')==='false')}
  try{
   await wait(()=>q('.hero'));assert(all('.stat').length===4,'four summary metrics');assert(all('.chart-bar').length===60,'daily series');checks.push('overview renders real-source summary contract');
+  const priorities=all('.priority-item');
+  assert(priorities.length===3,'three real-data priority cards');
+  assert(priorities.map(x=>x.querySelector('strong').textContent).join('|')===[1,1,34].map(n=>n.toLocaleString('ar-EG')).join('|'),'priorities match operational summary values');
+  assert(q('.hero-verified')?.textContent.includes('القاهرة'),'summary timezone is visible');
+  checks.push('actionable onboarding and private agreement priorities use actual data');
+  assert(getComputedStyle(q('.sidebar')).backgroundImage.includes('gradient'),'premium sidebar has branded color treatment');
+  assert(parseFloat(getComputedStyle(q('.hero')).borderRadius)>15,'premium hero has rounded treatment');
+  checks.push('premium branded workspace styles are applied');
+  byText('مراجعة المتاجر',q('.priority-panel')).click();
+  await wait(()=>q('#heading').textContent==='المتاجر'&&q('#content').getAttribute('aria-busy')==='false'&&all('tbody tr').length===1);
+  assert(q('.filters select')?.value==='pending','pending priority passes an explicit status filter');
+  checks.push('onboarding priority opens only pending merchants');
+
   await nav('stores');await wait(()=>all('tbody tr').length===30);assert(all('details.disclosure').every(x=>!x.open),'forms collapsed');checks.push('directory hides optional onboarding forms');
   byText('التالي').click();await wait(()=>all('tbody tr').length===5);assert(byText('التالي').disabled,'last page disabled');checks.push('pagination 30 plus 5, correct last-page control');
   const search=q('input[type=search]');search.value='No such store';q('.filters').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await wait(()=>!!q('.empty'));assert(!q('tbody'),'empty search');checks.push('empty search is explicit, not a fake count');
