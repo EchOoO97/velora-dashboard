@@ -43,7 +43,10 @@ jobs:
       - name: Test fresh installation of exported SQL files
         run: |
           set -euo pipefail
-          for file in             backend/sql/01_tables.sql             backend/sql/02_functions_01.sql             backend/sql/02_functions_02.sql             backend/sql/02_functions_03.sql             backend/sql/03_constraints.sql             backend/sql/04_indexes.sql             backend/sql/05_triggers.sql             backend/sql/06_rls.sql             backend/sql/07_rls_policies.sql             backend/sql/08_grants.sql             backend/sql/09_storage.sql
+          psql -X -v ON_ERROR_STOP=1 -f backend/sql/01_tables.sql
+          node backend/scripts/assemble-functions.mjs > "$RUNNER_TEMP/velora-functions-ordered.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/velora-functions-ordered.sql"
+          for file in backend/sql/03_constraints.sql backend/sql/04_indexes.sql backend/sql/05_triggers.sql backend/sql/06_rls.sql backend/sql/07_rls_policies.sql backend/sql/08_grants.sql backend/sql/09_storage.sql
           do
             echo "::group::Validating ${file}"
             psql -X -v ON_ERROR_STOP=1 -f "${file}"
