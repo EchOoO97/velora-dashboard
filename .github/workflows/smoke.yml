@@ -27,6 +27,8 @@ jobs:
         run: node scripts/build-static.mjs
       - name: Compiled deployment isolation (mock services, no live backend)
         run: node tests/compiled-deployment-browser.mjs
+      - name: Offline branded Points and Stamps preview (no API)
+        run: node tests/brand-showcase-browser.mjs
       - name: Browser enrollment smoke (mock API)
         run: node tests/browser-smoke.mjs
       - name: Platform admin desktop and mobile browser checks (mock API)
