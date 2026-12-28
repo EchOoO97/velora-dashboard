@@ -107,6 +107,17 @@ function render(d,ticket,token){
   $('card').classList.add('v-custom-card');
   for(const [key,value] of [['--card-bg',b.background_color],['--card-fg',b.text_color],['--card-accent',b.accent_color]])if(/^#[0-9a-f]{6}$/i.test(value||''))$('card').style.setProperty(key,value);
   if(/^#[0-9a-f]{6}$/i.test(b.accent_color||'')){const a=b.accent_color.slice(1).match(/.{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);$('card').style.setProperty('--card-accent-fg',.2126*a[0]+.7152*a[1]+.0722*a[2]>.179?'#111111':'#ffffff');}
+  // Cash equivalent is shown ONLY when the store configured an explicit redemption display rate.
+  // Earning points_per_currency is not a conversion rate and must never be used here.
+  const raw=b.points_value_egp_per_point;
+  const rate=raw===null||raw===undefined?'':String(raw);
+  if((d.points_enabled!==false||Number(d.points_balance)>0)&&/^(?:0|[1-9][0-9]{0,3})(?:\\.[0-9]{1,6})?$/.test(rate)&&Number(rate)>0&&Number(rate)<=1000){
+   const [whole,fraction='']=rate.split('.');
+   const micros=BigInt(whole)*1000000n+BigInt(fraction.padEnd(6,'0'));
+   const cents=BigInt(d.points_balance)*micros/10000n;
+   const major=(cents/100n).toLocaleString('ar-EG'),minor=String(cents%100n).padStart(2,'0');
+   text('summaryValue','≈ '+major+'.'+minor+' ج.م');
+  }
   if(b.program_title)text('programTitle',b.program_title);
   if(b.reward_text){text('customRewardText',b.reward_text);$('customRewardText').hidden=false;if(!st?.enabled||d.points_enabled!==false||Number(d.points_balance)>0)text('summaryReward',b.reward_text);}
   if(b.layout==='cover')image('cardCover',b.cover_url,ticket);
