@@ -66,7 +66,7 @@ test('store session compiler retains every business view and all layout markup',
 });
 test('store session compiler rejects missing, duplicate and already compiled boundaries',()=>{
  assert.throws(()=>hardenStoreDashboard('invalid'),/anchor changed/);
- assert.throws(()=>hardenStoreDashboard(storeSource+'\nfunction render(key){'),/boundaries changed/);
+ assert.throws(()=>hardenStoreDashboard(storeSource+'\nasync function render(key){'),/boundaries changed/);
  assert.throws(()=>hardenStoreDashboard(hardenStoreDashboard(storeSource)),/already compiled/);
 });
 test('store source drift fails before deleting previous build',()=>fixture(async dir=>{
