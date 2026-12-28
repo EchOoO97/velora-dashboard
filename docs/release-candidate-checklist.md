@@ -11,7 +11,31 @@
 - Recovery codes database groundwork only; **not activated**.
 
 ## Repeatable checks
-Run `node --test tests/smoke.test.mjs`. The GitHub Actions workflow runs the same tests on pushes and pull requests. `node tests/browser-smoke.mjs` runs branded enrollment against a mock profile in headless Chrome, not against real customer data. SQL rollback tests separately cover cross-store permissions, idempotency, cancellation and cashier branch assignment. Keep release status based on actual workflow results, not merely the existence of tests.
+
+Run the same nine commands as the [smoke workflow](../.github/workflows/smoke.yml), from the repository root. Browser suites need Chrome (set `CHROME_BIN` if needed).
+
+```sh
+node --test tests/smoke.test.mjs tests/deployment-policy.test.mjs
+node scripts/build-static.mjs
+node tests/browser-smoke.mjs
+node tests/platform-admin-browser.mjs
+node tests/deployment-browser.mjs
+node tests/cashier-browser.mjs
+node tests/member-card-browser.mjs
+node tests/enrollment-browser.mjs
+node tests/owner-activation-browser.mjs
+```
+
+### Evidence and release gates
+
+| Layer | Recorded passing evidence | What remains unverified |
+| --- | --- | --- |
+| Cashier browser | [Acceptance notes](cashier-browser-acceptance.md); [run 52188006319](https://github.com/EchOoO97/velora-dashboard/actions/runs/52188006319): 18 scenarios at each of 1440 and 390 px | Real authentication, authorization, physical camera and receipt-image OCR; negative UI session/membership/branch cases remain listed for follow-up. |
+| Public enrollment | [Acceptance notes](enrollment-acceptance.md); [run 52191301054](https://github.com/EchOoO97/velora-dashboard/actions/runs/52191301054): 24 scenarios at each viewport | Live registration, actual browser/device lifecycle and verified recovery; no server-side idempotent registration protocol. |
+| Owner activation | [Acceptance notes](owner-activation-acceptance.md); [run 52193229420](https://github.com/EchOoO97/velora-dashboard/actions/runs/52193229420): 25 scenarios at each viewport | Real invitation delivery, redirect allowlist, live Auth/password policy, revocation and owner sign-in. |
+| Database | Integrated rollback acceptance below | Authenticated HTTP and browser end-to-end journeys. |
+
+These are historical results tied to the commits named in each acceptance document, not a claim that the current branch is green. For each release review, inspect the latest [draft PR #1](https://github.com/EchOoO97/velora-dashboard/pull/1) head SHA, CI job conclusions and Vercel status for that revision; record pending/cancelled/failing checks separately. Mocked browser success and a successful preview build do not establish live authorization, device compatibility or production readiness. Do not weaken failing assertions or close the authenticated acceptance gates based on mock tests.
 
 ## Required authenticated acceptance (before merging main)
 Use a dedicated test store and test customers, not real customer records. Record pass/fail evidence and clean up test records according to retention policy.
