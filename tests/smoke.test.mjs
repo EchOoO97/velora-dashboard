@@ -44,12 +44,14 @@ test("wallet preserves old points",()=>assert.equal(walletView({...snapshot,poin
 test("wallet rejects wrong issuer class",()=>assert.throws(()=>googlePassObject(snapshot,{issuerId:"12345",classId:"678.test"})));
 
 const resolutionSource=extract("async function resolveSale(action)",'$("checkSale").onclick');
+const cashierContextSource=extract("function hasCashierContext(){","\nasync function stopCashierCamera");
 async function pendingScenario(data,{action="status",match=true,error=null,confirmed=true}={}){
  let pending={request_id:"qa",reference_number:"QA-1",amount:125,customer_id:"c"},calls=[],statuses=[],refreshes=0;
  const els=new Map(),get=id=>{if(!els.has(id))els.set(id,{disabled:false,textContent:""});return els.get(id)};
- const customer={customer_id:match?"c":"other",points_balance:10};
- const create=new Function("window","readSalePending","saleKey","sessionStorage","$","setStatus","updateSummary","veloraAuth","confirm","refreshCashierTier","reloadCredit","customer","let selectedCustomer=customer,busy=false,scanningInvoice=false,approved=false,reviewed=true;"+resolutionSource+"\nreturn async action=>{await resolveSale(action);return {approved,reviewed,busy}}");
- const run=create({veloraEmployee:{store_id:"s"}},()=>pending,()=>"qa",{removeItem(){pending=null}},get,(...a)=>statuses.push(a),()=>{}, {functions:{invoke:async(name,args)=>{calls.push({name,args});return {data,error}}}},()=>confirmed,async()=>{refreshes++},async()=>{refreshes++},customer);
+ const customer={customer_id:match?"c":"other",store_id:"s",points_balance:10};
+ // Model an admitted cashier and execute the application's actual lifecycle guards.
+ const create=new Function("window","readSalePending","saleKey","sessionStorage","$","setStatus","updateSummary","veloraAuth","confirm","refreshCashierTier","reloadCredit","customer","let selectedCustomer=customer,busy=false,scanningInvoice=false,approved=false,reviewed=true,cashierActive=true,cashierEpoch=1;"+cashierContextSource+resolutionSource+"\nreturn async action=>{await resolveSale(action);return {approved,reviewed,busy}}");
+ const run=create({veloraEmployee:{user_id:"qa-user",store_id:"s",branch_id:null,branchReady:true}},()=>pending,()=>"qa",{removeItem(){pending=null}},get,(...a)=>statuses.push(a),()=>{}, {functions:{invoke:async(name,args)=>{calls.push({name,args});return {data,error}}}},()=>confirmed,async()=>{refreshes++},async()=>{refreshes++},customer);
  const state=await run(action);return {pending,calls,statuses,refreshes,customer,state};
 }
 test("pending sale missing: no local clear",async()=>{const r=await pendingScenario({success:true,state:"not_found"});assert.ok(r.pending);assert.equal(r.state.busy,false)});
