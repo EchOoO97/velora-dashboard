@@ -112,6 +112,7 @@ function updateContext(){$("storeName").textContent=current.name;$("userRole").t
 function showLogin(){epoch++;settingsPane="program";user=null;current=null;stores=[];$("sectionContent").replaceChildren();$("homeContent").replaceChildren();$("appView").classList.add("hidden");$("loginView").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}
 async function login(u){await loadContext(u);$("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");await render("home")}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBtn").disabled=true;$("loginError").textContent="";try{const {data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");await login(data.user)}catch(err){await sb.auth.signOut();showLogin();$("loginError").textContent=err.message}finally{$("loginBtn").disabled=false;$("password").value=""}});
+$("storeTheme").onclick=()=>applyStoreTheme(document.documentElement.dataset.theme!=="dark");
 function applyStoreTheme(dark){
  document.documentElement.dataset.theme=dark?"dark":"light";
  $("storeTheme").textContent=dark?"المظهر الفاتح":"المظهر الداكن";
@@ -119,7 +120,6 @@ function applyStoreTheme(dark){
  try{localStorage.setItem("velora-store-theme",dark?"dark":"light")}catch(_){}
 }
 try{applyStoreTheme(localStorage.getItem("velora-store-theme")==="dark")}catch(_){applyStoreTheme(false)}
-$("storeTheme").onclick=()=>applyStoreTheme(document.documentElement.dataset.theme!=="dark");
 $("logoutBtn").onclick=async()=>{await sb.auth.signOut();showLogin()};
 $("storeChooser").onchange=()=>{const next=stores.find(s=>s.id===$("storeChooser").value);if(next){current=next;settingsPane="program";updateContext();render("home")}};
 $("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-section]");if(b)render(b.dataset.section)});
