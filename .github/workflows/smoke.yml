@@ -17,7 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run dependency-free regression tests
-        run: node --test tests/smoke.test.mjs tests/deployment-policy.test.mjs tests/deployment-config.test.mjs tests/staging-preflight.test.mjs tests/staging-auth-smoke.test.mjs tests/card-api-contract.test.mjs tests/live-api-boundaries.test.mjs tests/points-adjustment-api.test.mjs tests/points-adjustment-view.test.mjs
+        run: node --test tests/smoke.test.mjs tests/deployment-policy.test.mjs tests/deployment-config.test.mjs tests/staging-preflight.test.mjs tests/staging-auth-smoke.test.mjs tests/local-showcase.test.mjs tests/card-api-contract.test.mjs tests/live-api-boundaries.test.mjs tests/points-adjustment-api.test.mjs tests/points-adjustment-view.test.mjs
       - name: Build and validate synthetic staging deployment
         env:
           VERCEL_ENV: preview
