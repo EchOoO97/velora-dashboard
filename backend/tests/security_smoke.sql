@@ -1,0 +1,27 @@
+-- Zero-data freshness/permission assertions for an empty PostgreSQL test database.
+DO $$
+DECLARE tables int; funcs int; policies int; bad_rls int; bad_priv int;
+BEGIN
+ SELECT count(*) INTO tables FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname IN ('public','velora_private') AND c.relkind='r';
+ IF tables<>33 THEN RAISE EXCEPTION 'Expected 33 Velora app tables, found %',tables;END IF;
+ SELECT count(*) INTO funcs FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+ WHERE n.nspname IN ('public','velora_private') AND p.prokind='f';
+ IF funcs<>73 THEN RAISE EXCEPTION 'Expected 73 Velora functions, found %',funcs;END IF;
+ SELECT count(*) INTO policies FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname IN ('public','velora_private');
+ IF policies<>27 THEN RAISE EXCEPTION 'Expected 27 RLS policies, found %',policies;END IF;
+ SELECT count(*) INTO bad_rls FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname IN ('public','velora_private') AND c.relkind='r' AND NOT c.relrowsecurity;
+ IF bad_rls<>0 THEN RAISE EXCEPTION '% app tables lack RLS',bad_rls;END IF;
+ IF has_table_privilege('anon','public.transactions','INSERT')
+    OR has_table_privilege('authenticated','public.transactions','INSERT')
+    OR has_table_privilege('anon','velora_private.stamp_events','SELECT')
+    OR has_table_privilege('authenticated','velora_private.sale_requests','SELECT')
+ THEN RAISE EXCEPTION 'Unsafe direct client grants'; END IF;
+ IF has_function_privilege('anon','public.record_sale_transaction(uuid,uuid,numeric,text,uuid)','EXECUTE')
+ THEN RAISE EXCEPTION 'Anonymous sale RPC callable';END IF;
+ IF EXISTS (SELECT 1 FROM public.transactions)
+ THEN RAISE EXCEPTION 'Unexpected customer data included'; END IF;
+ RAISE NOTICE 'PASS: 33 tables, 73 functions, 27 policies, RLS and client-access checks';
+END $$;
