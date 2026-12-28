@@ -90,4 +90,41 @@ const deniedSale=await req('/functions/v1/record-sale-transaction',
  {store_id:b,customer_id:customer,amount:10,reference_number:'QA-FOREIGN-DENIED',request_id:randomUUID()},anon,token);
 assert.ok([403,404].includes(deniedSale.status),'Cross-store sale unexpectedly allowed');
 assert.equal(sql('SELECT count(*) FROM public.transactions WHERE store_id='+q(b)),'0');checks+=2;
-console.log('PASS local Auth+Edge+SQL: '+checks+' checks; registration, idempotent sale, points, reward and tenant isolation. No real data.');
+// Switch the same store to Stamps. Old points must survive without new points earnings.
+const switched=await req('/functions/v1/stamp-loyalty',
+ {action:'mode',store_id:a,mode:'stamps',stamps_required:3,reward_name:'QA Free Haircut'},anon,token);
+expect(switched,200,'Switch to stamps-only');
+const stampCard=await req('/functions/v1/get-customer-card',{public_token:publicToken},anon);
+expect(stampCard,200,'Stamp card with historical points');
+assert.equal(stampCard.body.card?.points_enabled,false,'points must be paused');
+assert.equal(stampCard.body.card?.points_balance,30,'old points must not be deleted');
+assert.equal(stampCard.body.card?.stamps?.enabled,true,'active stamp program required');
+checks+=3;
+const stampsOnlySale=await req('/functions/v1/record-sale-transaction',
+ {store_id:a,customer_id:customer,amount:10,reference_number:'QA-STAMPS-INVOICE-001',request_id:randomUUID()},anon,token);
+expect(stampsOnlySale,200,'Invoice after stamps-only switch');
+assert.equal(sql('SELECT points_balance FROM public.customers WHERE id='+q(customer)),'30','stamps-only invoice added points');
+checks++;
+for(let i=1;i<=3;i++){
+ const item={store_id:a,customer_id:customer,action:'earn',request_id:randomUUID(),reference_number:'QA-STAMP-VISIT-'+i};
+ const earned=await req('/functions/v1/stamp-loyalty',item,anon,token);
+ expect(earned,200,'Earn stamp '+i);
+ if(i===1){
+  const replay=await req('/functions/v1/stamp-loyalty',item,anon,token);
+  expect(replay,200,'Idempotent stamp replay');
+ }
+}
+const earnedCard=await req('/functions/v1/get-customer-card',{public_token:publicToken},anon);
+expect(earnedCard,200,'Stamp card after visits');
+assert.equal(Number(earnedCard.body.card?.stamps?.balance),3,'three earned stamps missing');
+assert.equal(earnedCard.body.card?.points_balance,30,'stamps must not spend old points');
+checks+=2;
+const stampRedeem=await req('/functions/v1/stamp-loyalty',
+ {store_id:a,customer_id:customer,action:'redeem',request_id:randomUUID()},anon,token);
+expect(stampRedeem,200,'Redeem finished stamp book');
+const usedCard=await req('/functions/v1/get-customer-card',{public_token:publicToken},anon);
+expect(usedCard,200,'Stamp card after redemption');
+assert.equal(Number(usedCard.body.card?.stamps?.balance),0,'redeemed stamp balance should reset');
+assert.equal(usedCard.body.card?.points_balance,30,'stamp redemption must not debit stored points');
+checks+=2;
+console.log('PASS real local Auth+Edge+SQL: '+checks+' checks; points earning, idempotent sale, points redemption, stamps-only mode, manual stamp earns/redeem, tenant isolation. No real data.');
