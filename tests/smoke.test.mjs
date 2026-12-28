@@ -40,7 +40,22 @@ test("wallet hybrid models and generation identity",()=>{
 });
 test("wallet stamps-only with zero old points",()=>assert.deepEqual(walletView({...snapshot,points_enabled:false,points_balance:0}).fields.map(f=>f.key),["stamps"]));
 test("wallet points-only",()=>assert.deepEqual(walletView({...snapshot,stamps:null}).fields.map(f=>f.key),["points"]));
-test("wallet preserves old points",()=>assert.equal(walletView({...snapshot,points_enabled:false}).fields[0].label,"النقاط السابقة"));
+test("wallet stamps-only keeps old points secondary",()=>{
+ const old={...snapshot,points_enabled:false,points_balance:250};
+ const fields=walletView(old).fields;
+ assert.deepEqual(fields.map(f=>f.key),["stamps","points"]);
+ assert.equal(fields[0].value,"3 / 10");
+ assert.deepEqual(fields[1],{key:"points",label:"النقاط السابقة",value:"250"});
+ const apple=applePassSource(old,{passTypeIdentifier:"pass.com.example.loyalty",teamIdentifier:"ABCDEF1234"});
+ assert.deepEqual(apple.pass.storeCard.primaryFields.map(f=>f.key),["stamps"]);
+ assert.deepEqual(apple.pass.storeCard.secondaryFields.map(f=>f.key),["points"]);
+ const google=googlePassObject(old,{issuerId:"12345",classId:"12345.test"});
+ assert.deepEqual(google.textModulesData.slice(0,2).map(f=>f.id),["stamps","points"]);
+});
+test("wallet refuses stamps-only pass without verified active stamps",()=>{
+ assert.throws(()=>walletView({...snapshot,points_enabled:false,stamps:null}),/Stamps-only wallet state unavailable/);
+ assert.throws(()=>applePassSource({...snapshot,points_enabled:false,stamps:{enabled:false,balance:0,stamps_required:8}},{passTypeIdentifier:"pass.com.example.loyalty",teamIdentifier:"ABCDEF1234"}),/Stamps-only wallet state unavailable/);
+});
 test("wallet rejects wrong issuer class",()=>assert.throws(()=>googlePassObject(snapshot,{issuerId:"12345",classId:"678.test"})));
 
 const resolutionSource=extract("async function resolveSale(action)",'$("checkSale").onclick');
