@@ -121,24 +121,7 @@ test('unconfigured build publishes eight blocked operational pages and one synth
  const routes=JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8'));
  const special=routes.routes.find(r=>r.src.includes('velora-card-showcase'));
  assert.ok(special?.headers?.['Content-Security-Policy']?.includes("connect-src 'none'"));
- const generic=routes.routes.find(r=>r.src==='^/(.*)
-test('invalid staging configuration preserves both existing artifact trees',()=>fixture(async dir=>{
- await prior(dir);
- for(const env of [{VELORA_STAGING_SUPABASE_URL:STAGING_CONFIG.supabaseOrigin},{...STAGING_ENV,VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY:'sb_secret_private_fixture'},{...STAGING_ENV,VELORA_E2E:'1'}]){
-  await assert.rejects(buildStatic(dir,env));await retained(dir);
- }
-}));
-test('configuration source drift fails before deleting either previous artifact',()=>fixture(async dir=>{
- await prior(dir);const file=path.join(dir,'assets/enrollment.js');await writeFile(file,(await readFile(file,'utf8'))+'\n// '+SOURCE_CONFIG.supabaseOrigin);
- await assert.rejects(buildStatic(dir,STAGING_ENV),/exactly one/);await retained(dir);
-}));
-test('symlinked Vercel output parent cannot redirect build writes',()=>fixture(async dir=>{
- await mkdir(path.join(dir,'public'));await writeFile(path.join(dir,'public/existing.txt'),'prior build');
- await mkdir(path.join(dir,'external-output'));await symlink('external-output',path.join(dir,'.vercel'));
- await assert.rejects(buildStatic(dir,STAGING_ENV),/regular .vercel directory/);
- assert.equal(await readFile(path.join(dir,'public/existing.txt'),'utf8'),'prior build');assert.deepEqual(await readdir(path.join(dir,'external-output')),[]);
-}));
-);
+ const generic=routes.routes.find(r=>r.src==='^/(.*)$');
  assert.ok(generic?.headers?.['Content-Security-Policy']?.includes("script-src 'none'"));
  const manifest=JSON.parse(await readFile(path.join(dir,'public/velora-deployment.json'),'utf8'));
  assert.deepEqual(manifest,{schemaVersion:1,mode:'blocked',configured:false,projectRef:null,supabaseOrigin:null,appOrigin:null,e2e:false,ownerInvitationsEnabled:false});
