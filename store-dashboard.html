@@ -185,7 +185,7 @@ const views={
  async wallet(host,call){
   host.replaceChildren(node("h3",{text:"كروت الولاء الرقمية"}),notice("يمكنك إيقاف كارت الويب المفقود أو إصدار رابط جديد. الرابط السابق يصبح غير صالح بعد إعادة الإصدار، دون تغيير رصيد العميل."));
   const results=node("div"),detail=node("div");let revision=0;
-  async function load(page=1){const v=++revision;detail.replaceChildren();const d=await call("list-wallet-cards",{page,page_size:20});if(v!==revision)return;
+  async function load(page=1,{preserveDetail=false}={}){const v=++revision;if(!preserveDetail)detail.replaceChildren();const d=await call("list-wallet-cards",{page,page_size:20});if(v!==revision)return;
    results.replaceChildren(table(["رقم الكارت","النوع","الحالة","التاريخ","التفاصيل"],(d.wallet_cards||[]).map(r=>[r.serial_number,r.wallet_type,statusText(r.status),date(r.created_at),button("عرض",()=>showCard(r,page,v))])));
    pagination(results,{page:d.page,total:d.total,total_pages:Math.ceil(d.total/d.page_size)},load);
   }
@@ -199,11 +199,14 @@ const views={
       pending={card_id:r.id,action:action.value,reason:reason.value.trim(),request_id:crypto.randomUUID()};action.disabled=true;reason.disabled=true;
     }
     const d=await call("manage-web-card",pending);
+    const expectedStatus=pending.action==="reissue"?"active":"disabled";
+    if(d.status!==expectedStatus||(pending.action==="reissue"&&!/^[a-f0-9]{32}$/.test(d.public_token||""))||(pending.action==="disable"&&d.public_token))throw Error("تعذر تأكيد نتيجة الإجراء. تحقق بنفس الطلب قبل محاولة إجراء جديد.");
     pending=null;
-    if(d.public_token&&!/^[a-f0-9]{32}$/.test(d.public_token))throw Error("تعذر التحقق من الرابط الجديد.");
-    await load(page);
-    detail.replaceChildren(notice(d.status==="active"?"تم إصدار رابط جديد للكارت. شاركه مع العميل فقط.":"تم إيقاف الكارت."));
+    // Display the confirmed result first. A failed list refresh must never lose a newly issued one-time URL.
+    detail.replaceChildren(notice(d.status==="active"?"تم إصدار رابط جديد للكارت. انسخ الرابط قبل مغادرة الصفحة، وشاركه مع العميل فقط.":"تم إيقاف الكارت بنجاح."));
     if(d.public_token){const link=new URL("card.html",location.href);link.hash="token="+d.public_token;detail.append(node("div",{className:"toolbar"},button("نسخ الرابط الخاص",async()=>{await navigator.clipboard.writeText(link.href)}),node("a",{href:link.href,target:"_blank",rel:"noopener noreferrer",text:"فتح الكارت الجديد"})));}
+    try{await load(page,{preserveDetail:true})}
+    catch(_){results.replaceChildren(notice("تم تأكيد إجراء الكارت، لكن تعذر تحديث القائمة. احتفظ بالرابط المعروض، ويمكنك إعادة تحميل القائمة دون إعادة إصدار الكارت."),button("تحديث قائمة الكروت",()=>load(page,{preserveDetail:true})));}
    });
    detail.append(notice("في حال انقطاع الاتصال أثناء العملية، اضغط تأكيد الإجراء مرة أخرى لإعادة نفس الطلب. إذا تعذر تأكيده، حدّث القائمة قبل إنشاء طلب جديد."));
   }
