@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {runChromePage} from './chrome-driver.mjs';
+import {hardenStoreDashboard} from '../scripts/store-session-hardening.mjs';
+const root=new URL('../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
+const original=read('public/store-dashboard.html');
+assert.equal(original,hardenStoreDashboard(read('store-dashboard.html')),'test the exact published session shell');
+assert.ok(!original.includes('__storeQA'),'fixtures must not be shipped');
+const html=original.replace(/<script src="https:\/\/cdn[^>]+><\/script>/,'<script src="/__qa/store-fixture.js"></script>')
+ .replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'')
+ .replace('</body>','<script defer src="/__qa/store-scenarios.js"></script></body>');
+const config=JSON.parse(read('vercel.json'));
+const files=new Map([
+ ['/store-dashboard.html',['text/html',html]],['/velora-ui.css',['text/css',read('public/velora-ui.css')]],
+ ['/__qa/store-fixture.js',['text/javascript',read('tests/store-dashboard.fixture.js')]],
+ ['/__qa/store-scenarios.js',['text/javascript',read('tests/store-dashboard.scenarios.js')]]
+]);
+const server=createServer((req,res)=>{
+ const path=new URL(req.url,'http://127.0.0.1').pathname,item=files.get(path);
+ if(!item){res.statusCode=404;res.end();return;}
+ for(const rule of config.headers||[])if(new RegExp('^'+rule.source+'$').test(path))for(const h of rule.headers)res.setHeader(h.key,h.value);
+ res.setHeader('Content-Type',item[0]+'; charset=utf-8');res.end(item[1]);
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const cases=['overview','admin','cashier','expired','sdk-missing','read-switch','stale-form','mutation-lock','mutation-logout','failed-write','signout-pending','signout-error','external-signout','login-race','page-restore','report-csv','stale-report','failed-report','viewport'];
+try{
+ for(const width of [1440,390])for(const name of cases){
+  const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/store-dashboard.html?case='+name,{width,height:width===390?844:1000,timeout:15000});
+  assert.equal(result.success,true,JSON.stringify(result));assert.equal(result.actualWidth,width);assert.deepEqual(result.checks,[name]);
+  console.log('PASS built store dashboard '+width+' '+name+' (mock Auth/API; real DOM and CSV bytes)');
+ }
+}finally{await new Promise(r=>server.close(r));}
