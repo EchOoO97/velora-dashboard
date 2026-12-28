@@ -57,7 +57,7 @@ try{
   });
   assert.equal(result.success,true,JSON.stringify(result));
   assert.equal(result.actualWidth,width);
-  assert.equal(result.checks.length,20);
+  assert.equal(result.checks.length,21);
   assert.deepEqual(remote,[]);
   console.log('PASS synthetic branded Points/Stamps showcase '+width+' ('+result.checks.length+' checks, no network)');
  }
