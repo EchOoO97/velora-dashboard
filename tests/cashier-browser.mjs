@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {runChromePage} from './chrome-driver.mjs';
+import {sourceHeaderRules} from './deployment-fixture.mjs';
 const root=new URL('../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
 const source=read('velora-cashier-pos.html');
 assert.ok(!source.includes('__cashierQA'),'production cashier must not load fixture state');
@@ -19,7 +20,7 @@ const resources=new Map([
  ['/__qa/mock.js',['text/javascript',mock]],
  ['/__qa/scenarios.js',['text/javascript',scenarios]]
 ]);
-const config=JSON.parse(read('vercel.json'));
+const config={headers:sourceHeaderRules()};
 const baseHeaders=config.headers.find(r=>r.source==='/(.*)').headers;
 const cashierHeaders=config.headers.find(r=>r.source.includes('velora-cashier-pos')).headers;
 const server=createServer((req,res)=>{

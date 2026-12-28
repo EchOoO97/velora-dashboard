@@ -17,9 +17,16 @@ jobs:
         with:
           persist-credentials: false
       - name: Run dependency-free regression tests
-        run: node --test tests/smoke.test.mjs tests/deployment-policy.test.mjs tests/card-api-contract.test.mjs tests/live-api-boundaries.test.mjs
-      - name: Build and validate browser-only deployment
+        run: node --test tests/smoke.test.mjs tests/deployment-policy.test.mjs tests/deployment-config.test.mjs tests/staging-preflight.test.mjs tests/card-api-contract.test.mjs tests/live-api-boundaries.test.mjs
+      - name: Build and validate synthetic staging deployment
+        env:
+          VERCEL_ENV: preview
+          VELORA_STAGING_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_qa_staging_build
+          VELORA_STAGING_APP_ORIGIN: https://velora-staging.example.invalid
         run: node scripts/build-static.mjs
+      - name: Compiled deployment isolation (mock services, no live backend)
+        run: node tests/compiled-deployment-browser.mjs
       - name: Browser enrollment smoke (mock API)
         run: node tests/browser-smoke.mjs
       - name: Platform admin desktop and mobile browser checks (mock API)
@@ -35,4 +42,9 @@ jobs:
       - name: Owner activation lifecycle and isolated sessions (mock Auth and CDN)
         run: node tests/owner-activation-browser.mjs
       - name: Built store dashboard sessions, scoped reports and CSV (mock services)
+        env:
+          VERCEL_ENV: preview
+          VELORA_STAGING_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_qa_staging_build
+          VELORA_STAGING_APP_ORIGIN: https://velora-staging.example.invalid
         run: node tests/store-dashboard-browser.mjs

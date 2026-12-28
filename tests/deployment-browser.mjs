@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {runChromePage} from './chrome-driver.mjs';
-const config=JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url),'utf8'));
-const headers=path=>Object.fromEntries(config.headers.filter(r=>new RegExp('^'+r.source+'$').test(path)).flatMap(r=>r.headers.map(h=>[h.key,h.value])));
+import {headersFor} from './deployment-fixture.mjs';
+const headers=path=>headersFor(path);
 const probe=`(async()=>{
  const checks=[];const ok=(value,label)=>{if(!value)throw Error(label);checks.push(label)};
  try{

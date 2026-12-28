@@ -4,15 +4,17 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 // Dependency-free CDP runner: emulate the real viewport instead of Chrome CLI's minimum window width.
-export async function runChromePage(url,{width=1440,height=1000,timeout=25000}={}){
+export async function runChromePage(url,{width=1440,height=1000,timeout=25000,preloadScript=null,interceptRequest=null}={}){
  if(![1440,390].includes(width)||!Number.isInteger(height)||height<500)throw Error('Unsupported QA viewport');
+ if(preloadScript!==null&&typeof preloadScript!=='string')throw Error('QA preload must be JavaScript text');
+ if(interceptRequest!==null&&typeof interceptRequest!=='function')throw Error('QA request interceptor must be a function');
  const origin=new URL(url);if(origin.hostname!=='127.0.0.1')throw Error('QA browser is restricted to the local fixture server');
  const profile=await mkdtemp(path.join(tmpdir(),'velora-chrome-'));
  const child=spawn(process.env.CHROME_BIN||'google-chrome',[
   '--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-gpu',
   '--no-first-run','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'
  ],{stdio:['ignore','ignore','pipe']});
- let socket,closed=false,stderr='',sequence=0;const waiting=new Map();
+ let socket,closed=false,stderr='',sequence=0,pageSessionId,interceptionError=null;const waiting=new Map();
  const fail=error=>{for(const item of waiting.values()){clearTimeout(item.timer);item.reject(error)}waiting.clear()};
  try{
   const endpoint=await new Promise((resolve,reject)=>{
@@ -22,7 +24,23 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000}={
    child.stderr.on('data',bytes=>{stderr=(stderr+bytes.toString()).slice(-8192);const match=stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(match){clearTimeout(timer);resolve(match[1])}});
   });
   socket=new WebSocket(endpoint);
-  socket.addEventListener('message',event=>{const msg=JSON.parse(event.data);if(msg.id&&waiting.has(msg.id)){const item=waiting.get(msg.id);waiting.delete(msg.id);clearTimeout(item.timer);msg.error?item.reject(Error(msg.error.message)):item.resolve(msg.result)}});
+  socket.addEventListener('message',event=>{
+   const msg=JSON.parse(event.data);
+   if(msg.id&&waiting.has(msg.id)){const item=waiting.get(msg.id);waiting.delete(msg.id);clearTimeout(item.timer);msg.error?item.reject(Error(msg.error.message)):item.resolve(msg.result)}
+   else if(interceptRequest&&msg.method==='Fetch.requestPaused'&&msg.sessionId===pageSessionId){
+    void (async()=>{
+     const {requestId,request,resourceType}=msg.params;
+     try{
+      const response=await interceptRequest({...request,resourceType});
+      if(response===null||response===undefined)await call('Fetch.continueRequest',{requestId},pageSessionId);
+      else await call('Fetch.fulfillRequest',{requestId,responseCode:response.statusCode??200,responseHeaders:[{name:'Content-Type',value:response.contentType||'text/plain; charset=utf-8'},{name:'Cache-Control',value:'no-store'}],body:Buffer.from(response.body||'','utf8').toString('base64')},pageSessionId);
+     }catch(error){
+      interceptionError=error instanceof Error?error:Error('QA request interception failed');
+      try{await call('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'},pageSessionId)}catch(_){}
+     }
+    })();
+   }
+  });
   socket.addEventListener('close',()=>{closed=true;fail(Error('Chrome debugger disconnected'))});
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Debugger connection timeout')),10000);socket.addEventListener('open',()=>{clearTimeout(timer);resolve()},{once:true});socket.addEventListener('error',()=>{clearTimeout(timer);reject(Error('Chrome debugger connection failed'))},{once:true})});
   function call(method,params={},sessionId){
@@ -31,13 +49,18 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000}={
   }
   const target=await call('Target.createTarget',{url:'about:blank'});
   const {sessionId}=await call('Target.attachToTarget',{targetId:target.targetId,flatten:true});
+  pageSessionId=sessionId;
   await call('Page.enable',{},sessionId);await call('Runtime.enable',{},sessionId);
+  if(preloadScript!==null)await call('Page.addScriptToEvaluateOnNewDocument',{source:preloadScript},sessionId);
+  if(interceptRequest)await call('Fetch.enable',{patterns:[{urlPattern:'*',requestStage:'Request'}]},sessionId);
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<600},sessionId);
   const navigation=await call('Page.navigate',{url},sessionId);if(navigation.errorText)throw Error('Navigation failed: '+navigation.errorText);
   const started=Date.now();
   while(Date.now()-started<timeout){
+   if(interceptionError)throw interceptionError;
    const output=await call('Runtime.evaluate',{expression:"document.getElementById('qa-result')?.textContent||''",returnByValue:true},sessionId);
    if(output.result?.value){
+    if(interceptionError)throw interceptionError;
     const result=JSON.parse(output.result.value);
     // A long diagnostic <pre> is not part of the app's mobile layout.
     const metrics=await call('Runtime.evaluate',{expression:"(()=>{document.getElementById('qa-result').hidden=true;return window.innerWidth})()",returnByValue:true},sessionId);

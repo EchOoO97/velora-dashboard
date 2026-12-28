@@ -3,19 +3,33 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile, readdir, rm, symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {PUBLIC_FILES,buildStatic,validatePublicText} from '../scripts/build-static.mjs';
+import {PUBLIC_FILES,GENERATED_PUBLIC_FILES,BLOCKED_PUBLIC_FILES,buildStatic,validatePublicText} from '../scripts/build-static.mjs';
 import {hardenStoreDashboard} from '../scripts/store-session-hardening.mjs';
+import {compileDeploymentText,buildOutputConfig,PRODUCTION_PROJECT_REF,PRODUCTION_PUBLISHABLE_KEY,PRODUCTION_APP_ORIGIN} from '../scripts/deployment-config.mjs';
+import {STAGING_ENV,STAGING_CONFIG,SOURCE_CONFIG,headersFor} from './deployment-fixture.mjs';
 const storeSource=await readFile(new URL('../store-dashboard.html',import.meta.url),'utf8');
 const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
-export function headersFor(urlPath){
- const h={};for(const rule of config.headers)if(new RegExp('^'+rule.source+'$').test(urlPath))for(const item of rule.headers)h[item.key.toLowerCase()]=item.value;return h;
-}
+export {headersFor};
+const productionEnv={VERCEL_ENV:'production'},activeFiles=[...PUBLIC_FILES,...GENERATED_PUBLIC_FILES];
 async function fixture(fn){
  const dir=await mkdtemp(path.join(tmpdir(),'velora-build-'));
  try{
-  for(const name of PUBLIC_FILES){await mkdir(path.dirname(path.join(dir,name)),{recursive:true});await writeFile(path.join(dir,name),name==='index.html'?'<link rel="stylesheet" href="assets/platform-admin.css"><script defer src="assets/platform-admin.js"></script>':name==='store-dashboard.html'?storeSource:'/* fixture */');}
+  for(const name of PUBLIC_FILES){await mkdir(path.dirname(path.join(dir,name)),{recursive:true});await writeFile(path.join(dir,name),await readFile(new URL('../'+name,import.meta.url)));}
   return await fn(dir);
  }finally{await rm(dir,{recursive:true,force:true});}
+}
+async function mirrors(dir,expected){
+ const publicRoot=path.join(dir,'public'),staticRoot=path.join(dir,'.vercel/output/static');
+ assert.deepEqual(await files(publicRoot),[...expected].sort());assert.deepEqual(await files(staticRoot),[...expected].sort());
+ for(const name of expected)assert.deepEqual(await readFile(path.join(publicRoot,name)),await readFile(path.join(staticRoot,name)),name+' mirrored bytes');
+}
+async function prior(dir){
+ for(const folder of ['public','.vercel/output/static']){await mkdir(path.join(dir,folder),{recursive:true});await writeFile(path.join(dir,folder,'existing.txt'),'prior build');}
+ await writeFile(path.join(dir,'.vercel/output/config.json'),'prior config');
+}
+async function retained(dir){
+ for(const folder of ['public','.vercel/output/static'])assert.equal(await readFile(path.join(dir,folder,'existing.txt'),'utf8'),'prior build');
+ assert.equal(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8'),'prior config');
 }
 async function files(root,base=''){
  const entries=await readdir(path.join(root,base),{withFileTypes:true});
@@ -24,15 +38,18 @@ async function files(root,base=''){
 test('deployment publishes only browser allowlist and preserves untransformed byte content',()=>fixture(async dir=>{
  for(const name of ['wallet/issuer.mjs','tests/private.js','.env','docs/internal.md']){await mkdir(path.dirname(path.join(dir,name)),{recursive:true});await writeFile(path.join(dir,name),'private fixture');}
  await mkdir(path.join(dir,'public'),{recursive:true});await writeFile(path.join(dir,'public','stale.js'),'old');
- const copied=await buildStatic(dir);assert.deepEqual(copied,[...PUBLIC_FILES]);assert.deepEqual(await files(path.join(dir,'public')),[...PUBLIC_FILES].sort());
+ const copied=await buildStatic(dir,productionEnv);assert.deepEqual(copied,activeFiles);await mirrors(dir,activeFiles);
  for(const name of PUBLIC_FILES){const result=await readFile(path.join(dir,'public',name),'utf8');assert.equal(result,name==='store-dashboard.html'?hardenStoreDashboard(storeSource):await readFile(path.join(dir,name),'utf8'));}
+ const manifest=JSON.parse(await readFile(path.join(dir,'public/velora-deployment.json'),'utf8'));
+ assert.deepEqual(manifest,{schemaVersion:1,mode:'production',configured:true,projectRef:PRODUCTION_PROJECT_REF,supabaseOrigin:SOURCE_CONFIG.supabaseOrigin,appOrigin:PRODUCTION_APP_ORIGIN,e2e:false,ownerInvitationsEnabled:true});
+ assert.deepEqual(JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8')),buildOutputConfig(SOURCE_CONFIG));
 }));
 test('missing source fails before removing prior artifact',()=>fixture(async dir=>{
- await mkdir(path.join(dir,'public'),{recursive:true});await writeFile(path.join(dir,'public','existing.txt'),'prior build');await rm(path.join(dir,'card.html'));
- await assert.rejects(buildStatic(dir));assert.equal(await readFile(path.join(dir,'public','existing.txt'),'utf8'),'prior build');
+ await prior(dir);await rm(path.join(dir,'card.html'));
+ await assert.rejects(buildStatic(dir,productionEnv));await retained(dir);
 }));
 test('symlinked source is not published',()=>fixture(async dir=>{
- await rm(path.join(dir,'card.html'));await symlink('register.html',path.join(dir,'card.html'));await assert.rejects(buildStatic(dir),/regular public source/);
+ await rm(path.join(dir,'card.html'));await symlink('register.html',path.join(dir,'card.html'));await assert.rejects(buildStatic(dir,productionEnv),/regular public source/);
 }));
 test('server keys and PEM private keys fail the publication gate',()=>{
  assert.throws(()=>validatePublicText('x.js','const secret="'+'sb_secret_'+'a'.repeat(20)+'"'),/credential/);
@@ -43,11 +60,11 @@ test('server keys and PEM private keys fail the publication gate',()=>{
 });
 test('platform shell cannot add inline scripts or event handlers',()=>fixture(async dir=>{
  const index=path.join(dir,'index.html'),original=await readFile(index,'utf8');
- await writeFile(index,original+'<script>window.inline=true</script>');await assert.rejects(buildStatic(dir),/external scripts/);
- await writeFile(index,original+'<button onclick="alert(1)">bad</button>');await assert.rejects(buildStatic(dir),/event handlers/);
+ await writeFile(index,original+'<script>window.inline=true</script>');await assert.rejects(buildStatic(dir,productionEnv),/external scripts/);
+ await writeFile(index,original+'<button onclick="alert(1)">bad</button>');await assert.rejects(buildStatic(dir,productionEnv),/event handlers/);
 }));
 test('deployment retains existing HTML routes and is not an SPA catch-all',()=>{
- assert.equal(config.framework,null);assert.equal(config.cleanUrls,false);assert.equal(config.outputDirectory,'public');assert.equal(config.buildCommand,'node scripts/build-static.mjs');assert.equal(config.rewrites,undefined);
+ assert.equal(config.framework,null);assert.equal(config.cleanUrls,false);assert.equal(config.outputDirectory,'public');assert.equal(config.buildCommand,'node scripts/build-static.mjs');assert.equal(config.rewrites,undefined);assert.equal(config.headers,undefined,'effective headers belong to generated Build Output API routes');
 });
 test('platform root and index have matching strict script restrictions',()=>{
  const root=headersFor('/'),index=headersFor('/index.html');assert.deepEqual(root,index);
@@ -70,7 +87,46 @@ test('store session compiler rejects missing, duplicate and already compiled bou
  assert.throws(()=>hardenStoreDashboard(hardenStoreDashboard(storeSource)),/already compiled/);
 });
 test('store source drift fails before deleting previous build',()=>fixture(async dir=>{
- await mkdir(path.join(dir,'public'),{recursive:true});await writeFile(path.join(dir,'public','existing.txt'),'prior build');
+ await prior(dir);
  await writeFile(path.join(dir,'store-dashboard.html'),storeSource.replace('async function loadContext(u){','async function changedContext(u){'));
- await assert.rejects(buildStatic(dir),/boundaries changed/);assert.equal(await readFile(path.join(dir,'public','existing.txt'),'utf8'),'prior build');
+ await assert.rejects(buildStatic(dir,productionEnv),/boundaries changed/);await retained(dir);
+}));
+test('staging emits exact compiled consumers mirrored artifacts and a key-free manifest',()=>fixture(async dir=>{
+ const emitted=await buildStatic(dir,{...STAGING_ENV,IGNORED_PRIVATE_SETTING:'NEVER_COPY_ENVIRONMENT'});assert.deepEqual(emitted,activeFiles);await mirrors(dir,activeFiles);
+ for(const name of PUBLIC_FILES){
+  const source=await readFile(path.join(dir,name),'utf8'),actual=await readFile(path.join(dir,'public',name),'utf8');
+  const compiled=compileDeploymentText(name,source,STAGING_CONFIG);
+  assert.equal(actual,name==='store-dashboard.html'?hardenStoreDashboard(compiled):compiled,name+' exact emitted source');
+  for(const marker of [PRODUCTION_PROJECT_REF,PRODUCTION_PUBLISHABLE_KEY,PRODUCTION_APP_ORIGIN,'NEVER_COPY_ENVIRONMENT'])assert.ok(!actual.includes(marker),name+' leaked configuration');
+ }
+ const text=await readFile(path.join(dir,'public/velora-deployment.json'),'utf8'),manifest=JSON.parse(text);
+ assert.deepEqual(manifest,{schemaVersion:1,mode:'staging',configured:true,projectRef:STAGING_CONFIG.projectRef,supabaseOrigin:STAGING_CONFIG.supabaseOrigin,appOrigin:STAGING_CONFIG.appOrigin,e2e:false,ownerInvitationsEnabled:false});
+ assert.ok(!text.includes(STAGING_CONFIG.publishableKey)&&!text.includes('NEVER_COPY_ENVIRONMENT'));
+ const routes=JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8'));assert.deepEqual(routes,buildOutputConfig(STAGING_CONFIG));assert.ok(!JSON.stringify(routes).includes(PRODUCTION_PROJECT_REF));
+}));
+test('unconfigured build publishes only eight inert pages and the blocked manifest',()=>fixture(async dir=>{
+ const emitted=await buildStatic(dir,{});assert.deepEqual(emitted,[...BLOCKED_PUBLIC_FILES]);await mirrors(dir,BLOCKED_PUBLIC_FILES);
+ assert.equal(emitted.filter(name=>name.endsWith('.html')).length,8);
+ for(const name of emitted.filter(name=>name.endsWith('.html'))){
+  const html=await readFile(path.join(dir,'public',name),'utf8');assert.ok(html.includes('id="velora-preview-blocked"'));
+  assert.doesNotMatch(html,/<(?:script|form|input|button|iframe|img)\b/i);assert.doesNotMatch(html,/supabase|sb_publishable_|https?:\/\//i);
+ }
+ const manifest=JSON.parse(await readFile(path.join(dir,'public/velora-deployment.json'),'utf8'));
+ assert.deepEqual(manifest,{schemaVersion:1,mode:'blocked',configured:false,projectRef:null,supabaseOrigin:null,appOrigin:null,e2e:false,ownerInvitationsEnabled:false});
+}));
+test('invalid staging configuration preserves both existing artifact trees',()=>fixture(async dir=>{
+ await prior(dir);
+ for(const env of [{VELORA_STAGING_SUPABASE_URL:STAGING_CONFIG.supabaseOrigin},{...STAGING_ENV,VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY:'sb_secret_private_fixture'},{...STAGING_ENV,VELORA_E2E:'1'}]){
+  await assert.rejects(buildStatic(dir,env));await retained(dir);
+ }
+}));
+test('configuration source drift fails before deleting either previous artifact',()=>fixture(async dir=>{
+ await prior(dir);const file=path.join(dir,'assets/enrollment.js');await writeFile(file,(await readFile(file,'utf8'))+'\n// '+SOURCE_CONFIG.supabaseOrigin);
+ await assert.rejects(buildStatic(dir,STAGING_ENV),/exactly one/);await retained(dir);
+}));
+test('symlinked Vercel output parent cannot redirect build writes',()=>fixture(async dir=>{
+ await mkdir(path.join(dir,'public'));await writeFile(path.join(dir,'public/existing.txt'),'prior build');
+ await mkdir(path.join(dir,'external-output'));await symlink('external-output',path.join(dir,'.vercel'));
+ await assert.rejects(buildStatic(dir,STAGING_ENV),/regular .vercel directory/);
+ assert.equal(await readFile(path.join(dir,'public/existing.txt'),'utf8'),'prior build');assert.deepEqual(await readdir(path.join(dir,'external-output')),[]);
 }));

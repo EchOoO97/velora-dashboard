@@ -3,14 +3,18 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {runChromePage} from './chrome-driver.mjs';
 import {hardenStoreDashboard} from '../scripts/store-session-hardening.mjs';
+import {compileDeploymentText,deploymentHeaders} from '../scripts/deployment-config.mjs';
+import {STAGING_CONFIG} from './deployment-fixture.mjs';
 const root=new URL('../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
 const original=read('public/store-dashboard.html');
-assert.equal(original,hardenStoreDashboard(read('store-dashboard.html')),'test the exact published session shell');
+assert.equal(original,hardenStoreDashboard(compileDeploymentText('store-dashboard.html',read('store-dashboard.html'),STAGING_CONFIG)),'test the exact staged published session shell');
+const manifest=JSON.parse(read('public/velora-deployment.json'));
+assert.equal(manifest.mode,'staging');assert.equal(manifest.projectRef,STAGING_CONFIG.projectRef);assert.equal(manifest.appOrigin,STAGING_CONFIG.appOrigin);
 assert.ok(!original.includes('__storeQA'),'fixtures must not be shipped');
 const html=original.replace(/<script src="https:\/\/cdn[^>]+><\/script>/,'<script src="/__qa/store-fixture.js"></script>')
  .replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'')
  .replace('</body>','<script defer src="/__qa/store-scenarios.js"></script></body>');
-const config=JSON.parse(read('vercel.json'));
+const config={headers:deploymentHeaders(STAGING_CONFIG)};
 const files=new Map([
  ['/store-dashboard.html',['text/html',html]],['/velora-ui.css',['text/css',read('public/velora-ui.css')]],
  ['/__qa/store-fixture.js',['text/javascript',read('tests/store-dashboard.fixture.js')]],
