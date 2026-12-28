@@ -21,22 +21,73 @@
 .velora-member .v-custom-card .divider{background:var(--card-accent,#e8bd71);opacity:.45}.velora-member .v-custom-card .notice{background:#000a;color:#fff;border-color:#ffffff33}.velora-member .v-custom-card .notice b{color:#fff}
 .v-card-cover{display:block;width:calc(100% + 46px);max-width:none;height:clamp(120px,36vw,220px);object-fit:cover;margin:18px -23px 0}.v-custom-reward{margin:14px 0;font-size:14px;line-height:1.8}.v-balance{font-size:26px;font-weight:900;margin:6px 0}progress{width:100%;margin-top:10px}.copy-referral{background:#e8bd71;color:#102b28;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:800}.copy-value{width:100%;margin-top:10px;padding:8px}
 .points>div:first-child{min-width:0}.number{overflow-wrap:anywhere}.store,.customer,.sub,.meta strong,.v-custom-reward,#memberUpdate{overflow-wrap:anywhere}button:focus-visible,input:focus-visible{outline:3px solid #e8bd71;outline-offset:3px}button:disabled{opacity:.6;cursor:default}#memberControls button{min-height:44px}#memberControls{margin-bottom:16px}#memberCode{font-size:12px;padding:10px}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}@media(max-width:360px){.head{gap:8px}.logo,.fallback{width:48px;height:48px}.store{font-size:18px}.number{font-size:32px}}
+/* Wallet-inspired brand-first, light and scannable web card. Branding properties remain store-specific. */
+body.velora-member{background:#101010;color:#f4f0e9}
+.velora-member .wrap{width:min(100%,550px)}
+.velora-member .top{margin-bottom:10px;opacity:.65}
+.velora-member .card,.velora-member .card.v-custom-card{--card-bg:#f3e7df;--card-fg:#2f211d;--card-accent:#bd8653;--card-accent-fg:#171717;background:var(--card-bg);color:var(--card-fg);border:1px solid #ffffff38;border-radius:24px;padding:0;box-shadow:0 16px 50px #0007}
+.velora-member .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;min-height:110px;padding:20px 22px}
+.velora-member .head-brand{display:flex;flex-direction:row-reverse;align-items:center;gap:12px;max-width:70%;min-width:0}
+.velora-member .head-brand-text{min-width:0;text-align:start}
+.velora-member .head .logo,.velora-member .head .fallback{width:78px;height:72px;max-width:38%;padding:3px;border-radius:10px;background:transparent;border:0;object-fit:contain}
+.velora-member .head .fallback{background:var(--card-accent);color:var(--card-accent-fg);font-size:28px}
+.velora-member .head .store{font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+.velora-member .head .sub{font-size:10px;opacity:.75}
+.velora-member .header-balance{display:flex;flex-direction:column;gap:1px;align-items:flex-start;flex-shrink:0;min-width:65px;font-variant-numeric:tabular-nums}
+.velora-member .header-balance span{font:800 12px Cairo,Arial,sans-serif;color:var(--card-accent);letter-spacing:.6px}
+.velora-member .header-balance strong{font-size:30px;font-weight:700;line-height:1.25;color:var(--card-fg)}
+.velora-member .v-card-cover{width:100%;max-width:none;height:clamp(135px,34vw,210px);object-fit:cover;display:block;margin:0}
+.velora-member .v-cover-fallback{height:clamp(135px,34vw,210px);background:linear-gradient(135deg,var(--card-accent),var(--card-bg));display:grid;place-items:center;font-size:72px;color:var(--card-fg);opacity:.64}
+.velora-member .wallet-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:17px 23px 12px}
+.velora-member .wallet-summary.stamps-mode{grid-template-columns:repeat(2,minmax(0,1fr))}
+.velora-member .wallet-summary-item{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:4px}
+.velora-member .wallet-summary-label{color:var(--card-accent);font:800 12px Cairo,Arial,sans-serif;letter-spacing:.7px}
+.velora-member .wallet-summary-item strong{font-size:12px;line-height:1.6;font-weight:700;color:var(--card-fg)}
+.velora-member .member-identification{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 23px 0}
+.velora-member .member-identification .label{opacity:.7}
+.velora-member .member-identification .customer{font-size:13px;text-align:end}
+.velora-member #memberPoints{display:none!important}
+.velora-member .v-custom-reward{margin:8px 23px;font-size:12px}
+.velora-member #stampProgress{margin:14px 23px 0;background:#ffffff16;color:var(--card-fg);border-color:var(--card-accent);padding:12px 16px}
+.velora-member #stampProgress .v-balance{font-size:22px}
+.velora-member .card .qr{margin:24px 22px 20px;padding:22px 10px;background:#fff;border:0;border-radius:16px;color:#171717;box-shadow:none}
+.velora-member .card .qr b{display:block;font-size:14px;color:#171717}
+.velora-member .card .qr p{font-size:11px;color:#555;margin:4px 0 15px}
+.velora-member #qrcode{min-height:260px;margin:10px auto;max-width:100%}
+.velora-member #qrcode img,.velora-member #qrcode canvas{width:min(270px,100%)!important;height:auto!important;margin:auto}
+.velora-member .card .footqr{font-size:10px;color:#666}
+.velora-member .card>.notice{margin:10px 22px 16px;color:var(--card-fg);border-color:var(--card-accent);background:#ffffff12}
+.velora-member .meta{padding:0 23px 22px;font-size:10px;opacity:.8}
+.velora-member .meta strong{color:var(--card-fg)}
+.velora-member .v-tier-panel{margin:12px 23px}
+.velora-member #memberControls{max-width:100%;border-color:#63766c}
+@media(max-width:420px){.velora-member .head{padding:15px;min-height:95px}.velora-member .head-brand{gap:4px}.velora-member .head .logo,.velora-member .head .fallback{width:59px;height:59px}.velora-member .head .store{font-size:14px}.velora-member .wallet-summary{gap:8px;padding:14px 16px 10px}.velora-member .wallet-summary-label{font-size:11px}.velora-member .wallet-summary-item strong{font-size:11px}.velora-member .member-identification{padding-inline:16px}.velora-member .card .qr{margin:18px 14px;padding:16px 6px}.velora-member .header-balance strong{font-size:25px}}
 </style></head>
 <body class="velora-ui velora-member"><main class="wrap">
-<header class="top"><div class="brand"><div class="mark">V</div>VELORA</div><div class="powered">LOYALTY EXPERIENCE</div></header>
+<header class="top"><div class="brand"><div class="mark">V</div>VELORA</div><div class="powered">POWERED LOYALTY</div></header>
 <div id="loading" class="loading"><div class="spinner"></div>جارٍ تحميل كارت الولاء...</div>
 <section id="card" class="card" hidden>
-<div class="head"><div id="fallback" class="fallback">V</div><img id="logo" class="logo" alt="شعار النشاط" hidden><div><div id="store" class="store"></div><div class="sub" id="programTitle">LOYALTY MEMBER CARD</div></div><span class="active">نشط</span></div>
-<img id="cardCover" class="v-card-cover" alt="غلاف برنامج الولاء" hidden><div class="divider"></div>
+<div class="head">
+ <div id="headerBalance" class="header-balance"><span id="headerBalanceLabel">POINTS</span><strong id="headerBalanceValue">0</strong></div>
+ <div class="head-brand"><div id="fallback" class="fallback">V</div><img id="logo" class="logo" alt="شعار النشاط" hidden><div class="head-brand-text"><div id="store" class="store"></div><div class="sub" id="programTitle">LOYALTY MEMBER CARD</div></div></div>
+</div>
+<img id="cardCover" class="v-card-cover" alt="غلاف برنامج الولاء" hidden>
+<div id="cardCoverFallback" class="v-cover-fallback" aria-hidden="true">✦</div>
 <div id="tierPanel" class="v-tier-panel" hidden><div class="v-tier-top"><span>مستوى العضوية</span><strong id="tierLevel" class="v-tier-badge"></strong></div><div id="tierNext" class="v-tier-next"></div></div>
-<div class="label">مرحبًا بك في برنامج الولاء</div><div id="customer" class="customer"></div>
+<section id="walletSummary" class="wallet-summary" aria-label="ملخص برنامج الولاء">
+ <div class="wallet-summary-item"><span id="summaryProgressLabel" class="wallet-summary-label">PROGRESS</span><strong id="summaryProgress">—</strong></div>
+ <div id="summaryValueColumn" class="wallet-summary-item"><span class="wallet-summary-label">VALUE</span><strong id="summaryValue">—</strong></div>
+ <div class="wallet-summary-item"><span class="wallet-summary-label">REWARD</span><strong id="summaryReward">—</strong></div>
+</section>
+<div class="member-identification"><span class="label">بطاقة عضوية</span><strong id="customer" class="customer"></strong></div>
 <div class="points" id="memberPoints"><div><small>رصيد نقاطك الحالي</small><div><span id="points" class="number"></span> <b>نقطة</b></div></div><div class="star" aria-hidden="true">&#9733;</div></div>
 <div id="customRewardText" class="v-custom-reward" hidden></div>
 <section id="stampProgress" class="notice" hidden><b>برنامج الأختام</b><div id="stampCount" class="v-balance"></div><div id="stampReward"></div><div id="stampGrid" class="v-stamp-grid" aria-hidden="true"></div><progress id="stampBar" aria-label="برنامج الأختام" value="0" max="1"></progress></section>
+<section id="qrPanel" class="qr" hidden><b>كارت العضوية الخاص بك</b><p>اعرض هذا الرمز عند الكاشير للتعرف على عضويتك</p><div id="qrcode"></div><div class="footqr">احتفظ بهذا الرمز ولا تشاركه علنًا</div></section>
 <section id="creditPanel" class="notice" hidden><b>Cashback &middot; رصيد الخصومات</b><div id="creditBalance" class="v-balance"></div><div id="creditHint"></div></section>
 <section id="referralPanel" class="notice" hidden><b>ادعُ أصحابك</b><p id="referralText"></p><button id="copyReferral" type="button" class="copy-referral">نسخ رابط الدعوة</button><input id="referralLink" readonly hidden aria-label="رابط الدعوة" class="copy-value"><div id="referralStatus" role="status"></div></section>
 <div class="meta"><div>رقم العضوية<strong id="serial"></strong></div><div>نوع الكارت<strong>WEB MEMBER</strong></div></div>
-<section id="qrPanel" class="qr" hidden><b>كارت العضوية الخاص بك</b><p>اعرض هذا الرمز عند الكاشير للتعرف على عضويتك</p><div id="qrcode"></div><div class="footqr">احتفظ بهذا الرمز ولا تشاركه علنًا</div></section></section>
+</section>
 <div id="error" class="error"></div><div id="notice" class="notice" hidden>اضغط تحديث الرصيد بعد اعتماد الفاتورة. لا يمكن إضافة النقاط من صفحة العميل.</div>
 <footer class="footer">Powered by <b>VELORA</b> &middot; Loyalty made simple</footer><noscript>فعّل JavaScript لعرض كارت الولاء.</noscript></main>
 </body></html>
