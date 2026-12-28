@@ -111,7 +111,7 @@ function render(d,ticket,token){
   // Earning points_per_currency is not a conversion rate and must never be used here.
   const raw=b.points_value_egp_per_point;
   const rate=raw===null||raw===undefined?'':String(raw);
-  if((d.points_enabled!==false||Number(d.points_balance)>0)&&/^(?:0|[1-9][0-9]{0,3})(?:\\.[0-9]{1,6})?$/.test(rate)&&Number(rate)>0&&Number(rate)<=1000){
+  if((d.points_enabled!==false||Number(d.points_balance)>0)&&/^(?:0|[1-9][0-9]{0,3})(?:\.[0-9]{1,6})?$/.test(rate)&&Number(rate)>0&&Number(rate)<=1000){
    const [whole,fraction='']=rate.split('.');
    const micros=BigInt(whole)*1000000n+BigInt(fraction.padEnd(6,'0'));
    const cents=BigInt(d.points_balance)*micros/10000n;
