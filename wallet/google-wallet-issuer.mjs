@@ -42,7 +42,7 @@ export async function issueGoogleWallet(snapshot,config,fetcher=fetch){
 export async function syncGoogleWallet(snapshot,config,fetcher=fetch){
  if(config?.enabled!==true)throw Error("Google Wallet not enabled");
  const issuer=String(config.issuerId||""),classId=String(config.classId||"");
- if(!/^\d+$/.test(issuer)||!classId.startsWith(issuer+".")||!/^[A-Za-z0-9_.-]+$/.test(classId)||!/^[0-9a-f-]{36}$/i.test(snapshot?.issuance_id||""))throw Error("Invalid issuer or issuance");
+ if(!/^\d+$/.test(issuer)||!classId.startsWith(issuer+".")||!/^[A-Za-z0-9_.-]+$/.test(classId)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(snapshot?.issuance_id||""))throw Error("Invalid issuer or issuance");
  const bearer=await accessToken(config.serviceAccount,fetcher);
  if(snapshot.active===true)return upsertGoogleObject(googlePassObject(snapshot,config),bearer,fetcher);
  if(snapshot.active!==false)throw Error("Invalid sync state");
