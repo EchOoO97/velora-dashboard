@@ -126,6 +126,7 @@ export function deploymentHeaders(config){
  // The only intentionally accessible blocked-preview page is a disconnected,
  // fictional card showcase. Even its JavaScript cannot send network requests.
  const showcase={source:'/velora-card-showcase\\.html',headers:[{key:'Content-Security-Policy',value:"default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'"}]};
+ const marketing={source:'/velora-home\\.html',headers:[{key:'Content-Security-Policy',value:"default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'"}]};
  if(!blocked)assertBackendConfig(config);
  const common=[
   {key:'X-Content-Type-Options',value:'nosniff'},
@@ -136,7 +137,7 @@ export function deploymentHeaders(config){
  ];
  if(blocked){
   common.push({key:'Content-Security-Policy',value:"default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'"});
-  return [{source:'/(.*)',headers:common},showcase];
+  return [{source:'/(.*)',headers:common},showcase,marketing];
  }
  const api=config.supabaseOrigin,websocket='wss://'+new URL(api).hostname;
  return [
@@ -144,7 +145,7 @@ export function deploymentHeaders(config){
   {source:'/(?:index\\.html)?',headers:[{key:'Content-Security-Policy',value:"default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' "+api+' '+websocket+"; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'"}]},
   {source:'/(?:store-dashboard|velora-cashier-pos|velora-invoice-ocr|register|card|registration-qr)\\.html',headers:[{key:'Content-Security-Policy',value:"base-uri 'self'; object-src 'none'; frame-ancestors 'none'"}]},
   {source:'/owner-activate\\.html',headers:[{key:'Content-Security-Policy',value:"default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' "+api+"; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'"}]},
-  showcase
+  showcase,marketing
  ];
 }
 export function buildOutputConfig(config){
