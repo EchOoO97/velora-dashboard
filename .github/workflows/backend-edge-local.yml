@@ -6,6 +6,7 @@ on:
       - 'backend/tests/edge_http_smoke.mjs'
       - 'backend/tests/edge_authenticated_flow.mjs'
       - 'backend/tests/advanced_merchant_ledger.mjs'
+      - 'backend/tests/concurrent_retry_stress.mjs'
       - 'backend/tests/edge_all_routes_denial.mjs'
       - 'backend/tests/write_local_edge_env.mjs'
       - '.github/workflows/backend-edge-local.yml'
@@ -66,5 +67,7 @@ jobs:
         run: node backend/tests/edge_authenticated_flow.mjs
       - name: Test two-owner isolation, branch ledger, cashback, VIP and refunds
         run: node backend/tests/advanced_merchant_ledger.mjs
+      - name: Stress simultaneous invoice, reward, credit and stamp retry idempotency
+        run: node backend/tests/concurrent_retry_stress.mjs
       - name: Deny missing/bogus sessions for every protected Edge HTTP route
         run: node backend/tests/edge_all_routes_denial.mjs
