@@ -20,6 +20,8 @@
  const api=async(name,{body})=>{
   qa.calls.push({name,body:structuredClone(body)});await pause(name);
   if(name==='create-reward')return qa.failWrite?{error:{message:'Rejected fixture write'}}:{data:{success:true}};
+  if(name==='card-branding')return {data:{success:true,branding:{program_title:'QA Club',logo_url:'',cover_url:'',background_color:'#F3E7DF',text_color:'#30211F',accent_color:'#BD8653',reward_text:'مكافأة خاصة',layout:'cover',points_value_egp_per_point:'0.10'},default_logo:''}};
+  if(name==='stamp-loyalty')return {data:{success:true,enabled:mode==='wallet-designer-stamps',points_enabled:mode!=='wallet-designer-stamps',stamps_required:8,reward_name:'حلاقة مجانية'}};
   if(name==='get-store-overview')return {data:{success:true,customers_total:body.store_id==='store-a'?11:22,customers_active:1,completed_transactions:2,total_sales:300,points_earned_from_sales:600,customers_points_balance:400}};
   if(name==='list-customers')return {data:{success:true,customers:[{id:'member-a',full_name:body.store_id==='store-a'?'Alpha Member':'Beta Member',phone:'01000000000',points_balance:50,status:'active'}],pagination:{page:1,total:1,total_pages:1}}};
   if(name==='list-rewards')return {data:{success:true,rewards:[]}};
