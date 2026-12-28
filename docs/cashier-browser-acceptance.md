@@ -59,17 +59,50 @@ Each of the seven cases, including the original journey, runs in a fresh Chrome 
 - Isolated Node VM fixture checks passed for all seven case configurations, including filtered membership/store/branch responses and retained branch assignment. A correctly shaped sale can still mutate each isolated fixture ledger, confirming that the fixture itself is not masking a missing UI gate. These checks do not execute the page DOM or prove browser behavior.
 - `CHROME_BIN=/usr/bin/chromium node tests/cashier-browser.mjs` was attempted locally but stopped before scenario execution: the installed launcher points to a missing `/usr/lib/chromium/chromium` executable. Browser acceptance therefore comes from the successful GitHub run linked above, not from that local attempt.
 
-The two session cases concern **initial page load only**. They do not cover expiry, revocation or sign-out after a cashier has already loaded a customer and reviewed an invoice. Live session-change handling remains a separate implementation and acceptance follow-up; the current cashier has no Auth state-change listener. These tests also do not establish server-side authorization.
+The two session cases above concern **initial page load only**. Later observed Auth state changes are covered by the separate lifecycle follow-up below. Neither suite establishes server-side authorization or instantaneous detection of remote revocation.
+
+## Observed Auth session lifecycle — verified in CI
+
+Tested code and harness commit: `86e8b2f6189549e1c9951f4c9a12ec59ba25853d`.
+[GitHub Actions run 52196744874](https://github.com/EchOoO97/velora-dashboard/actions/runs/52196744874), job `161408878790`, completed successfully. Vercel also reported success for this exact commit.
+
+The cashier now listens for Auth state changes and synchronously locks its workspace when session loss or a different identity is observed. The lock removes merchant context and clears displayed customer details, card tokens, invoice fields/images/OCR text, review state and loyalty balances. It retains unresolved requests under their original actor/store session-storage keys for later reconciliation. Same-user initial/sign-in/token-refresh notifications preserve active work and avoid duplicate admission.
+
+Fresh admission restores clean control defaults and rechecks merchant/branch eligibility. Captured lifecycle and employee context prevent old initialization, reads, mutations, errors and `finally` handlers from updating a newer session, deleting its pending work or restoring its controls. Auth-provider reads run outside the synchronous Auth notification callback. Explicit logout and authorization-denial cleanup request the current Auth session only (`scope: 'local'`). The implementation uses the documented [Supabase Auth state-change API](https://supabase.com/docs/reference/javascript/auth-onauthstatechange).
+
+The original 24 checks remain, with nine additional isolated cases:
+
+25. Observed sign-out after selecting a valid customer and reviewing an invoice: immediate lock, private-view scrubbing and no new write.
+26. An old customer lookup completing after sign-out.
+27. An old branch-initialization query completing after sign-out.
+28. A different identity being verified without exposing the original actor's invoice, customer or pending sale.
+29. An already-issued sale completing after sign-out: retain the exact original pending request and suppress stale balance/success UI.
+30. Same-user `INITIAL_SESSION`, `SIGNED_IN` and `TOKEN_REFRESHED` notifications preserving reviewed work without duplicate queries.
+31. An old sale completing while a new actor has a sale in flight: old completion cannot unlock, overwrite or clear the new operation.
+32. Sign-out while an acknowledged stamp operation awaits its final state refresh: no late panel, balance, status or control restoration.
+33. An old failed sign-in completing after a replacement identity has been admitted and reviewed an invoice.
+
+Logs confirm **33 checks at each exact width, 1440 and 390 pixels: 66 executions across 32 fresh Chrome profiles**. The complete workflow's existing unit, deployment and browser steps passed. Fixtures automatically emit `INITIAL_SESSION`, deliver explicit Auth events synchronously through the real application callback, and permit already-issued mock operations to finish after sign-out. They do not manufacture authorization failures to conceal missing UI guards.
+
+An initial CI attempt on `bb83354a537591b9079e882f68243a73cfbc0c97` stopped before browser execution because the older isolated pending-sale Node harness lacked the new lifecycle dependencies. The harness now extracts the actual application guard functions and supplies an admitted session context. Its six existing assertions remain unchanged; all 32 smoke tests passed locally before the successful full CI run linked above.
+
+### Limits of this follow-up
+
+- Auth and application services remain mocked in browser acceptance. Real SDK/provider event behavior, server-side authorization and remote revocation timing still require authenticated acceptance.
+- Actor-scoped unresolved requests remain in session storage intentionally. The lock clears the visible/private working state; it does not erase uncertain transaction evidence.
+- Camera cleanup has an independent attempt token and separate reader container for each start. Physical camera permissions, scanning, cleanup timing and device/browser compatibility remain unverified.
+- The existing OCR convenience call does not expose a retained worker-cancellation handle here. Locking clears the visible image/text and rejects stale progress/results; termination of the underlying OCR computation is not claimed.
+- No backend schema, Auth configuration, customer data, balances, private agreements or provider settings were changed. This remains a preview-branch change, with production merge gated on real authenticated acceptance.
 
 ## Safety boundary
 
-The original batch changed three test files, the existing test workflow and this document. The initial access-state follow-up changes only the three test files and this document. No Supabase schema, settings or data was changed. No customer records, balances, agreements, invitations, paid integrations or production branch were modified. The preview pull request remains unmerged.
+The original batch changed three test files, the existing test workflow and this document. The initial access-state follow-up changes only the three test files and this document. The observed-session follow-up also changes the cashier runtime and the isolated Node smoke harness. No Supabase schema, settings or data was changed. No customer records, balances, agreements, invitations, paid integrations or production branch were modified. The preview pull request remains unmerged.
 
 This validates browser state transitions and layout against a simulated API, **not** server authorization or a real authenticated HTTP customer journey. Idempotent storage in the mock is not evidence that the database is safe under concurrency; the separate SQL regressions remain relevant to that layer.
 
 ## Next acceptance work
 
-- Add and verify live session-change handling after initialization, including expiry/revocation with a customer or reviewed invoice already loaded.
+- Verify the observed-session lifecycle with the real Supabase SDK/Auth provider and supported devices, including provider-specific expiry/revocation behavior and reauthentication with unresolved requests.
 - Cross-check test fixture response shapes against the current Edge Functions without exposing credentials.
 - Run a real authenticated end-to-end acceptance in an authorized isolated test tenant; do not alter real customer records or claim mock tests satisfy it.
 - Validate physical camera scans, receipt-image OCR, real photo uploads, CSV files and printed registration QR.
