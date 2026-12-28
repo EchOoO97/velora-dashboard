@@ -2,6 +2,7 @@ import {readFile, writeFile, mkdir, rm, lstat, mkdtemp, rename} from 'node:fs/pr
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {hardenStoreDashboard} from './store-session-hardening.mjs';
+import {hardenPointsAdjustment} from './store-points-adjustment.mjs';
 import {resolveDeployment,compileDeploymentText,buildOutputConfig,PRODUCTION_PROJECT_REF,PRODUCTION_PUBLISHABLE_KEY,PRODUCTION_APP_ORIGIN} from './deployment-config.mjs';
 
 // Only browser entry points belong in Vercel's public artifact. Never copy the repo root.
@@ -55,7 +56,7 @@ export async function buildStatic(root=fileURLToPath(new URL('../',import.meta.u
   validatePublicText(name,text);
   if(config.configured)text=compileDeploymentText(name,text,config);
   if(config.configured&&name==='store-dashboard.html'){
-   text=hardenStoreDashboard(text);validatePublicText(name,text);bytes=Buffer.from(text,'utf8');
+   text=hardenPointsAdjustment(hardenStoreDashboard(text));validatePublicText(name,text);bytes=Buffer.from(text,'utf8');
   }
   if(name==='index.html'){
    if(!text.includes('assets/platform-admin.js')||!text.includes('assets/platform-admin.css'))throw new Error('Platform shell assets missing');
@@ -70,7 +71,7 @@ export async function buildStatic(root=fileURLToPath(new URL('../',import.meta.u
  for(const file of files){const text=file.bytes.toString('utf8');validatePublicText(file.name,text);rejectProductionInStaging(file.name,text,config);}
  validatePublicText('Build Output API config',outputConfig);rejectProductionInStaging('Build Output API config',outputConfig,config);
  // An existing .vercel parent must not redirect build writes outside this project.
- try{const stat=await lstat(path.dirname(vercelOutput));if(!stat.isDirectory()||stat.isSymbolicLink())throw new Error('Expected a regular .vercel directory');}
+ try{const stat=await lstat(path.dirname(vercelOutput));if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('Expected a regular .vercel directory');}
  catch(error){if(error.code!=='ENOENT')throw error;}
  const temporary=await mkdtemp(path.join(resolved,'.velora-static-'));
  try{
