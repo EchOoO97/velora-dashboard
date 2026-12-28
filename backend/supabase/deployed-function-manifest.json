@@ -1,0 +1,271 @@
+{
+  "snapshot_date": "2026-12-28",
+  "origin": "currently deployed Supabase Edge Functions; metadata only",
+  "edge_function_count": 52,
+  "sql_relation_count": 33,
+  "postgres_function_count": 73,
+  "sql_snapshot_not_verified_replay": true,
+  "secret_values_exported": false,
+  "functions": [
+    {
+      "name": "adjust-customer-points",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "cancel-redemption",
+      "version": 2,
+      "verify_jwt": false
+    },
+    {
+      "name": "cancel-sale-transaction",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "card-branding",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "cashback-loyalty",
+      "version": 2,
+      "verify_jwt": false
+    },
+    {
+      "name": "cashier-get-customer",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "create-employee",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "create-reward",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "enrollment-profile",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-customer-card",
+      "version": 11,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-customer-details",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-customer-report",
+      "version": 2,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-loyalty-settings",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-redemption-details",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-redemption-report",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-sales-report",
+      "version": 2,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-store-members",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-store-overview",
+      "version": 2,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-top-customers",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "get-wallet-card-details",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "list-customers",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "list-employees",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "list-points-history",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "list-redemptions",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "list-rewards",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "list-transactions",
+      "version": 5,
+      "verify_jwt": false
+    },
+    {
+      "name": "list-wallet-cards",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "manage-points-adjustment",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "manage-web-card",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "membership-tiers",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "platform-invite-owner",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "record-sale-transaction",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "redeem-reward",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "referral-loyalty",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "register-customer",
+      "version": 6,
+      "verify_jwt": false
+    },
+    {
+      "name": "resolve-pending-sale",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "search-customers",
+      "version": 5,
+      "verify_jwt": false
+    },
+    {
+      "name": "set-cashier-branch",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "smooth-endpoint",
+      "version": 2,
+      "verify_jwt": false
+    },
+    {
+      "name": "smooth-tasksmooth-task",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "stamp-loyalty",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "store-analytics",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "store-branches",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "store-launch-readiness",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "store-subscription-summary",
+      "version": 1,
+      "verify_jwt": false
+    },
+    {
+      "name": "update-customer",
+      "version": 4,
+      "verify_jwt": true
+    },
+    {
+      "name": "update-customer-status",
+      "version": 5,
+      "verify_jwt": false
+    },
+    {
+      "name": "update-employee-role",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "update-employee-status",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "update-loyalty-settings",
+      "version": 3,
+      "verify_jwt": false
+    },
+    {
+      "name": "update-reward",
+      "version": 4,
+      "verify_jwt": false
+    },
+    {
+      "name": "update-store-member-status",
+      "version": 2,
+      "verify_jwt": false
+    }
+  ]
+}
