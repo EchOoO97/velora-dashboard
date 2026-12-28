@@ -15,7 +15,8 @@ async function request(slug,method,token){
  const headers={apikey:anon,Accept:'application/json','Content-Type':'application/json'};
  if(token)headers.Authorization='Bearer '+token;
  const url=api+'/functions/v1/'+slug;
- const reply=await fetch(url,{method,headers,body:method==='POST'?'{}':undefined,
+ const payload=slug==='manage-points-adjustment'?JSON.stringify({store_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',request_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',action:'status'}):'{}';
+ const reply=await fetch(url,{method,headers,body:method==='POST'?payload:undefined,
   redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(30000)});
  assert.equal(reply.url,url,'Redirect was not allowed');
  const body=(await reply.text()).slice(0,500);
