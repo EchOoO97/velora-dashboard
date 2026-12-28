@@ -18,7 +18,20 @@
   }else{
    await wait(()=>document.querySelectorAll('#homeContent .stat').length===6&&$('homeContent').getAttribute('aria-busy')==='false');
    assert($('storeName').textContent==='Alpha Cafe','initial store');
-   if(['overview','admin'].includes(qa.mode)){
+   if(qa.mode==='premium-ui'){
+    const sidebar=document.querySelector('.sidebar'),welcome=document.querySelector('.welcome');
+    assert(getComputedStyle(sidebar).backgroundImage.includes('gradient'),'merchant premium sidebar background');
+    assert(getComputedStyle(welcome).backgroundImage.includes('gradient'),'merchant branded welcome panel');
+    assert(document.querySelectorAll('.nav button').length>=12,'merchant navigation remains complete');
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'premium merchant shell must fit viewport');
+    const toggle=$('storeTheme'),was=document.documentElement.dataset.theme==='dark';
+    toggle.click();
+    assert((document.documentElement.dataset.theme==='dark')!==was,'merchant theme toggle changes mode');
+    assert(toggle.getAttribute('aria-pressed')===String(!was),'theme announced to assistive devices');
+    try{assert(localStorage.getItem('velora-store-theme')===(!was?'dark':'light'),'theme choice persisted')}catch(e){if(e.name!=='SecurityError')throw e}
+    toggle.click();
+    assert((document.documentElement.dataset.theme==='dark')===was,'theme can be restored');
+   }else if(['overview','admin'].includes(qa.mode)){
     assert(qa.calls.some(c=>c.auth==='getUser'),'verify saved user');assert($('storeChooser').options.length===2,'two scoped stores');assert(calls('get-store-overview')[0].body.store_id==='store-a','overview scoped');
     changeStore('store-b');await wait(()=>$('storeName').textContent==='Beta Studio'&&$('homeContent').getAttribute('aria-busy')==='false');assert(calls('get-store-overview').at(-1).body.store_id==='store-b','second store scoped');
    }else if(qa.mode==='read-switch'){
