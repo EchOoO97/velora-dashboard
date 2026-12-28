@@ -46,8 +46,8 @@ const money=v=>Number(v).toLocaleString('ar-EG',{minimumFractionDigits:2,maximum
 function current(ticket){return ticket===generation&&readyToken!==null&&readToken()===readyToken;}
 function clearCard(){
  readyToken=null;copy.hidden=true;secret.hidden=true;secret.value='';status.textContent='';
- for(const id of ['card','qrPanel','notice','tierPanel','stampProgress','creditPanel','referralPanel','cardCover','logo','customRewardText'])$(id).hidden=true;
- for(const id of ['store','customer','points','serial','tierLevel','tierNext','stampCount','stampReward','creditBalance','creditHint','referralText','referralStatus','customRewardText','headerBalanceValue','summaryProgress','summaryValue','summaryReward'])text(id,'');
+ for(const id of ['card','qrPanel','notice','tierPanel','stampProgress','creditPanel','referralPanel','cardCover','logo','customRewardText','legacyPointsNotice'])$(id).hidden=true;
+ for(const id of ['store','customer','points','serial','tierLevel','tierNext','stampCount','stampReward','creditBalance','creditHint','referralText','referralStatus','customRewardText','headerBalanceValue','summaryProgress','summaryValue','summaryReward','legacyPointsNotice'])text(id,'');
  $('memberPoints').hidden=false;$('fallback').hidden=false;text('fallback','V');text('programTitle','LOYALTY MEMBER CARD');
  text('headerBalanceLabel','POINTS');text('summaryProgressLabel','PROGRESS');$('summaryValueColumn').hidden=false;
  $('walletSummary').classList.remove('stamps-mode');$('cardCoverFallback').hidden=false;
@@ -74,14 +74,20 @@ function render(d,ticket,token){
  text('headerBalanceLabel','POINTS');text('headerBalanceValue',number(d.points_balance));
  text('summaryProgressLabel','PROGRESS');text('summaryProgress',number(d.points_balance)+' نقطة');
  text('summaryValue','حسب مكافآت المتجر');text('summaryReward','اسأل المتجر عن الاستبدال');
- $('memberPoints').hidden=d.points_enabled===false&&Number(d.points_balance)===0;
+ $('memberPoints').hidden=d.points_enabled===false;
  const st=d.stamps;
- if(st?.enabled&&integer(st.balance)&&integer(st.stamps_required)&&Number(st.stamps_required)>=2&&Number(st.stamps_required)<=100){
+ const validStamps=!!(st?.enabled&&integer(st.balance)&&integer(st.stamps_required)&&Number(st.stamps_required)>=2&&Number(st.stamps_required)<=100);
+ if(d.points_enabled===false&&!validStamps)throw Error('Stamp program state unavailable');
+ if(validStamps){
   const count=Number(st.balance),goal=Number(st.stamps_required);
   text('stampCount',number(count)+' / '+number(goal)+' '+TEXT.stamp);
   text('stampReward',count>=goal?TEXT.gift+(st.reward_name||''):TEXT.remaining+number(goal-count)+' '+TEXT.stamp+TEXT.for+(st.reward_name||''));
   $('stampBar').max=goal;$('stampBar').value=Math.min(count,goal);
-  if(d.points_enabled===false&&Number(d.points_balance)===0){
+  if(d.points_enabled===false){
+   if(Number(d.points_balance)>0){
+    text('legacyPointsNotice','نقاط سابقة محفوظة: '+number(d.points_balance)+' نقطة. الكارت الحالي يعمل بالأختام.');
+    $('legacyPointsNotice').hidden=false;
+   }
    text('headerBalanceLabel','STAMPS');text('headerBalanceValue',number(count));
    text('summaryProgressLabel','PROGRESS');text('summaryProgress',number(count)+' / '+number(goal)+' ختم');
    text('summaryReward',st.reward_name||'مكافأة عند اكتمال الأختام');
@@ -111,7 +117,7 @@ function render(d,ticket,token){
   // Earning points_per_currency is not a conversion rate and must never be used here.
   const raw=b.points_value_egp_per_point;
   const rate=raw===null||raw===undefined?'':String(raw);
-  if((d.points_enabled!==false||Number(d.points_balance)>0)&&/^(?:0|[1-9][0-9]{0,3})(?:\.[0-9]{1,6})?$/.test(rate)&&Number(rate)>0&&Number(rate)<=1000){
+  if(d.points_enabled!==false&&/^(?:0|[1-9][0-9]{0,3})(?:\.[0-9]{1,6})?$/.test(rate)&&Number(rate)>0&&Number(rate)<=1000){
    const [whole,fraction='']=rate.split('.');
    const micros=BigInt(whole)*1000000n+BigInt(fraction.padEnd(6,'0'));
    const cents=BigInt(d.points_balance)*micros/10000n;
@@ -119,7 +125,7 @@ function render(d,ticket,token){
    text('summaryValue','≈ '+major+'.'+minor+' ج.م');
   }
   if(b.program_title)text('programTitle',b.program_title);
-  if(b.reward_text){text('customRewardText',b.reward_text);$('customRewardText').hidden=false;if(!st?.enabled||d.points_enabled!==false||Number(d.points_balance)>0)text('summaryReward',b.reward_text);}
+  if(b.reward_text){text('customRewardText',b.reward_text);$('customRewardText').hidden=false;if(d.points_enabled!==false)text('summaryReward',b.reward_text);}
   if(b.layout==='cover')image('cardCover',b.cover_url,ticket);
  }
  const initial=Array.from(String(d.store_name||'V').trim())[0]||'V';text('fallback',initial.toLocaleUpperCase());
