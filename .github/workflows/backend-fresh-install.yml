@@ -5,6 +5,7 @@ on:
     paths:
       - 'backend/sql/**'
       - 'backend/tests/**'
+      - 'backend/scripts/**'
       - '.github/workflows/backend-fresh-install.yml'
   workflow_dispatch:
 permissions:
