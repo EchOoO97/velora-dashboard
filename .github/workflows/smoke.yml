@@ -1,7 +1,7 @@
 name: Velora smoke tests
 on:
   push:
-    branches: [main, velora/backend-dashboard-integration]
+    branches: [main, velora/backend-dashboard-integration, velora-full-source-handoff]
   pull_request:
 permissions:
   contents: read
