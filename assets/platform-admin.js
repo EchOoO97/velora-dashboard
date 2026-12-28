@@ -123,7 +123,22 @@ const views={
   const agreements=card('الاتفاقات الخاصة',statusRow('سارية حسب التاريخ',ag.current),statusRow('تنتهي خلال 30 يوم',ag.expiring),statusRow('أنشطة بدون اتفاق',ag.missing),navigate('إدارة الاتفاقات','subscriptions'),notice('تنبيهات للمتابعة فقط؛ لا تحصيل ولا إيقاف تلقائي.'));
   const charts=card('نشاط المنصة · آخر 30 يوم',trend('invoices','الفواتير المكتملة'),trend('members','انضمام العملاء'),el('details',{className:'chart-data'},el('summary',{text:'عرض الأرقام اليومية'}),table(['اليوم','الفواتير','العملاء الجدد'],rows.map(r=>[r.day,fmt(r.invoices),fmt(r.members)]))));
   const openStore=r=>button('ملف النشاط',()=>render('store',{slug:r.slug}));
-  host.replaceChildren(el('section',{className:'hero'},el('div',{},el('p',{className:'eyebrow',text:'VELORA · CONTROL CENTER'}),el('h2',{text:'كل أنشطتك من مكان واحد'}),el('p',{text:'متابعة التشغيل والعملاء والاتفاقات الخاصة، بأرقام فعلية.'})),el('div',{className:'toolbar'},navigate('إدارة المتاجر','stores'),navigate('الاتفاقات الخاصة','subscriptions'))),el('div',{className:'stats'},kpi('إجمالي المتاجر',st.total,fmt(st.active)+' نشاط يعمل الآن'),kpi('العملاء المسجلون',d.customers,fmt(d.new_customers_30d)+' جديد آخر 30 يوم'),kpi('الكروت النشطة',d.active_cards,'كل الأنشطة'),kpi('الفواتير المكتملة',d.invoices_30d,'آخر 30 يوم')),el('div',{className:'columns section'},charts,el('div',{className:'stack'},ops,agreements)),card('اتفاقات قادمة للتجديد',table(['النشاط','المعرف','تاريخ النهاية','التفاصيل'],(d.upcoming||[]).map(r=>[r.name,r.slug,date(r.ends_at),openStore(r)]),'لا توجد اتفاقات تنتهي خلال 30 يوم.')),card('آخر الأنشطة المضافة',table(['النشاط','المعرف','الحالة','تاريخ الإضافة','التفاصيل'],(d.recent_stores||[]).map(r=>[r.name,r.slug,badge(r.status),date(r.created_at),openStore(r)]))),notice('آخر قراءة: '+date(d.as_of)+' · توقيت القاهرة. الفواتير مسجلة داخل Velora فقط، وليست إيراد المنصة.'));
+  // Counts come from the authenticated summary; these are reminders, not auto-billing.
+  const priorityItems=[
+   {label:'أنشطة قيد التجهيز',count:st.pending,action:'مراجعة المتاجر',page:'stores',args:{status:'pending'}},
+   {label:'اتفاقات تنتهي خلال 30 يوم',count:ag.expiring,action:'عرض الاتفاقات',page:'subscriptions'},
+   {label:'أنشطة بدون اتفاق',count:ag.missing,action:'تنظيم الاتفاقات',page:'subscriptions'}
+  ];
+  const priorities=el('section',{className:'panel section priority-panel','aria-label':'أولويات المتابعة'},
+   el('div',{className:'priority-top'},
+    el('div',{},el('p',{className:'eyebrow',text:'VELORA / NEXT ACTIONS'}),el('h3',{text:'أولويات المتابعة'})),
+    el('span',{className:'badge',text:'من سجلات المنصة'})),
+   el('div',{className:'priority-grid'},priorityItems.map(item=>
+    el('article',{className:'priority-item','data-zero':String(!Number(item.count||0))},
+     el('div',{},el('strong',{text:fmt(item.count)}),el('small',{text:item.label})),
+     navigate(item.action,item.page,item.args)))));
+
+  host.replaceChildren(el('section',{className:'hero'},el('div',{},el('div',{className:'hero-eyeline'},el('p',{className:'eyebrow',text:'VELORA · CONTROL CENTER'}),el('span',{className:'hero-verified',text:'مُلخص تشغيلي · توقيت القاهرة'})),el('h2',{text:'كل أنشطتك من مكان واحد'}),el('p',{text:'متابعة التشغيل والعملاء والاتفاقات الخاصة، بأرقام فعلية.'})),el('div',{className:'toolbar'},navigate('إدارة المتاجر','stores'),navigate('الاتفاقات الخاصة','subscriptions'))),el('div',{className:'stats'},kpi('إجمالي المتاجر',st.total,fmt(st.active)+' نشاط يعمل الآن'),kpi('العملاء المسجلون',d.customers,fmt(d.new_customers_30d)+' جديد آخر 30 يوم'),kpi('الكروت النشطة',d.active_cards,'كل الأنشطة'),kpi('الفواتير المكتملة',d.invoices_30d,'آخر 30 يوم')),priorities,el('div',{className:'columns section'},charts,el('div',{className:'stack'},ops,agreements)),card('اتفاقات قادمة للتجديد',table(['النشاط','المعرف','تاريخ النهاية','التفاصيل'],(d.upcoming||[]).map(r=>[r.name,r.slug,date(r.ends_at),openStore(r)]),'لا توجد اتفاقات تنتهي خلال 30 يوم.')),card('آخر الأنشطة المضافة',table(['النشاط','المعرف','الحالة','تاريخ الإضافة','التفاصيل'],(d.recent_stores||[]).map(r=>[r.name,r.slug,badge(r.status),date(r.created_at),openStore(r)]))),notice('آخر قراءة: '+date(d.as_of)+' · توقيت القاهرة. الفواتير مسجلة داخل Velora فقط، وليست إيراد المنصة.'));
  },
  async stores(host,ctx){
   const results=el('div'),search=input('search',{maxLength:100,placeholder:'اكتب اسم النشاط'}),status=select([['','كل الحالات'],['active','نشط'],['pending','قيد التجهيز'],['suspended','موقوف']],ctx.args.status||'');
