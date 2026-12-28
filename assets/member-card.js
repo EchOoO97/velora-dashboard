@@ -47,8 +47,10 @@ function current(ticket){return ticket===generation&&readyToken!==null&&readToke
 function clearCard(){
  readyToken=null;copy.hidden=true;secret.hidden=true;secret.value='';status.textContent='';
  for(const id of ['card','qrPanel','notice','tierPanel','stampProgress','creditPanel','referralPanel','cardCover','logo','customRewardText'])$(id).hidden=true;
- for(const id of ['store','customer','points','serial','tierLevel','tierNext','stampCount','stampReward','creditBalance','creditHint','referralText','referralStatus','customRewardText'])text(id,'');
+ for(const id of ['store','customer','points','serial','tierLevel','tierNext','stampCount','stampReward','creditBalance','creditHint','referralText','referralStatus','customRewardText','headerBalanceValue','summaryProgress','summaryValue','summaryReward'])text(id,'');
  $('memberPoints').hidden=false;$('fallback').hidden=false;text('fallback','V');text('programTitle','LOYALTY MEMBER CARD');
+ text('headerBalanceLabel','POINTS');text('summaryProgressLabel','PROGRESS');$('summaryValueColumn').hidden=false;
+ $('walletSummary').classList.remove('stamps-mode');$('cardCoverFallback').hidden=false;
  $('stampGrid').replaceChildren();$('qrcode').replaceChildren();$('stampBar').value=0;$('stampBar').max=1;
  $('copyReferral').onclick=null;$('referralLink').value='';$('referralLink').hidden=true;
  for(const id of ['logo','cardCover']){const img=$(id);img.onload=img.onerror=null;img.removeAttribute('src');}
@@ -59,14 +61,19 @@ function image(id,value,ticket){
  if(typeof value!=='string'||!value)return;
  let url;try{url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.hash)return;}catch{return;}
  const img=$(id);img.referrerPolicy='no-referrer';img.decoding='async';
- img.onload=()=>{if(!current(ticket))return;img.hidden=false;if(id==='logo')$('fallback').hidden=true;};
- img.onerror=()=>{if(!current(ticket))return;img.hidden=true;if(id==='logo')$('fallback').hidden=false;};
+ img.onload=()=>{if(!current(ticket))return;img.hidden=false;if(id==='logo')$('fallback').hidden=true;if(id==='cardCover')$('cardCoverFallback').hidden=true;};
+ img.onerror=()=>{if(!current(ticket))return;img.hidden=true;if(id==='logo')$('fallback').hidden=false;if(id==='cardCover')$('cardCoverFallback').hidden=false;};
  img.src=url.href;
 }
 function render(d,ticket,token){
  if(!d||typeof d!=='object'||!integer(d.points_balance))throw Error('invalid card payload');
  readyToken=token;
- text('store',d.store_name||'Velora');text('customer',d.customer_name||'عميلنا العزيز');text('points',number(d.points_balance));text('serial',d.serial_number||'—');
+ text('store',d.store_name||'النشاط');text('customer',d.customer_name||'عميلنا العزيز');text('points',number(d.points_balance));text('serial',d.serial_number||'—');
+ // The number of points earned per EGP spent is NOT their redemption value.
+ // Never manufacture a monetary balance from an earning rate or marketing copy.
+ text('headerBalanceLabel','POINTS');text('headerBalanceValue',number(d.points_balance));
+ text('summaryProgressLabel','PROGRESS');text('summaryProgress',number(d.points_balance)+' نقطة');
+ text('summaryValue','حسب مكافآت المتجر');text('summaryReward','اسأل المتجر عن الاستبدال');
  $('memberPoints').hidden=d.points_enabled===false&&Number(d.points_balance)===0;
  const st=d.stamps;
  if(st?.enabled&&integer(st.balance)&&integer(st.stamps_required)&&Number(st.stamps_required)>=2&&Number(st.stamps_required)<=100){
@@ -74,6 +81,14 @@ function render(d,ticket,token){
   text('stampCount',number(count)+' / '+number(goal)+' '+TEXT.stamp);
   text('stampReward',count>=goal?TEXT.gift+(st.reward_name||''):TEXT.remaining+number(goal-count)+' '+TEXT.stamp+TEXT.for+(st.reward_name||''));
   $('stampBar').max=goal;$('stampBar').value=Math.min(count,goal);
+  if(d.points_enabled===false&&Number(d.points_balance)===0){
+   text('headerBalanceLabel','STAMPS');text('headerBalanceValue',number(count));
+   text('summaryProgressLabel','PROGRESS');text('summaryProgress',number(count)+' / '+number(goal)+' ختم');
+   text('summaryReward',st.reward_name||'مكافأة عند اكتمال الأختام');
+   $('summaryValueColumn').hidden=true;$('walletSummary').classList.add('stamps-mode');
+  }else{
+   text('summaryReward',st.reward_name?'أختام أيضًا: '+st.reward_name:'نقاط وأختام');
+  }
   if(goal<=20)$('stampGrid').replaceChildren(...Array.from({length:goal},(_,i)=>{const e=document.createElement('span');e.className='v-stamp'+(i<count?' earned':'');e.textContent=i<count?'✓':i===goal-1?'★':'·';return e;}));
   $('stampProgress').hidden=false;
  }
@@ -93,9 +108,10 @@ function render(d,ticket,token){
   for(const [key,value] of [['--card-bg',b.background_color],['--card-fg',b.text_color],['--card-accent',b.accent_color]])if(/^#[0-9a-f]{6}$/i.test(value||''))$('card').style.setProperty(key,value);
   if(/^#[0-9a-f]{6}$/i.test(b.accent_color||'')){const a=b.accent_color.slice(1).match(/.{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);$('card').style.setProperty('--card-accent-fg',.2126*a[0]+.7152*a[1]+.0722*a[2]>.179?'#111111':'#ffffff');}
   if(b.program_title)text('programTitle',b.program_title);
-  if(b.reward_text){text('customRewardText',b.reward_text);$('customRewardText').hidden=false;}
+  if(b.reward_text){text('customRewardText',b.reward_text);$('customRewardText').hidden=false;if(!st?.enabled||d.points_enabled!==false||Number(d.points_balance)>0)text('summaryReward',b.reward_text);}
   if(b.layout==='cover')image('cardCover',b.cover_url,ticket);
  }
+ const initial=Array.from(String(d.store_name||'V').trim())[0]||'V';text('fallback',initial.toLocaleUpperCase());
  image('logo',b?.logo_url||d.store_logo,ticket);
  const ref=d.referral;
  if(ref&&/^[a-f0-9]{32}$/.test(ref.code||'')&&/^[a-z0-9][a-z0-9-]{0,99}$/.test(ref.store_slug||'')&&integer(ref.bonus_points)&&amount(ref.min_purchase)){
@@ -104,7 +120,7 @@ function render(d,ticket,token){
   $('copyReferral').onclick=async()=>{if(!current(ticket))return;try{await navigator.clipboard.writeText(share.href);if(current(ticket))text('referralStatus',TEXT.linkCopied);}catch{if(current(ticket)){$('referralLink').hidden=false;$('referralLink').select();text('referralStatus',TEXT.linkManual);}}};
  }
  $('card').hidden=false;$('qrPanel').hidden=false;$('notice').hidden=false;copy.hidden=false;
- try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:170,height:170,colorDark:'#111',colorLight:'#f8f8f5',correctLevel:window.QRCode.CorrectLevel.M});}
+ try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:270,height:270,colorDark:'#111',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});}
  catch{$('qrcode').replaceChildren();text('qrcode',TEXT.qr);}
  status.textContent=TEXT.updated+new Date().toLocaleTimeString('ar-EG');
 }
