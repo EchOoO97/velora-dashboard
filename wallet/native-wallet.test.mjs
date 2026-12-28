@@ -121,8 +121,9 @@ test('wallet sync worker acknowledges success and failure without exposing priva
  const result=await runWalletSync(db,'google',async s=>assert.equal(s.issuance_id,issuance),5);
  assert.deepEqual(result,{processed:1,confirmed:1,failed:0,leaseLost:0});
  assert.equal(calls[1].args.p_success,true);
+ let claims2=0;
  const db2={rpc:async(name,args)=>name==='claim_wallet_sync'?
-  {data:claims++===1?[job]:[]}:{data:true}};
+  {data:claims2++===0?[job]:[]}:{data:true}};
  const failed=await runWalletSync(db2,'apple',async()=>{throw Error('credential leak not logged')},2);
  assert.deepEqual(failed,{processed:1,confirmed:0,failed:1,leaseLost:0});
  assert.equal(calls.filter(x=>x.name==='finish_wallet_sync').length,1);
