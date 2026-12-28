@@ -1,7 +1,7 @@
 // Test-only provider; no real account, customer, API request or balance change.
 (() => {
  const mode=new URLSearchParams(location.search).get('case')||'overview';
- const qa=window.__storeQA={mode,calls:[],errors:[],hold:null,pause:null,failWrite:false,reportFailure:false,verified:true,blobs:[],prints:0};
+ const qa=window.__storeQA={mode,calls:[],errors:[],hold:null,pause:null,failWrite:false,reportFailure:false,failWalletRefresh:false,verified:true,blobs:[],prints:0};
  addEventListener('error',e=>qa.errors.push(e.message));addEventListener('unhandledrejection',e=>qa.errors.push(String(e.reason?.message||e.reason)));
  window.confirm=()=>true;window.alert=text=>qa.errors.push('Unexpected alert: '+text);
  const person={id:'qa-owner',email:'owner@example.invalid'};let sessionUser=person,listener;
@@ -23,6 +23,9 @@
   if(name==='get-store-overview')return {data:{success:true,customers_total:body.store_id==='store-a'?11:22,customers_active:1,completed_transactions:2,total_sales:300,points_earned_from_sales:600,customers_points_balance:400}};
   if(name==='list-customers')return {data:{success:true,customers:[{id:'member-a',full_name:body.store_id==='store-a'?'Alpha Member':'Beta Member',phone:'01000000000',points_balance:50,status:'active'}],pagination:{page:1,total:1,total_pages:1}}};
   if(name==='list-rewards')return {data:{success:true,rewards:[]}};
+  if(name==='list-wallet-cards')return qa.failWalletRefresh?{error:{message:'Fixture wallet list unavailable'}}:{data:{success:true,page:1,page_size:20,total:1,wallet_cards:[{id:'qa-card',serial_number:'QA-001',wallet_type:'web',status:qa.mode==='wallet-disable'?'disabled':'active',created_at:'2026-12-01T10:00:00Z'}]}};
+  if(name==='get-wallet-card-details')return {data:{success:true,wallet_card:{id:'qa-card',serial_number:'QA-001',wallet_type:'web',status:'active',customer_id:'qa-member',customers:{full_name:'Fixture Member',points_balance:300}}}};
+  if(name==='manage-web-card')return {data:body.action==='reissue'?{success:true,status:'active',public_token:'a'.repeat(32)}:{success:true,status:'disabled'}};
   if(name==='store-analytics'){
    if(qa.reportFailure)return {error:{message:'Report unavailable'}};
    return {data:{success:true,summary,previous:{...summary,sales:150},from:body.from_date,to:body.to_date,timezone:body.timezone,branch_id:body.branch_id,currency:'EGP',repeat_customers:1,cancelled_transactions:0,daily:[{day:body.from_date,transactions:1,sales:100,points:200},{day:body.to_date,transactions:1,sales:200,points:400}],store_wide:{new_customers:1,active_customers:11,redemptions:{completed:0,cancelled:0,points_spent:0},stamps:{earned:0,redeemed:0}}}};
