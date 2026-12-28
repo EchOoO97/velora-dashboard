@@ -4,8 +4,11 @@ on:
     branches: [velora-full-source-handoff]
     paths:
       - 'backend/sql/**'
-      - 'backend/tests/**'
-      - 'backend/scripts/**'
+      - 'backend/tests/bootstrap_pg17_supabase_stubs.sql'
+      - 'backend/tests/security_smoke.sql'
+      - 'backend/tests/tenant_rls_isolation.sql'
+      - 'backend/tests/edge_manifest.test.mjs'
+      - 'backend/scripts/assemble-functions.mjs'
       - 'backend/supabase/**'
       - '.github/workflows/backend-fresh-install.yml'
   workflow_dispatch:
