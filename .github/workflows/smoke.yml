@@ -34,3 +34,5 @@ jobs:
         run: node tests/enrollment-browser.mjs
       - name: Owner activation lifecycle and isolated sessions (mock Auth and CDN)
         run: node tests/owner-activation-browser.mjs
+      - name: Built store dashboard sessions, scoped reports and CSV (mock services)
+        run: node tests/store-dashboard-browser.mjs
