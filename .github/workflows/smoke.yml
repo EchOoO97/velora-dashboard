@@ -1,0 +1,54 @@
+name: Velora smoke tests
+on:
+  push:
+    branches: [main, velora/backend-dashboard-integration]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run dependency-free regression tests
+        run: node --test tests/smoke.test.mjs tests/deployment-policy.test.mjs tests/deployment-config.test.mjs tests/staging-preflight.test.mjs tests/staging-auth-smoke.test.mjs tests/local-showcase.test.mjs tests/card-api-contract.test.mjs tests/live-api-boundaries.test.mjs tests/points-adjustment-api.test.mjs tests/points-adjustment-view.test.mjs
+      - name: Build and validate synthetic staging deployment
+        env:
+          VERCEL_ENV: preview
+          VELORA_STAGING_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_qa_staging_build
+          VELORA_STAGING_APP_ORIGIN: https://velora-staging.example.invalid
+        run: node scripts/build-static.mjs
+      - name: Compiled deployment isolation (mock services, no live backend)
+        run: node tests/compiled-deployment-browser.mjs
+      - name: Offline branded Points and Stamps preview (no API)
+        run: node tests/brand-showcase-browser.mjs
+      - name: Browser enrollment smoke (mock API)
+        run: node tests/browser-smoke.mjs
+      - name: Platform admin desktop and mobile browser checks (mock API)
+        run: node tests/platform-admin-browser.mjs
+      - name: Browser script-injection policy checks
+        run: node tests/deployment-browser.mjs
+      - name: Cashier desktop and mobile journeys (mock API, no camera)
+        run: node tests/cashier-browser.mjs
+      - name: Member card desktop and mobile lifecycle (mock API and QR)
+        run: node tests/member-card-browser.mjs
+      - name: Public enrollment lifecycle and uncertain requests (mock API)
+        run: node tests/enrollment-browser.mjs
+      - name: Owner activation lifecycle and isolated sessions (mock Auth and CDN)
+        run: node tests/owner-activation-browser.mjs
+      - name: Built store dashboard sessions, scoped reports and CSV (mock services)
+        env:
+          VERCEL_ENV: preview
+          VELORA_STAGING_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_qa_staging_build
+          VELORA_STAGING_APP_ORIGIN: https://velora-staging.example.invalid
+        run: node tests/store-dashboard-browser.mjs
+      - name: Manager points retry and resolution (mock Auth/API, built UI)
+        run: node tests/points-adjustment-browser.mjs

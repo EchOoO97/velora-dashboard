@@ -1,0 +1,181 @@
+/* Member web card: read-only, no persistent customer credentials, fail-closed refreshes. */
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const API='https://tmxdujzbhbygywxccoye.supabase.co/functions/v1/get-customer-card';
+const KEY='sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6';
+const TEXT={
+ invalid:'رابط الكارت غير صحيح. استخدم رابط العضوية من المتجر.',
+ unavailable:'الكارت غير متاح. راجع المتجر أو استخدم الرابط الجديد.',
+ failed:'تعذر تحميل الكارت. تحقق من الاتصال وأعد المحاولة.',
+ timeout:'استغرق الاتصال وقتًا طويلًا. أعد المحاولة.',
+ limited:'محاولات كثيرة. حاول مرة أخرى بعد قليل.',
+ refresh:'تحديث الرصيد',retry:'إعادة المحاولة',
+ copy:'نسخ كود العضوية',
+ copied:'تم النسخ. شارك الكود مع الكاشير فقط.',
+ manual:'انسخ الكود الظاهر للكاشير فقط.',
+ qr:'تعذر عرض QR. استخدم زر نسخ كود العضوية.',
+ updated:'آخر تحديث: ',point:'نقطة',stamp:'ختم',
+ gift:'مكافأتك متاحة: ',remaining:'باقي ',for:' للحصول على ',
+ highest:'أنت في أعلى مستوى عضوية',to:' للوصول إلى ',
+ credit:'% رصيد خصم مع مشترياتك · داخل المتجر فقط',
+ retained:'رصيدك السابق متاح للاستخدام داخل المتجر.',earn:'اكسب ',
+ referral:' نقطة بعد شراء مؤهل لصديقك بقيمة ',
+ review:' أو أكثر ومراجعة المتجر. شارك رابط الدعوة فقط، وليس الكارت.',
+ linkCopied:'تم نسخ رابط الدعوة.',linkManual:'انسخ رابط الدعوة الظاهر.'
+};
+let generation=0,controller=null,readyToken=null;
+const refresh=document.createElement('button'),copy=document.createElement('button'),secret=document.createElement('input'),status=document.createElement('p'),controls=document.createElement('section');
+controls.id='memberControls';controls.className='notice';controls.hidden=true;
+refresh.id='refreshCard';refresh.type='button';refresh.textContent=TEXT.refresh;
+copy.id='copyMemberCode';copy.type='button';copy.textContent=TEXT.copy;copy.hidden=true;
+secret.id='memberCode';secret.readOnly=true;secret.hidden=true;secret.dir='ltr';secret.setAttribute('aria-label',TEXT.copy);secret.style.width='100%';
+status.id='memberUpdate';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+for(const b of [refresh,copy]){b.style.cssText='padding:10px 12px;border-radius:10px;font:inherit;margin:4px;border:1px solid currentColor;cursor:pointer;background:transparent;color:inherit;';}
+controls.append(refresh,copy,secret,status);$('loading').before(controls);
+$('error').setAttribute('role','alert');$('loading').setAttribute('role','status');
+function readToken(){
+ const entries=[...new URLSearchParams(location.search).getAll('token'),...new URLSearchParams(location.hash.slice(1)).getAll('token')];
+ return entries.length===1&&/^[a-f0-9]{32}$/i.test(entries[0])?entries[0].toLowerCase():null;
+}
+function text(id,value){$(id).textContent=String(value??'');}
+function integer(v){return v!==null&&v!==undefined&&v!==''&&(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isSafeInteger(Number(v))&&Number(v)>=0;}
+function amount(v){return v!==null&&v!==undefined&&v!==''&&(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))&&Number(v)>=0;}
+const number=v=>Number(v).toLocaleString('ar-EG');
+const money=v=>Number(v).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
+function current(ticket){return ticket===generation&&readyToken!==null&&readToken()===readyToken;}
+function clearCard(){
+ readyToken=null;copy.hidden=true;secret.hidden=true;secret.value='';status.textContent='';
+ for(const id of ['card','qrPanel','notice','tierPanel','stampProgress','creditPanel','referralPanel','cardCover','logo','customRewardText','legacyPointsNotice'])$(id).hidden=true;
+ for(const id of ['store','customer','points','serial','tierLevel','tierNext','stampCount','stampReward','creditBalance','creditHint','referralText','referralStatus','customRewardText','headerBalanceValue','summaryProgress','summaryValue','summaryReward','legacyPointsNotice'])text(id,'');
+ $('memberPoints').hidden=false;$('fallback').hidden=false;text('fallback','V');text('programTitle','LOYALTY MEMBER CARD');
+ text('headerBalanceLabel','POINTS');text('summaryProgressLabel','PROGRESS');$('summaryValueColumn').hidden=false;
+ $('walletSummary').classList.remove('stamps-mode');$('cardCoverFallback').hidden=false;
+ $('stampGrid').replaceChildren();$('qrcode').replaceChildren();$('stampBar').value=0;$('stampBar').max=1;
+ $('copyReferral').onclick=null;$('referralLink').value='';$('referralLink').hidden=true;
+ for(const id of ['logo','cardCover']){const img=$(id);img.onload=img.onerror=null;img.removeAttribute('src');}
+ $('card').classList.remove('v-custom-card');$('card').removeAttribute('style');$('tierPanel').removeAttribute('data-level');
+ $('error').style.display='none';text('error','');
+}
+function image(id,value,ticket){
+ if(typeof value!=='string'||!value)return;
+ let url;try{url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.hash)return;}catch{return;}
+ const img=$(id);img.referrerPolicy='no-referrer';img.decoding='async';
+ img.onload=()=>{if(!current(ticket))return;img.hidden=false;if(id==='logo')$('fallback').hidden=true;if(id==='cardCover')$('cardCoverFallback').hidden=true;};
+ img.onerror=()=>{if(!current(ticket))return;img.hidden=true;if(id==='logo')$('fallback').hidden=false;if(id==='cardCover')$('cardCoverFallback').hidden=false;};
+ img.src=url.href;
+}
+function render(d,ticket,token){
+ if(!d||typeof d!=='object'||!integer(d.points_balance))throw Error('invalid card payload');
+ readyToken=token;
+ text('store',d.store_name||'النشاط');text('customer',d.customer_name||'عميلنا العزيز');text('points',number(d.points_balance));text('serial',d.serial_number||'—');
+ // The number of points earned per EGP spent is NOT their redemption value.
+ // Never manufacture a monetary balance from an earning rate or marketing copy.
+ text('headerBalanceLabel','POINTS');text('headerBalanceValue',number(d.points_balance));
+ text('summaryProgressLabel','PROGRESS');text('summaryProgress',number(d.points_balance)+' نقطة');
+ text('summaryValue','حسب مكافآت المتجر');text('summaryReward','اسأل المتجر عن الاستبدال');
+ $('memberPoints').hidden=d.points_enabled===false;
+ const st=d.stamps;
+ const validStamps=!!(st?.enabled&&integer(st.balance)&&integer(st.stamps_required)&&Number(st.stamps_required)>=2&&Number(st.stamps_required)<=100);
+ if(d.points_enabled===false&&!validStamps)throw Error('Stamp program state unavailable');
+ if(validStamps){
+  const count=Number(st.balance),goal=Number(st.stamps_required);
+  text('stampCount',number(count)+' / '+number(goal)+' '+TEXT.stamp);
+  text('stampReward',count>=goal?TEXT.gift+(st.reward_name||''):TEXT.remaining+number(goal-count)+' '+TEXT.stamp+TEXT.for+(st.reward_name||''));
+  $('stampBar').max=goal;$('stampBar').value=Math.min(count,goal);
+  if(d.points_enabled===false){
+   if(Number(d.points_balance)>0){
+    text('legacyPointsNotice','نقاط سابقة محفوظة: '+number(d.points_balance)+' نقطة. الكارت الحالي يعمل بالأختام.');
+    $('legacyPointsNotice').hidden=false;
+   }
+   text('headerBalanceLabel','STAMPS');text('headerBalanceValue',number(count));
+   text('summaryProgressLabel','PROGRESS');text('summaryProgress',number(count)+' / '+number(goal)+' ختم');
+   text('summaryReward',st.reward_name||'مكافأة عند اكتمال الأختام');
+   $('summaryValueColumn').hidden=true;$('walletSummary').classList.add('stamps-mode');
+  }else{
+   text('summaryReward',st.reward_name?'أختام أيضًا: '+st.reward_name:'نقاط وأختام');
+  }
+  if(goal<=20)$('stampGrid').replaceChildren(...Array.from({length:goal},(_,i)=>{const e=document.createElement('span');e.className='v-stamp'+(i<count?' earned':'');e.textContent=i<count?'✓':i===goal-1?'★':'·';return e;}));
+  $('stampProgress').hidden=false;
+ }
+ const cb=d.cashback;
+ if(cb&&amount(cb.balance)&&(cb.enabled||Number(cb.balance)>0)){
+  text('creditBalance',money(cb.balance)+' '+(cb.currency||''));
+  text('creditHint',cb.enabled&&amount(cb.rate)&&Number(cb.rate)<=100?TEXT.earn+cb.rate+TEXT.credit:TEXT.retained);$('creditPanel').hidden=false;
+ }
+ const tiers=['Member','Silver','Gold','VIP'],tier=d.tier;
+ if(tier&&tiers.includes(tier.level)&&(!tier.next_level||(tiers.includes(tier.next_level)&&amount(tier.remaining)))){
+  text('tierLevel',tier.level);$('tierPanel').dataset.level=tier.level;
+  text('tierNext',tier.next_level?TEXT.remaining+money(tier.remaining)+' '+(tier.currency||'')+TEXT.to+tier.next_level:TEXT.highest);$('tierPanel').hidden=false;
+ }
+ const b=d.branding;
+ if(b&&typeof b==='object'){
+  $('card').classList.add('v-custom-card');
+  for(const [key,value] of [['--card-bg',b.background_color],['--card-fg',b.text_color],['--card-accent',b.accent_color]])if(/^#[0-9a-f]{6}$/i.test(value||''))$('card').style.setProperty(key,value);
+  if(/^#[0-9a-f]{6}$/i.test(b.accent_color||'')){const a=b.accent_color.slice(1).match(/.{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);$('card').style.setProperty('--card-accent-fg',.2126*a[0]+.7152*a[1]+.0722*a[2]>.179?'#111111':'#ffffff');}
+  // Cash equivalent is shown ONLY when the store configured an explicit redemption display rate.
+  // Earning points_per_currency is not a conversion rate and must never be used here.
+  const raw=b.points_value_egp_per_point;
+  const rate=raw===null||raw===undefined?'':String(raw);
+  if(d.points_enabled!==false&&/^(?:0|[1-9][0-9]{0,3})(?:\.[0-9]{1,6})?$/.test(rate)&&Number(rate)>0&&Number(rate)<=1000){
+   const [whole,fraction='']=rate.split('.');
+   const micros=BigInt(whole)*1000000n+BigInt(fraction.padEnd(6,'0'));
+   const cents=BigInt(d.points_balance)*micros/10000n;
+   const major=(cents/100n).toLocaleString('ar-EG'),minor=String(cents%100n).padStart(2,'0');
+   text('summaryValue','≈ '+major+'.'+minor+' ج.م');
+  }
+  if(b.program_title)text('programTitle',b.program_title);
+  if(b.reward_text){text('customRewardText',b.reward_text);$('customRewardText').hidden=false;if(d.points_enabled!==false)text('summaryReward',b.reward_text);}
+  if(b.layout==='cover')image('cardCover',b.cover_url,ticket);
+ }
+ const initial=Array.from(String(d.store_name||'V').trim())[0]||'V';text('fallback',initial.toLocaleUpperCase());
+ image('logo',b?.logo_url||d.store_logo,ticket);
+ const ref=d.referral;
+ if(ref&&/^[a-f0-9]{32}$/.test(ref.code||'')&&/^[a-z0-9][a-z0-9-]{0,99}$/.test(ref.store_slug||'')&&integer(ref.bonus_points)&&amount(ref.min_purchase)){
+  const share=new URL('register.html',location.href);share.searchParams.set('store',ref.store_slug);share.searchParams.set('ref',ref.code);
+  text('referralText',TEXT.earn+ref.bonus_points+TEXT.referral+ref.min_purchase+TEXT.review);$('referralLink').value=share.href;$('referralPanel').hidden=false;
+  $('copyReferral').onclick=async()=>{if(!current(ticket))return;try{await navigator.clipboard.writeText(share.href);if(current(ticket))text('referralStatus',TEXT.linkCopied);}catch{if(current(ticket)){$('referralLink').hidden=false;$('referralLink').select();text('referralStatus',TEXT.linkManual);}}};
+ }
+ $('card').hidden=false;$('qrPanel').hidden=false;$('notice').hidden=false;copy.hidden=false;
+ try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:270,height:270,colorDark:'#111',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});}
+ catch{$('qrcode').replaceChildren();text('qrcode',TEXT.qr);}
+ status.textContent=TEXT.updated+new Date().toLocaleTimeString('ar-EG');
+}
+async function load(){
+ const ticket=++generation;controller?.abort();controller=null;clearCard();
+ const token=readToken();controls.hidden=!token;refresh.disabled=true;$('loading').hidden=!token;
+ if(!token){text('error',TEXT.invalid);$('error').style.display='block';return;}
+ // Move legacy query credentials into a fragment before any API/image request.
+ try{history.replaceState(null,'',location.pathname+'#token='+token);}catch{}
+ const abort=new AbortController();controller=abort;let timedOut=false;
+ const timer=setTimeout(()=>{timedOut=true;abort.abort();},15000);
+ try{
+  const response=await fetch(API,{method:'POST',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:abort.signal,headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify({public_token:token})});
+  if(ticket!==generation||readToken()!==token)return;
+  if(abort.signal.aborted)throw Error('Request aborted');
+  if(!response.ok){const err=new Error('API failure');err.status=response.status;throw err;}
+  const result=await response.json();
+  if(ticket!==generation||readToken()!==token)return;
+  if(abort.signal.aborted)throw Error('Request aborted');
+  if(result?.success!==true||!result.card)throw Error('Invalid response');
+  render(result.card,ticket,token);refresh.textContent=TEXT.refresh;
+ }catch(err){
+  if(ticket!==generation||readToken()!==token)return;
+  clearCard();text('error',timedOut?TEXT.timeout:err.status===429?TEXT.limited:[401,403,404,410].includes(err.status)?TEXT.unavailable:TEXT.failed);$('error').style.display='block';refresh.textContent=TEXT.retry;
+ }finally{
+  clearTimeout(timer);
+  if(ticket===generation){controller=null;$('loading').hidden=true;refresh.disabled=false;}
+ }
+}
+refresh.addEventListener('click',()=>{if(!refresh.disabled)void load();});
+copy.addEventListener('click',async()=>{
+ const ticket=generation,token=readyToken;if(!current(ticket))return;
+ try{await navigator.clipboard.writeText(token);if(current(ticket))status.textContent=TEXT.copied;}
+ catch{if(current(ticket)){secret.value=token;secret.hidden=false;secret.select();status.textContent=TEXT.manual;}}
+});
+window.addEventListener('hashchange',()=>{void load();});
+window.addEventListener('popstate',()=>{void load();});
+window.addEventListener('pagehide',()=>{generation++;controller?.abort();controller=null;clearCard();controls.hidden=true;$('loading').hidden=true;});
+window.addEventListener('pageshow',event=>{if(event.persisted)void load();});
+void load();
+})();

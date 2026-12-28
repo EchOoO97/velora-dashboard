@@ -1,0 +1,23 @@
+name: Velora preview HTTP
+on:
+  workflow_dispatch:
+  push:
+    branches: [velora/backend-dashboard-integration]
+    paths:
+      - tests/preview-http.mjs
+      - .github/workflows/preview-http.yml
+permissions:
+  contents: read
+concurrency:
+  group: velora-preview-http-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read-only published preview checks
+        run: node tests/preview-http.mjs

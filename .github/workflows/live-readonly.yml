@@ -1,0 +1,41 @@
+name: Velora live read-only boundaries
+on:
+  workflow_dispatch:
+  push:
+    branches: [velora/backend-dashboard-integration]
+    paths:
+      - tests/live-api-boundaries.mjs
+      - tests/live-api-boundaries.test.mjs
+      - tests/card-api-contract.test.mjs
+      - supabase/functions/get-customer-card/index.ts
+      - .github/workflows/live-readonly.yml
+permissions:
+  contents: read
+concurrency:
+  group: velora-live-readonly-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  api:
+    if: github.repository == 'EchOoO97/velora-dashboard' && github.ref == 'refs/heads/velora/backend-dashboard-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Handler contracts and probe safety (local, mock data access)
+        run: node --test tests/card-api-contract.test.mjs tests/live-api-boundaries.test.mjs
+      - name: Live read-only API rejections (no user credentials or member writes)
+        run: node tests/live-api-boundaries.mjs
+        env:
+          VELORA_LIVE_READONLY: '1'
+  preview:
+    if: github.repository == 'EchOoO97/velora-dashboard' && github.ref == 'refs/heads/velora/backend-dashboard-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Published preview HTTP and privacy headers (no authentication bypass)
+        run: node tests/preview-http.mjs

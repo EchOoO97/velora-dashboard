@@ -1,0 +1,27 @@
+# Native Wallet integration — staging, not enabled
+
+Velora web cards continue to work without either provider. A native card has its own cashier-only scan credential. The private RPC `prepare_native_wallet_card` accepts an active web token and returns minimal branding/points/stamps data; `resolve_native_wallet_scan` checks the active merchant, staff membership, customer, card and web-token generation. Old QR credentials fail after disable or reissue.
+
+## Google Wallet
+- Create a Google Wallet issuer account in the Business Console, authorize a Google Cloud service account and create an approved GenericClass. Request publishing access before going live.
+- Supply issuer ID, class ID and service-account credential in server secrets, not in browser code or repository. `google-wallet-issuer.mjs` is a server-only draft client with REST upsert and signed save-link generation.
+- Before exposing an endpoint: add bounded request validation, abuse throttling, active card authorization, fixed origin configuration, integration tests with real demo issuer, and a durable synchronization/revocation worker. Existing provider objects must be updated on sale, redemption, cancellation, adjustments, mode changes, branding changes and disable/reissue. Do not enable issuance until sync and revocation have been tested.
+
+## Apple Wallet
+- Register a Pass Type ID in an Apple Developer account and create the matching Pass Type ID certificate. Keep its private key and Apple intermediate certificate in protected server secrets.
+- `native-pass-model.mjs` generates the source pass JSON and image references only, not an installable .pkpass. Add safe asset processing (no arbitrary server URL fetching), icon/logo/strip images, manifest, CMS signing and ZIP packaging.
+- Implement authenticated pass registration, update retrieval, unregister and APNs notification endpoints; test on actual iOS devices. Stable serials and separate Apple web-service authentication tokens are required.
+- Do not expose an unsigned pass or a misleading Add to Wallet button.
+
+Official references:
+- https://developer.apple.com/documentation/walletpasses/building-a-pass
+- https://developer.apple.com/documentation/walletpasses/adding-a-web-service-to-update-passes
+- https://developers.google.com/wallet/generic/web
+- https://developers.google.com/wallet/reference/rest/v1/genericobject
+
+No external account was created, no keys were requested or stored, and no real native pass was issued. Provider presentation is constrained by its native layout. No customer personal details are included in the draft provider models.
+
+## Synchronization groundwork
+- `issuance_id` is a new random identity for each web-card generation; old provider identities must never receive the replacement scan token.
+- Register only authorized issued passes with `register_wallet_sync`. Service-only polling snapshots detect changed balances, stamps, mode, branding and active state. `claim_wallet_sync` leases work for five minutes; `finish_wallet_sync` records digest and retry backoff. No provider calls occur inside database transactions.
+- `sync-worker.mjs` is a draft runner and `syncGoogleWallet` supports refresh and deactivation. Configure provider HTTP deadlines shorter than the lease; reconcile provider state after timeouts. For Apple, the adapter must trigger APNs and the authenticated pass update service. No cron or worker deployment is enabled. Load testing, external error handling, signed pass issuance and real device tests remain required.
