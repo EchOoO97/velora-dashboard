@@ -1,0 +1,50 @@
+name: Velora clean Supabase local database restore
+on:
+  push:
+    branches: [velora-full-source-handoff]
+    paths:
+      - 'backend/sql/**'
+      - 'backend/scripts/**'
+      - 'backend/supabase/config.toml'
+      - '.github/workflows/backend-supabase-local.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-supabase-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.0
+      - name: Inspect installed CLI locally
+        run: |
+          supabase --version
+          supabase db --help | head -60
+      - name: Start an isolated local Supabase database
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          supabase db start
+      - name: Apply complete exported Velora schema
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_')"
+          test -n "$DB_CONTAINER"
+          apply() {
+            echo "Applying $1 to local-only Supabase database"
+            docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 < "$1"
+          }
+          apply backend/sql/01_tables.sql
+          node backend/scripts/assemble-functions.mjs > "$RUNNER_TEMP/velora-functions.sql"
+          apply "$RUNNER_TEMP/velora-functions.sql"
+          for file in backend/sql/03_constraints.sql backend/sql/04_indexes.sql backend/sql/05_triggers.sql backend/sql/06_rls.sql backend/sql/07_rls_policies.sql backend/sql/08_grants.sql backend/sql/09_storage.sql
+          do
+            apply "$file"
+          done
+          echo "Fresh isolated Supabase schema restore succeeded"
