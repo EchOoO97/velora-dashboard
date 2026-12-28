@@ -4,8 +4,9 @@ on:
     branches: [velora-full-source-handoff]
     paths:
       - 'backend/sql/**'
-      - 'backend/scripts/**'
-      - 'backend/tests/**'
+      - 'backend/scripts/assemble-functions.mjs'
+      - 'backend/scripts/install-local-sql.sh'
+      - 'backend/tests/supabase_security_smoke.sql'
       - 'backend/supabase/config.toml'
       - '.github/workflows/backend-supabase-local.yml'
   workflow_dispatch:
