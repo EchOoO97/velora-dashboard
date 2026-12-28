@@ -71,6 +71,36 @@
       assert(!document.querySelector('a[href*="card.html#token="]'),'private URL removed after store switch');
      }
     }
+   }else if(['loyalty-points','loyalty-stamps','loyalty-hybrid'].includes(qa.mode)){
+    nav('settings');
+    await wait(()=>document.querySelectorAll('#sectionContent input[name="loyaltyMode"]').length===3);
+    const radios=[...document.querySelectorAll('#sectionContent input[name="loyaltyMode"]')];
+    const selected=()=>radios.find(r=>r.checked)?.value;
+    const expected=qa.mode.slice('loyalty-'.length);
+    const section=()=>document.querySelector('#sectionContent .v-mode-points-settings');
+    const stampFields=()=>document.querySelector('#sectionContent input[max="100"][min="2"]');
+    const rewardField=()=>document.querySelector('#sectionContent input[maxlength="120"]');
+    assert(selected()===expected,'mode matches current store program');
+    assert(!!section()&&!!stampFields()&&!!rewardField(),'program-specific settings present');
+    assert(section().hidden===(expected==='stamps'),'points settings must be hidden only for stamps-only');
+    assert(stampFields().disabled===(expected==='points'),'stamp inputs must be disabled in points-only');
+    assert(document.querySelector('#sectionContent').textContent.includes('لا تمنح الفاتورة ختمًا تلقائيًا')||document.querySelector('#sectionContent').textContent.includes('يسجلها الكاشير'),'manual stamp accrual is explained');
+
+    const target=expected==='points'?'stamps':expected==='stamps'?'points':'stamps';
+    const next=radios.find(r=>r.value===target);
+    next.checked=true;next.dispatchEvent(new Event('change',{bubbles:true}));
+    assert(selected()===target,'switching selected mode');
+    assert(section().hidden===(target==='stamps'),'switch immediately hides inappropriate points controls');
+    assert(stampFields().disabled===(target==='points'),'switch immediately locks unrelated stamp inputs');
+    assert(!!document.querySelector('#sectionContent .v-mode-chosen'),'selected option has visible state');
+    const form=document.querySelector('#sectionContent input[name="loyaltyMode"]').closest('form');
+    submit(form);
+    await wait(()=>calls('stamp-loyalty').some(c=>c.body.action==='mode'));
+    const change=calls('stamp-loyalty').find(c=>c.body.action==='mode');
+    assert(change.body.mode===target&&change.body.store_id==='store-a','save scoped to merchant and selected mode');
+    assert(!calls('update-loyalty-settings').length,'switch does not accidentally change points rate');
+    await wait(()=>qa.loyaltyMode===target);
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'loyalty mode settings fit actual viewport');
    }else if(['wallet-designer-points','wallet-designer-stamps'].includes(qa.mode)){
     nav('branding');await wait(()=>document.querySelector('#sectionContent .v-wallet-preview'));
     const root=document.querySelector('#sectionContent .v-wallet-preview');
