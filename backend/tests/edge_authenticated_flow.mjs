@@ -8,7 +8,7 @@ import {localStatus} from './write_local_edge_env.mjs';
 const {api,anon,service}=localStatus();
 const a='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const b='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 if(api!=='http://127.0.0.1:54321')throw Error('Hosted requests forbidden');
 let checks=0;
 async function req(route,data,key,token){
