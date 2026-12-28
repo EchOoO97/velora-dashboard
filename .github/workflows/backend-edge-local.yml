@@ -4,6 +4,8 @@ on:
     branches: [velora-full-source-handoff]
     paths:
       - 'backend/tests/edge_http_smoke.mjs'
+      - 'backend/tests/edge_authenticated_flow.mjs'
+      - 'backend/tests/write_local_edge_env.mjs'
       - '.github/workflows/backend-edge-local.yml'
   workflow_dispatch:
 permissions:
@@ -33,11 +35,13 @@ jobs:
           supabase start
       - name: Install Velora SQL into disposable local database
         run: bash backend/scripts/install-local-sql.sh
+      - name: Generate disposable local-only Edge service configuration
+        run: node backend/tests/write_local_edge_env.mjs /tmp/velora-edge-ci.env
       - name: Serve exported Edge Functions locally
         working-directory: backend
         run: |
           set -euo pipefail
-          supabase functions serve > "$RUNNER_TEMP/velora-edge.log" 2>&1 &
+          supabase functions serve --env-file /tmp/velora-edge-ci.env > "$RUNNER_TEMP/velora-edge.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/velora-edge.pid"
           for attempt in $(seq 1 45); do
             if curl -sS --max-time 3 -o /dev/null http://127.0.0.1:54321/functions/v1/record-sale-transaction; then
@@ -56,3 +60,5 @@ jobs:
           exit 1
       - name: Test unauthenticated HTTP and malformed public requests, no database writes
         run: node backend/tests/edge_http_smoke.mjs
+      - name: Test authenticated owner, customer registration, sale replay and reward redemption
+        run: node backend/tests/edge_authenticated_flow.mjs
