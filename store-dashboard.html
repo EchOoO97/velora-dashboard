@@ -379,8 +379,11 @@ const views={
     "تنبيه: لون النص قريب من الخلفية. اختار تباين أقوى.":"تباين النص والخلفية مناسب للقراءة.";
   }
   function syncImages(){image(brandImg,logo.value||d.default_logo);image(photo,layout.value==="cover"?cover.value:"");}
-  [title,bg,fg,accent,reward,pointValue].forEach(x=>x.addEventListener("input",sync));[logo,cover,layout].forEach(x=>x.addEventListener("change",syncImages));sync();syncImages();
-  const fields=node("div"),preview=node("div",{},node("h3",{text:"معاينة مباشرة"}),sample,contrast,notice("البيانات في المعاينة أمثلة فقط. نوع البرنامج الحالي: "+(mode.enabled?(mode.points_enabled?"Hybrid":"Stamps"):"Points")),button("تغيير نظام الولاء",()=>{settingsPane="program";return render("settings")}));
+  [title,bg,fg,accent,reward,pointValue].forEach(x=>x.addEventListener("input",sync));[logo,cover,layout].forEach(x=>x.addEventListener("change",syncImages));
+  const stampsOnly=!!mode.enabled&&!mode.points_enabled;
+  pointValue.disabled=stampsOnly;
+  sync();syncImages();
+  const fields=node("div"),preview=node("div",{},node("h3",{text:"معاينة مباشرة"}),sample,contrast,notice("المعاينة بأرقام تجريبية، والـQR غير حقيقي. نوع برنامج النشاط: "+(mode.enabled?(mode.points_enabled?"Hybrid":"Stamps"):"Points")),button("تغيير نظام الولاء",()=>{settingsPane="program";return render("settings")}));
   host.append(node("div",{className:"v-brand-editor"},fields,preview));
   let uploading=false;
   async function prepareBrandImage(file,kind){
@@ -415,7 +418,7 @@ const views={
    });
    return node("div",{className:"v-upload-field"},field(kind==="logo"?"رفع اللوجو من الجهاز":"رفع الغلاف من الجهاز",file),upload,status,button("إزالة الصورة من التصميم",()=>{if(uploading)return;target.value="";syncImages();status.textContent="تمت إزالة الرابط من المعاينة. احفظ التصميم لتطبيق التعديل."}));
   }
-  form(fields,[field("اسم برنامج الولاء",title),uploadField("logo",logo),field("أو رابط اللوجو (اختياري)",logo),field("شكل الكارت",layout),uploadField("cover",cover),field("أو رابط الغلاف (اختياري)",cover),node("div",{className:"v-brand-colors"},field("الخلفية",bg),field("النص",fg),field("اللون المميز",accent)),field("رسالة المكافأة (اختياري)",reward),field("قيمة كل نقطة بالجنيه المصري عند الاستبدال (اختياري)",pointValue),notice("مثال: 0.10 جنيه لكل نقطة، يعني 500 نقطة قيمتها المرجعية 50 جنيه. ده عرض لقيمة المكافآت فقط، ومش رصيد نقدي أو خصم تلقائي من الفاتورة. اتركه فارغًا لو مفيش اتفاق على التحويل.")],"حفظ تصميم الكارت",async()=>{if(uploading)throw Error("انتظر انتهاء رفع الصورة أولًا.");if(!confirm("تطبيق التصميم على كروت هذا النشاط فقط؟"))return;await call("card-branding",{action:"save",program_title:title.value.trim(),logo_url:logo.value.trim(),cover_url:cover.value.trim(),background_color:bg.value,text_color:fg.value,accent_color:accent.value,reward_text:reward.value.trim(),layout:layout.value,value_per_point:pointValue.value.trim()===""?null:pointValue.value.trim()});await reload()});
+  form(fields,[field("اسم برنامج الولاء",title),uploadField("logo",logo),field("أو رابط اللوجو (اختياري)",logo),field("شكل الكارت",layout),uploadField("cover",cover),field("أو رابط الغلاف (اختياري)",cover),node("div",{className:"v-brand-colors"},field("الخلفية",bg),field("النص",fg),field("اللون المميز",accent)),field("رسالة المكافأة (اختياري)",reward),field("قيمة كل نقطة بالجنيه المصري عند الاستبدال (اختياري)",pointValue),notice(stampsOnly?"نظام النشاط الحالي أختام فقط؛ قيمة النقطة مخفية ومقفولة في المعاينة. القيمة القديمة محفوظة لو رجعت لنظام نقاط لاحقًا.":"مثال: 0.10 جنيه لكل نقطة يعني 500 نقطة قيمتها المرجعية 50 جنيه. ده عرض لقيمة المكافآت فقط، مش رصيد نقدي أو خصم تلقائي. اتركها فارغة لو مفيش اتفاق على التحويل.")],"حفظ تصميم الكارت",async()=>{if(uploading)throw Error("انتظر انتهاء رفع الصورة أولًا.");if(!confirm("تطبيق التصميم على كروت هذا النشاط فقط؟"))return;await call("card-branding",{action:"save",program_title:title.value.trim(),logo_url:logo.value.trim(),cover_url:cover.value.trim(),background_color:bg.value,text_color:fg.value,accent_color:accent.value,reward_text:reward.value.trim(),layout:layout.value,value_per_point:pointValue.value.trim()===""?null:pointValue.value.trim()});await reload()});
   fields.append(button("استعادة ألوان Velora",()=>{if(uploading)return;bg.value="#18382f";fg.value="#ffffff";accent.value="#e8bd71";title.value="";logo.value="";cover.value="";reward.value="";layout.value="classic";sync();syncImages()}));
  },
  async settings(root,call,store,reload){
@@ -439,27 +442,46 @@ const views={
    }
    if(active==="program"){
     const d=await call("get-loyalty-settings"),p=d.active_program;
-  host.append(node("h3",{text:"اختار نظام الولاء"}),notice("حدد النظام المناسب لطبيعة نشاطك. الأرصدة القديمة لا تُحذف عند تغيير النظام. عند إيقاف الأختام يتوقف استبدالها حتى إعادة التفعيل."));
+  host.append(node("h3",{text:"اختار شكل الكارت ونظام الولاء"}),notice("Points للمطاعم والبراندات: نقاط حسب مبلغ الفاتورة، وقيمة النقطة بالجنيه إعداد مستقل في تصميم الكارت. Stamps للخدمات المتكررة: ختم بعد عملية يسجلها الموظف، وليس تلقائيًا بمجرد مسح الفاتورة. الأرصدة السابقة محفوظة عند التبديل."));
   const stamp=await call("stamp-loyalty",{action:"state"});
   const selected=stamp.enabled?(stamp.points_enabled?"hybrid":"stamps"):"points";
-  const modeOptions=[["points","Points","نقاط مقابل قيمة المشتريات"],["stamps","Stamps","ختم لكل إيصال أو زيارة مسجلة"],["hybrid","Hybrid","نقاط وأختام في برنامج واحد"]];
+  const modeOptions=[["points","Points · نقاط","مثال 5Roosters: نقاط حسب قيمة الفاتورة"],["stamps","Stamps · أختام","مثال سليم الحلاق: ختم لكل زيارة مؤهلة يسجلها الكاشير"],["hybrid","Hybrid · مختلط","اختياري: نقاط وأختام لنفس النشاط"]];
   const choices=modeOptions.map(([value,title,description])=>{const radio=input("radio",{name:"loyaltyMode",value,checked:value===selected});return {radio,card:node("label",{className:"v-mode-card"},radio,node("strong",{text:title}),node("small",{text:description}))}});
   const target=input("number",{required:true,min:2,max:100,step:1,value:String(stamp.stamps_required??10)}),reward=input("text",{required:true,minLength:2,maxLength:120,value:stamp.reward_name||""});
   const stampFields=node("div",{},field("الأختام المطلوبة للمكافأة",target),field("اسم المكافأة",reward));
+  const modeInfo=notice("");
+  let pointsSettings=null;
   function mode(){return choices.find(x=>x.radio.checked)?.radio.value||"points"}
-  function sync(){const show=mode()!=="points";stampFields.classList.toggle("hidden",!show);target.disabled=!show;reward.disabled=!show;}
-  choices.forEach(x=>x.radio.addEventListener("change",sync));sync();
-  form(host,[node("div",{className:"v-mode-grid"},choices.map(x=>x.card)),stampFields],"حفظ نظام الولاء",async()=>{
-    if(!confirm("تأكيد تغيير نظام الولاء؟ يسري التغيير على العمليات القادمة، وتبقى الأرصدة القديمة محفوظة."))return;
+  function sync(){
+   const selectedMode=mode(),withStamps=selectedMode!=="points";
+   stampFields.classList.toggle("hidden",!withStamps);
+   target.disabled=!withStamps;reward.disabled=!withStamps;
+   if(pointsSettings)pointsSettings.hidden=selectedMode==="stamps";
+   modeInfo.textContent=selectedMode==="points"?
+    "كارت نقاط: رصيد العميل ظاهر فوق، ويمكن عرض قيمة تقريبية بالجنيه لو حددت سعر استبدال النقطة في تصميم الكارت. الفاتورة بتضيف نقاط بعد الاعتماد.":
+    selectedMode==="stamps"?
+    "كارت أختام: عدد الأختام ومكافأة إكمالها بدل النقاط والفلوس. الكاشير يسجل الختم كعملية منفصلة بعد التحقق من الزيارة، ولا تمنح الفاتورة ختمًا تلقائيًا.":
+    "كارت مختلط: نقاط + أختام معًا. اعتماد الفاتورة يضيف النقاط، والختم له تسجيل مستقل من الكاشير.";
+   for(const x of choices)x.card.classList.toggle("v-mode-chosen",x.radio.checked);
+  }
+  choices.forEach(x=>x.radio.addEventListener("change",sync));
+  form(host,[node("div",{className:"v-mode-grid",role:"radiogroup","aria-label":"نوع برنامج الولاء"},choices.map(x=>x.card)),modeInfo,stampFields],"حفظ نظام الولاء",async()=>{
+    if(!confirm("تأكيد اختيار "+(mode()==="points"?"النقاط":mode()==="stamps"?"الأختام":"النقاط والأختام")+"؟ يسري التغيير على العمليات القادمة، وتظل الأرصدة القديمة محفوظة. الأختام تحتاج تسجيلًا منفصلًا من الكاشير."))return;
     await call("stamp-loyalty",{action:"mode",mode:mode(),stamps_required:Number(target.value),reward_name:reward.value});await reload();
   });
-    host.append(node("hr",{className:"v-divider"}));
-  host.append(node("h3",{text:"برنامج النقاط"}));
-  if(!p){host.append(notice("اكتساب النقاط متوقف حاليًا. يمكنك تفعيله من اختيار نظام الولاء أعلاه، والأرصدة السابقة تظل محفوظة."));return;}
-  const rate=input("number",{required:true,min:"0.0001",max:"10000",step:"any",value:String(p.points_per_currency)});
-  host.append(notice(p.name+" · العملة: "+p.currency+". التعديلات تسري على المعاملات المستقبلية فقط."));
-  form(host,[field("النقاط لكل وحدة عملة",rate)],"حفظ الإعدادات",async()=>{await call("update-loyalty-settings",{points_per_currency:Number(rate.value)});await reload()});
-    return;
+  pointsSettings=node("section",{className:"v-mode-points-settings"});
+  host.append(pointsSettings);
+  pointsSettings.append(node("hr",{className:"v-divider"}),node("h3",{text:"إعدادات اكتساب النقاط"}));
+  if(!p){
+   pointsSettings.append(notice("اكتساب النقاط متوقف حاليًا. يمكنك تفعيله من اختيار النظام أعلاه، والأرصدة السابقة تظل محفوظة."));
+  }else{
+   const rate=input("number",{required:true,min:"0.0001",max:"10000",step:"any",value:String(p.points_per_currency)});
+   pointsSettings.append(notice(p.name+" · العملة: "+p.currency+". معدل اكتساب النقاط مختلف عن قيمة استبدال النقطة بالجنيه. التعديلات تسري على المعاملات المستقبلية فقط."));
+   form(pointsSettings,[field("النقاط المكتسبة لكل وحدة عملة",rate)],"حفظ معدل اكتساب النقاط",async()=>{await call("update-loyalty-settings",{points_per_currency:Number(rate.value)});await reload()});
+  }
+  host.append(button("تخصيص ألوان الكارت وقيمة النقطة",()=>render("branding")));
+  sync();
+  return;
    }
    if(active==="stamps"){
   host.append(node("h3",{text:"سجل عمليات الأختام"}));
