@@ -5,6 +5,7 @@ on:
     paths:
       - 'backend/tests/edge_http_smoke.mjs'
       - 'backend/tests/edge_authenticated_flow.mjs'
+      - 'backend/tests/advanced_merchant_ledger.mjs'
       - 'backend/tests/write_local_edge_env.mjs'
       - '.github/workflows/backend-edge-local.yml'
   workflow_dispatch:
@@ -62,3 +63,5 @@ jobs:
         run: node backend/tests/edge_http_smoke.mjs
       - name: Test authenticated owner, customer registration, sale replay and reward redemption
         run: node backend/tests/edge_authenticated_flow.mjs
+      - name: Test two-owner isolation, branch ledger, cashback, VIP and refunds
+        run: node backend/tests/advanced_merchant_ledger.mjs
