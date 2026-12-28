@@ -1,0 +1,55 @@
+name: Velora backend clean PostgreSQL 17 install
+on:
+  push:
+    branches: [velora-full-source-handoff]
+    paths:
+      - 'backend/sql/**'
+      - 'backend/tests/**'
+      - '.github/workflows/backend-fresh-install.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_PASSWORD: velora_ci_dummy_not_production
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 8
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: velora_ci_dummy_not_production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare disposable Supabase-API schema stand-ins
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f backend/tests/bootstrap_pg17_supabase_stubs.sql
+      - name: Test fresh installation of exported SQL files
+        run: |
+          set -euo pipefail
+          for file in             backend/sql/01_tables.sql             backend/sql/02_functions_01.sql             backend/sql/02_functions_02.sql             backend/sql/02_functions_03.sql             backend/sql/03_constraints.sql             backend/sql/04_indexes.sql             backend/sql/05_triggers.sql             backend/sql/06_rls.sql             backend/sql/07_rls_policies.sql             backend/sql/08_grants.sql             backend/sql/09_storage.sql
+          do
+            echo "::group::Validating ${file}"
+            psql -X -v ON_ERROR_STOP=1 -f "${file}"
+            echo "::endgroup::"
+          done
+      - name: Validate tables, permissions, and no seeded user data
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f backend/tests/security_smoke.sql
