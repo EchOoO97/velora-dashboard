@@ -121,7 +121,11 @@ test('Build Output API routes exactly match header policy and only rewrite the r
  for(const config of [resolveDeployment({}),SOURCE_CONFIG,STAGING_CONFIG]){
   const output=buildOutputConfig(config),rules=deploymentHeaders(config);assert.equal(output.version,3);
   assert.deepEqual(output.routes.slice(0,rules.length),rules.map(rule=>({src:'^'+rule.source+'$',headers:Object.fromEntries(rule.headers.map(h=>[h.key,h.value])),continue:true})));
-  assert.deepEqual(output.routes.filter(route=>route.dest),[{src:'^/$',dest:'/index.html'}]);
+  assert.deepEqual(output.routes.filter(route=>route.dest),[{src:'^/]);
+  assert.deepEqual(output.routes.at(-1),{handle:'filesystem'});
+ }
+});
+,dest:'/velora-home.html'}]);
   assert.deepEqual(output.routes.at(-1),{handle:'filesystem'});
  }
 });
