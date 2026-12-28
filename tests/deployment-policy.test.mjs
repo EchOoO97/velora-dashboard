@@ -67,8 +67,15 @@ test('platform shell cannot add inline scripts or event handlers',()=>fixture(as
 test('deployment retains existing HTML routes and is not an SPA catch-all',()=>{
  assert.equal(config.framework,null);assert.equal(config.cleanUrls,false);assert.equal(config.outputDirectory,'public');assert.equal(config.buildCommand,'node scripts/build-static.mjs');assert.equal(config.rewrites,undefined);assert.equal(config.headers,undefined,'effective headers belong to generated Build Output API routes');
 });
-test('platform root and index have matching strict script restrictions',()=>{
- const root=headersFor('/'),index=headersFor('/index.html');assert.deepEqual(root,index);
+test('marketing root is isolated from Supabase and admin retains separate authenticated CSP',()=>{
+ const root=headersFor('/'),landing=headersFor('/velora-home.html'),index=headersFor('/index.html');
+ assert.deepEqual(root,landing);
+ const landingCsp=root['content-security-policy'];
+ assert.ok(landingCsp.includes("default-src 'none'"));
+ assert.ok(landingCsp.includes("connect-src 'none'"));
+ assert.ok(landingCsp.includes("script-src 'self'"));
+ assert.ok(landingCsp.includes("style-src 'self'"));
+ assert.ok(!landingCsp.includes('supabase.co'));
  const csp=index['content-security-policy'];assert.ok(csp.includes("default-src 'none'"));assert.ok(csp.includes("frame-ancestors 'none'"));assert.ok(csp.includes("script-src-attr 'none'"));
  const script=csp.split(';').find(x=>x.trim().startsWith('script-src '));assert.ok(!script.includes('unsafe-inline'));assert.ok(!script.includes('unsafe-eval'));assert.ok(csp.includes('tmxdujzbhbygywxccoye.supabase.co'));
 });
@@ -105,7 +112,7 @@ test('staging emits exact compiled consumers mirrored artifacts and a key-free m
  assert.ok(!text.includes(STAGING_CONFIG.publishableKey)&&!text.includes('NEVER_COPY_ENVIRONMENT'));
  const routes=JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8'));assert.deepEqual(routes,buildOutputConfig(STAGING_CONFIG));assert.ok(!JSON.stringify(routes).includes(PRODUCTION_PROJECT_REF));
 }));
-test('unconfigured build publishes eight blocked operational pages and one synthetic offline showcase',()=>fixture(async dir=>{
+test('unconfigured build publishes eight blocked operational pages and two disconnected public demo experiences',()=>fixture(async dir=>{
  const expected=[...BLOCKED_PUBLIC_FILES.filter(name=>name.endsWith('.html')),...SHOWCASE_FILES,...GENERATED_PUBLIC_FILES];
  const emitted=await buildStatic(dir,{});assert.deepEqual(emitted,expected);await mirrors(dir,expected);
  assert.equal(BLOCKED_PUBLIC_FILES.filter(name=>name.endsWith('.html')).length,8);
@@ -117,6 +124,11 @@ test('unconfigured build publishes eight blocked operational pages and one synth
  const script=await readFile(path.join(dir,'public/assets/brand-showcase.js'),'utf8');
  assert.ok(showcase.includes('assets/brand-showcase.js')&&showcase.includes('غير صالح للمسح'));
  assert.ok(script.includes('stamps')&&script.includes('points'));
+ const landing=await readFile(path.join(dir,'public/velora-home.html'),'utf8');
+ const marketingScript=await readFile(path.join(dir,'public/assets/velora-home.js'),'utf8');
+ assert.ok(landing.includes('id="designForm"')&&landing.includes('QR تجريبي غير قابل للمسح'));
+ assert.ok(marketingScript.includes('stamps')&&marketingScript.includes('points'));
+ for(const text of [landing,marketingScript])assert.doesNotMatch(text,/supabase\\.co|sb_publishable_|fetch\\(|XMLHttpRequest|new WebSocket/);
  for(const text of [showcase,script])assert.ok(!text.includes(PRODUCTION_PROJECT_REF)&&!text.includes('sb_publishable_')&&!text.includes('fetch(')&&!text.includes('https://'));
  const routes=JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8'));
  const special=routes.routes.find(r=>r.src.includes('velora-card-showcase'));
