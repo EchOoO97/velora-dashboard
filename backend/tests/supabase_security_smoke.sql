@@ -1,0 +1,43 @@
+-- Verify exported schema on a *local Supabase* database started by GitHub Actions.
+-- No user registration, inserts, network requests or remote credentials.
+DO $audit$
+DECLARE v_tables int; v_funcs int; v_policies int; v_unprotected int; v_private_client_grants int;
+BEGIN
+ SELECT count(*) INTO v_tables
+ FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname IN ('public','velora_private') AND c.relkind='r'
+ AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_class'::regclass AND d.objid=c.oid AND d.deptype='e');
+ IF v_tables<>33 THEN RAISE EXCEPTION 'Expected 33 application tables, got %',v_tables;END IF;
+ SELECT count(*) INTO v_funcs
+ FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+ WHERE n.nspname IN ('public','velora_private') AND p.prokind='f'
+ AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e');
+ IF v_funcs<>73 THEN RAISE EXCEPTION 'Expected 73 application functions, got %',v_funcs;END IF;
+ SELECT count(*) INTO v_policies
+ FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname IN ('public','velora_private');
+ IF v_policies<>27 THEN RAISE EXCEPTION 'Expected 27 RLS policies, got %',v_policies;END IF;
+ SELECT count(*) INTO v_unprotected
+ FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname IN ('public','velora_private') AND c.relkind='r'
+ AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_class'::regclass AND d.objid=c.oid AND d.deptype='e')
+ AND NOT c.relrowsecurity;
+ IF v_unprotected<>0 THEN RAISE EXCEPTION 'Missing RLS on % application tables',v_unprotected;END IF;
+ SELECT count(*) INTO v_private_client_grants
+ FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname='velora_private' AND c.relkind='r'
+ AND (has_table_privilege('anon',c.oid,'SELECT') OR has_table_privilege('authenticated',c.oid,'SELECT')
+  OR has_table_privilege('anon',c.oid,'INSERT') OR has_table_privilege('authenticated',c.oid,'INSERT')
+  OR has_table_privilege('authenticated',c.oid,'UPDATE') OR has_table_privilege('anon',c.oid,'UPDATE'));
+ IF v_private_client_grants<>0 THEN RAISE EXCEPTION 'Client can directly access % private tables',v_private_client_grants;END IF;
+ IF has_table_privilege('authenticated','public.transactions','INSERT') OR has_table_privilege('anon','public.transactions','INSERT')
+ THEN RAISE EXCEPTION 'Browser can write transactions directly';END IF;
+ IF has_table_privilege('authenticated','public.points_ledger','UPDATE') OR has_table_privilege('anon','public.points_ledger','INSERT')
+ THEN RAISE EXCEPTION 'Browser can directly mutate points ledger';END IF;
+ IF has_function_privilege('authenticated','public.record_sale_transaction(uuid,uuid,numeric,text,uuid)','EXECUTE')
+   OR has_function_privilege('anon','public.record_sale_transaction(uuid,uuid,numeric,text,uuid)','EXECUTE')
+ THEN RAISE EXCEPTION 'Direct browser sale function exposed';END IF;
+ IF EXISTS(SELECT 1 FROM public.customers) OR EXISTS(SELECT 1 FROM public.transactions)
+ THEN RAISE EXCEPTION 'Unexpected customer records in clean local environment';END IF;
+ RAISE NOTICE 'PASS local Supabase: 33 tables, 73 functions, 27 RLS policies, 0 exposed private tables, no unsafe sale grants, no user data';
+END $audit$;
