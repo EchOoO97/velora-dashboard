@@ -64,10 +64,11 @@ const registration=await req('/functions/v1/register-customer',
  {store_slug:'qa-local-restaurant',full_name:'QA Synthetic Member',phone:'01099998888'},anon);
 expect(registration,201,'Local registration');
 assert.equal(registration.body.success,true);
-const publicToken=registration.body.public_token,customer=registration.body.customer_id;
-assert.match(publicToken||'',/^[a-f0-9]{32}$/);assert.match(customer||'',uuid);checks++;
+const publicToken=registration.body.public_token;
+assert.match(publicToken||'',/^[a-f0-9]{32}$/);checks++;
 const firstCard=await req('/functions/v1/get-customer-card',{public_token:publicToken},anon);
-expect(firstCard,200,'First web card');assert.equal(firstCard.body.card?.points_balance,0);checks++;
+expect(firstCard,200,'First web card');assert.equal(firstCard.body.card?.points_balance,0);
+const customer=firstCard.body.card?.customer_id;assert.match(customer||'',uuid);checks++;
 const saleData={store_id:a,customer_id:customer,amount:25,reference_number:'QA-LOCAL-ONLY-001',request_id:randomUUID()};
 const firstSale=await req('/functions/v1/record-sale-transaction',saleData,anon,token);
 expect(firstSale,200,'Authenticated sale');assert.equal(firstSale.body.success,true);
