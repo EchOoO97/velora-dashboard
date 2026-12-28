@@ -7,6 +7,7 @@ on:
       - 'backend/tests/edge_authenticated_flow.mjs'
       - 'backend/tests/advanced_merchant_ledger.mjs'
       - 'backend/tests/concurrent_retry_stress.mjs'
+      - 'backend/tests/legacy_definer_security.mjs'
       - 'backend/tests/edge_all_routes_denial.mjs'
       - 'backend/tests/write_local_edge_env.mjs'
       - '.github/workflows/backend-edge-local.yml'
@@ -69,5 +70,7 @@ jobs:
         run: node backend/tests/advanced_merchant_ledger.mjs
       - name: Stress simultaneous invoice, reward, credit and stamp retry idempotency
         run: node backend/tests/concurrent_retry_stress.mjs
+      - name: Audit legacy privileged SQL RPC calls as signed-in and anonymous clients
+        run: node backend/tests/legacy_definer_security.mjs
       - name: Deny missing/bogus sessions for every protected Edge HTTP route
         run: node backend/tests/edge_all_routes_denial.mjs
