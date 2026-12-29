@@ -162,6 +162,13 @@ test('invalid staging configuration preserves both existing artifact trees',()=>
   await assert.rejects(buildStatic(dir,env));await retained(dir);
  }
 }));
+test('all authenticated dashboard and cashier pages pin the same browser Supabase SDK release',async()=>{
+ for(const page of ['index.html','store-dashboard.html','velora-cashier-pos.html']){
+  const html=await readFile(new URL('../'+page,import.meta.url),'utf8');
+  assert.ok(html.includes('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0'),page+' must pin a tested exact SDK version');
+  assert.doesNotMatch(html,/supabase-js@2(?=["'])/,page+' cannot follow an unpinned major version CDN');
+ }
+});
 test('configuration source drift fails before deleting either previous artifact',()=>fixture(async dir=>{
  await prior(dir);const file=path.join(dir,'assets/enrollment.js');await writeFile(file,(await readFile(file,'utf8'))+'\n// '+SOURCE_CONFIG.supabaseOrigin);
  await assert.rejects(buildStatic(dir,STAGING_ENV),/exactly one/);await retained(dir);
