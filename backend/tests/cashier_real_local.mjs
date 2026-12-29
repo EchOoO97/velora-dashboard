@@ -97,6 +97,7 @@ try{
   const token=width===390?globalThis.currentToken:publicToken;
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/velora-cashier-pos.html',
    {width,height:width===390?844:1000,timeout:85000,startupTimeout:35000,commandTimeout:30000,resultViaConsole:true,
+    expectedConfirmText:'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟',
     preloadScript:'window.__LOCAL_CASHIER_FIXTURE='+JSON.stringify({email,password,store,token})+';'});
   assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
   assert.equal(result.actualWidth,width,'Browser viewport');
