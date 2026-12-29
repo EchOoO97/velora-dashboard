@@ -32,6 +32,28 @@ function safeHeaders(response,page){
  assert.equal(response.headers.get('x-frame-options'),'DENY',page+' framing');
  assert.match(response.headers.get('cache-control')||'',/no-store/i,page+' caching');
 }
+async function boundedResponseText(response,page,maxBytes=1024*1024){
+ const declared=response.headers.get('content-length');
+ if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>maxBytes))
+  throw Error(page+' response exceeds size limit');
+ if(!response.body||typeof response.body.getReader!=='function')throw Error(page+' missing response stream');
+ const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+ let total=0,text='';
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   assert.ok(value instanceof Uint8Array,page+' invalid response chunk');
+   total+=value.byteLength;
+   if(total>maxBytes)throw Error(page+' response exceeds size limit');
+   text+=decoder.decode(value,{stream:true});
+  }
+  return text+decoder.decode();
+ }finally{
+  if(total>maxBytes)try{await reader.cancel();}catch(_){}
+  reader.releaseLock();
+ }
+}
 async function read(base,page,fetcher){
  const url=new URL(page,base);
  const response=await fetcher(url,{method:'GET',headers:{'Cache-Control':'no-cache',Accept:'text/html,application/json'},
@@ -39,8 +61,7 @@ async function read(base,page,fetcher){
  assert.equal(response.url||url.href,url.href,'unexpected remote redirect/URL');
  assert.equal(response.status,200,page+' must return HTTP 200 without a redirect');
  safeHeaders(response,page);
- const payload=await response.text();
- assert.ok(Buffer.byteLength(payload,'utf8')<=1024*1024,page+' must be bounded');
+ const payload=await boundedResponseText(response,page);
  assert.ok(!payload.includes(PROD),page+' must not contain production project reference');
  assert.doesNotMatch(payload,/sb_secret_[A-Za-z0-9_-]{25,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
   page+' may not contain service credentials');
