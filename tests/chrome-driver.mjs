@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 // Dependency-free CDP runner: emulate the real viewport instead of Chrome CLI's minimum window width.
-export async function runChromePage(url,{width=1440,height=1000,timeout=25000,startupTimeout=10000,preloadScript=null,interceptRequest=null}={}){
+export async function runChromePage(url,{width=1440,height=1000,timeout=25000,startupTimeout=25000,preloadScript=null,interceptRequest=null}={}){
  if(![1440,390].includes(width)||!Number.isInteger(height)||height<500)throw Error('Unsupported QA viewport');
  if(!Number.isInteger(startupTimeout)||startupTimeout<1000||startupTimeout>45000)throw Error('Invalid Chrome startup window');
  if(preloadScript!==null&&typeof preloadScript!=='string')throw Error('QA preload must be JavaScript text');
@@ -19,7 +19,7 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
  const fail=error=>{for(const item of waiting.values()){clearTimeout(item.timer);item.reject(error)}waiting.clear()};
  try{
   const endpoint=await new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>reject(Error('Chrome startup timeout')),startupTimeout);
+   const timer=setTimeout(()=>reject(Error('Chrome startup timeout'+(stderr?' | '+stderr.slice(-320):''))),startupTimeout);
    child.once('error',e=>{clearTimeout(timer);reject(e)});
    child.once('exit',()=>{clearTimeout(timer);reject(Error('Chrome exited during startup'))});
    child.stderr.on('data',bytes=>{stderr=(stderr+bytes.toString()).slice(-8192);const match=stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(match){clearTimeout(timer);resolve(match[1])}});
