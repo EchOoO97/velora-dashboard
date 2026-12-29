@@ -45,6 +45,24 @@ test('deployment publishes only browser allowlist and preserves untransformed by
  assert.deepEqual(manifest,{schemaVersion:1,mode:'production',configured:true,projectRef:PRODUCTION_PROJECT_REF,supabaseOrigin:SOURCE_CONFIG.supabaseOrigin,appOrigin:PRODUCTION_APP_ORIGIN,e2e:false,ownerInvitationsEnabled:true});
  assert.deepEqual(JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8')),buildOutputConfig(SOURCE_CONFIG));
 }));
+test('official sales channel is compiled into the marketing page only, never into admin or client data',()=>fixture(async dir=>{
+ await buildStatic(dir,{...STAGING_ENV,VELORA_SALES_WHATSAPP:'201012345678',VELORA_SALES_EMAIL:'sales@velora.example'});
+ const landing=await readFile(path.join(dir,'public/velora-home.html'),'utf8');
+ assert.match(landing,/data-whatsapp="201012345678" data-email="sales@velora.example"/);
+ for(const page of ['index.html','card.html','register.html','store-dashboard.html']){
+  const html=await readFile(path.join(dir,'public',page),'utf8');
+  assert.ok(!html.includes('201012345678')&&!html.includes('sales@velora.example'),'unnecessary marketing contact leaked into '+page);
+ }
+ const manifest=await readFile(path.join(dir,'public/velora-deployment.json'),'utf8');
+ assert.ok(!manifest.includes('201012345678')&&!manifest.includes('sales@velora.example'));
+}));
+test('malformed official sales channel cannot overwrite a previously successful build',()=>fixture(async dir=>{
+ await prior(dir);
+ for(const input of [{VELORA_SALES_WHATSAPP:'2010999<script>'},{VELORA_SALES_EMAIL:'bad\nBcc:copy@example.com'}]){
+  await assert.rejects(buildStatic(dir,{...STAGING_ENV,...input}),/Sales WhatsApp|Invalid sales email/);
+  await retained(dir);
+ }
+}));
 test('missing source fails before removing prior artifact',()=>fixture(async dir=>{
  await prior(dir);await rm(path.join(dir,'card.html'));
  await assert.rejects(buildStatic(dir,productionEnv));await retained(dir);
