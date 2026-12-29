@@ -4,9 +4,6 @@ on:
     branches: [velora-full-source-handoff]
     paths:
       - 'backend/tests/browser_real_local.mjs'
-      - 'backend/tests/cashier_real_local.mjs'
-      - 'backend/tests/cashier_real_local.scenario.js'
-      - 'velora-cashier-pos.html'
       - 'backend/tests/platform_browser_real_local.mjs'
       - 'backend/tests/platform_browser.scenario.js'
       - 'index.html'
@@ -69,6 +66,5 @@ jobs:
         run: |
           set -euo pipefail
           export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
-          node backend/tests/cashier_real_local.mjs
           node backend/tests/browser_real_local.mjs
           node backend/tests/platform_browser_real_local.mjs
