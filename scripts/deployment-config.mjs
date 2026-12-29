@@ -151,11 +151,7 @@ export function deploymentHeaders(config){
 export function buildOutputConfig(config){
  return {version:3,routes:[
   ...deploymentHeaders(config).map(rule=>({src:'^'+rule.source+'$',headers:Object.fromEntries(rule.headers.map(header=>[header.key,header.value])),continue:true})),
-  {src:'^/,
-  {handle:'filesystem'}
- ]};
-}
-,dest:'/velora-home.html'},
+  {src:'^/$',dest:'/velora-home.html'},
   {handle:'filesystem'}
  ]};
 }
