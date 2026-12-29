@@ -2,10 +2,10 @@ name: Velora portable source handoff QA
 on:
   push:
     branches: [velora-full-source-handoff]
-    paths:
-      - 'scripts/verify-portable-source.mjs'
-      - '.github/workflows/portable-source-handoff.yml'
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -56,6 +56,7 @@ jobs:
           zip -q -r -X velora-source-candidate.zip velora-source-candidate -x 'velora-source-candidate/public/*' 'velora-source-candidate/.vercel/*'
           unzip -t velora-source-candidate.zip | tail -n 1
           sha256sum velora-source-candidate.zip | tee velora-source-candidate.sha256
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD > "$RUNNER_TEMP/velora-source-candidate.commit"
           test -s velora-source-candidate.zip
       - name: Re-extract archive and verify exact handoff payload
         run: |
@@ -70,6 +71,7 @@ jobs:
           node scripts/verify-portable-source.mjs "$RUNNER_TEMP/velora-extracted/velora-source-candidate"
           diff -qr -x public -x .vercel "$RUNNER_TEMP/velora-source-candidate" "$RUNNER_TEMP/velora-extracted/velora-source-candidate"
           (cd "$RUNNER_TEMP" && sha256sum -c velora-source-candidate.sha256)
+          test "$(cat "$RUNNER_TEMP/velora-source-candidate.commit")" = "$GITHUB_SHA"
       - name: Upload candidate for QA handoff only
         uses: actions/upload-artifact@v4
         with:
@@ -77,5 +79,6 @@ jobs:
           path: |
             ${{ runner.temp }}/velora-source-candidate.zip
             ${{ runner.temp }}/velora-source-candidate.sha256
+            ${{ runner.temp }}/velora-source-candidate.commit
           retention-days: 7
           if-no-files-found: error
