@@ -69,6 +69,6 @@ jobs:
         run: |
           set -euo pipefail
           export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
-          node backend/tests/browser_real_local.mjs
           node backend/tests/cashier_real_local.mjs
+          node backend/tests/browser_real_local.mjs
           node backend/tests/platform_browser_real_local.mjs
