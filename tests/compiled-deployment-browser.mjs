@@ -14,7 +14,6 @@ new Function(preload);new Function(adminMock);
 const configuredPages=['index.html','store-dashboard.html','velora-cashier-pos.html','register.html','card.html','owner-activate.html'];
 const privatePaths=['/wallet/google-wallet-issuer.mjs','/tests/platform-admin.mock.js','/docs/release-candidate-checklist.md','/.env'];
 const mockScripts=new Set([
- 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',
  'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
  'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
