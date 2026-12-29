@@ -56,8 +56,11 @@ async function runVariant(mode){
  try{
   const rootResponse=await fetch(origin+'/'),indexResponse=await fetch(origin+'/index.html');
   assert.equal(rootResponse.status,200);assert.equal(indexResponse.status,200);assertPrivacy(rootResponse,mode+' root');assertPrivacy(indexResponse,mode+' index');
-  assert.equal(rootResponse.headers.get('content-security-policy'),indexResponse.headers.get('content-security-policy'),'root/index exact policy');
-  assert.equal(await rootResponse.text(),await indexResponse.text(),'root/index same compiled artifact');
+  assert.notEqual(rootResponse.headers.get('content-security-policy'),indexResponse.headers.get('content-security-policy'),'marketing and admin must have separate CSP');
+  assert.ok(rootResponse.headers.get('content-security-policy')?.includes("connect-src 'none'"),'marketing must have no network access');
+  assert.ok(indexResponse.headers.get('content-security-policy')?.includes(mode==='staging'?STAGING_CONFIG.supabaseOrigin:"script-src 'none'"),'admin retains authenticated CSP or fails closed');
+  assert.ok((await rootResponse.text()).includes('id="designForm"'),'root is public marketing page with designer');
+  assert.ok(!(await indexResponse.text()).includes('id="designForm"'),'admin stays separate from marketing');
   for(const file of privatePaths){const response=await fetch(origin+file);assert.equal(response.status,404,file+' must remain private');}
   const manifestResponse=await fetch(origin+'/velora-deployment.json');assert.equal(manifestResponse.status,200);
   const manifest=await manifestResponse.json();assert.equal(manifest.mode,mode);assert.equal(manifest.schemaVersion,1);assert.ok(!Object.hasOwn(manifest,'publishableKey'));
