@@ -28,7 +28,9 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/velora-source-candidate"
-          node --test tests/marketing-contact.test.mjs tests/deployment-config.test.mjs backend/tests/edge_manifest.test.mjs
+          node --test tests/marketing-contact.test.mjs tests/deployment-config.test.mjs backend/tests/edge_manifest.test.mjs backend/tests/edge_auth_inventory.test.mjs wallet/native-wallet.test.mjs
+          node backend/scripts/assemble-functions.mjs > "$RUNNER_TEMP/velora-ordered-functions.sql"
+          test -s "$RUNNER_TEMP/velora-ordered-functions.sql"
           node scripts/build-static.mjs
           test -s public/velora-home.html
           test -s public/velora-deployment.json
