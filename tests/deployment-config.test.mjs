@@ -117,15 +117,11 @@ test('generated effective headers retain private caching and strict exact-origin
  }
  const blocked=headersFor('/',resolveDeployment({}));assert.ok(blocked['content-security-policy'].includes("script-src 'none'"));assert.ok(blocked['content-security-policy'].includes("connect-src 'none'"));assert.ok(blocked['permissions-policy'].includes('camera=()'));
 });
-test('Build Output API routes exactly match header policy and only rewrite the root to index',()=>{
+test('Build Output API routes exactly match policies and route homepage to marketing',()=>{
  for(const config of [resolveDeployment({}),SOURCE_CONFIG,STAGING_CONFIG]){
   const output=buildOutputConfig(config),rules=deploymentHeaders(config);assert.equal(output.version,3);
   assert.deepEqual(output.routes.slice(0,rules.length),rules.map(rule=>({src:'^'+rule.source+'$',headers:Object.fromEntries(rule.headers.map(h=>[h.key,h.value])),continue:true})));
-  assert.deepEqual(output.routes.filter(route=>route.dest),[{src:'^/]);
-  assert.deepEqual(output.routes.at(-1),{handle:'filesystem'});
- }
-});
-,dest:'/velora-home.html'}]);
+  assert.deepEqual(output.routes.filter(route=>route.dest),[{src:'^/$',dest:'/velora-home.html'}]);
   assert.deepEqual(output.routes.at(-1),{handle:'filesystem'});
  }
 });
