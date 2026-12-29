@@ -4,9 +4,10 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 // Dependency-free CDP runner: emulate the real viewport instead of Chrome CLI's minimum window width.
-export async function runChromePage(url,{width=1440,height=1000,timeout=25000,startupTimeout=25000,preloadScript=null,interceptRequest=null}={}){
+export async function runChromePage(url,{width=1440,height=1000,timeout=25000,startupTimeout=25000,commandTimeout=10000,preloadScript=null,interceptRequest=null}={}){
  if(![1440,390].includes(width)||!Number.isInteger(height)||height<500)throw Error('Unsupported QA viewport');
  if(!Number.isInteger(startupTimeout)||startupTimeout<1000||startupTimeout>45000)throw Error('Invalid Chrome startup window');
+ if(!Number.isInteger(commandTimeout)||commandTimeout<1000||commandTimeout>45000)throw Error('Invalid CDP command deadline');
  if(preloadScript!==null&&typeof preloadScript!=='string')throw Error('QA preload must be JavaScript text');
  if(interceptRequest!==null&&typeof interceptRequest!=='function')throw Error('QA request interceptor must be a function');
  const origin=new URL(url);if(origin.hostname!=='127.0.0.1')throw Error('QA browser is restricted to the local fixture server');
@@ -46,7 +47,7 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Debugger connection timeout')),10000);socket.addEventListener('open',()=>{clearTimeout(timer);resolve()},{once:true});socket.addEventListener('error',()=>{clearTimeout(timer);reject(Error('Chrome debugger connection failed'))},{once:true})});
   function call(method,params={},sessionId){
    if(closed)throw Error('Debugger closed');
-   return new Promise((resolve,reject)=>{const id=++sequence;const timer=setTimeout(()=>{waiting.delete(id);reject(Error('Debugger timeout: '+method))},10000);waiting.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}))});
+   return new Promise((resolve,reject)=>{const id=++sequence;const timer=setTimeout(()=>{waiting.delete(id);reject(Error('Debugger timeout: '+method))},commandTimeout);waiting.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}))});
   }
   const target=await call('Target.createTarget',{url:'about:blank'});
   const {sessionId}=await call('Target.attachToTarget',{targetId:target.targetId,flatten:true});
