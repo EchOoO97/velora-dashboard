@@ -31,6 +31,8 @@ jobs:
         run: node tests/compiled-deployment-browser.mjs
       - name: Offline branded Points and Stamps preview (no API)
         run: node tests/brand-showcase-browser.mjs
+      - name: Verify event-driven Chrome CDP acceptance on desktop and mobile
+        run: node tests/chrome-console-browser.mjs
       - name: Offline public marketing website and live card designer, desktop and mobile
         run: node tests/marketing-browser.mjs
       - name: Browser enrollment smoke (mock API)
