@@ -65,9 +65,9 @@ const sensitivePatterns=[
  {label:'GitHub classic token',regex:/ghp_[A-Za-z0-9]{36,}/},
  {label:'GitHub fine-grained token',regex:/github_pat_[A-Za-z0-9_]{40,}/},
  {label:'AWS access key',regex:/AKIA[0-9A-Z]{16}/},
- {label:'Private key block',regex:/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\\s\\S]{80,}?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/}
+ {label:'Private key block',regex:/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]{80,}?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/}
 ];
-const textExtensions=/\\.(?:html|css|js|mjs|ts|sql|toml|json|yml|yaml|md|txt|sh|example)$/i;
+const textExtensions=/\.(?:html|css|js|mjs|ts|sql|toml|json|yml|yaml|md|txt|sh|example)$/i;
 let scanned=0;
 for(const relative of files){
  if(!textExtensions.test(relative)&&!['.gitignore'].includes(relative))continue;
@@ -81,4 +81,4 @@ for(const relative of files){
 }
 const total=files.length;
 assert.ok(total>=200&&total<=1000,'Unexpected release file count: '+total);
-console.log('PASS VELORA PORTABLE SOURCE: '+total+' regular tracked files; '+required.length+' required paths; 52 Edge Functions; 11 SQL snapshots; ${scanned} text files scanned for credential patterns; no private-key filenames, generated outputs or symlinks.');
+console.log('PASS VELORA PORTABLE SOURCE: '+total+' regular tracked files; '+required.length+' required paths; 52 Edge Functions; 11 SQL snapshots; '+scanned+' text files scanned for credential patterns; no private-key filenames, generated outputs or symlinks.');
