@@ -1,0 +1,53 @@
+name: Velora cashier true browser E2E (experimental)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cashier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned free Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.0
+      - name: Start disposable localhost Supabase
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${DATABASE_URL:-}"
+          supabase start
+      - name: Install local SQL snapshot
+        run: bash backend/scripts/install-local-sql.sh
+      - name: Serve local Edge Functions
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          node tests/write_local_edge_env.mjs /tmp/velora-exp-cashier.env
+          supabase functions serve --env-file /tmp/velora-exp-cashier.env > "$RUNNER_TEMP/velora-exp-cashier.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/velora-exp-cashier.pid"
+          for attempt in $(seq 1 45); do
+            if curl -sS --max-time 3 -o /dev/null http://127.0.0.1:54321/functions/v1/record-sale-transaction; then exit 0; fi
+            if ! kill -0 "$(cat "$RUNNER_TEMP/velora-exp-cashier.pid")" 2>/dev/null; then
+              echo "Local Edge stopped" >&2; tail -n 30 "$RUNNER_TEMP/velora-exp-cashier.log" >&2; exit 1
+            fi
+            sleep 2
+          done
+          echo "Local Edge boot failed" >&2
+          tail -n 30 "$RUNNER_TEMP/velora-exp-cashier.log" >&2
+          exit 1
+      - name: Pin browser-only SDK in temporary runner
+        run: |
+          set -euo pipefail
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/velora-browser-sdk" @supabase/supabase-js@2.121.0
+          test -s "$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
+      - name: Test actual cashier Chrome, live-local Auth, 45 EGP sale, persisted points and signout
+        run: |
+          set -euo pipefail
+          export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
+          node backend/tests/cashier_real_local.mjs
