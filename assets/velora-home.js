@@ -47,14 +47,14 @@ if(salesLink&&salesNotice){
  const whatsapp=salesLink.dataset.whatsapp||'';
  const email=salesLink.dataset.email||'';
  const validPhone=/^20(?:10|11|12|15)[0-9]{8}$/.test(whatsapp);
- const validEmail=email.length<=254&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+ const validEmail=email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
  if(validPhone||validEmail){
   salesLink.hidden=false;salesNotice.hidden=false;
   salesLink.textContent=validPhone?'اطلب عرض السعر عبر واتساب ↗':'اطلب عرض السعر عبر البريد ↗';
   salesLink.addEventListener('click',event=>{
    if(!validPhone&&!validEmail){event.preventDefault();return;}
    // The current design brief is shared only after the visitor clicks.
-   const message='أرغب في عرض سعر خاص من Velora.\\n\\n'+brief();
+   const message='أرغب في عرض سعر خاص من Velora.\n\n'+brief();
    const target=validPhone?'https://wa.me/'+whatsapp+'?text='+encodeURIComponent(message):
     'mailto:'+email+'?subject='+encodeURIComponent('طلب عرض سعر Velora')+'&body='+encodeURIComponent(message);
    salesLink.href=target;
