@@ -56,3 +56,22 @@ test('refuses unsafe state, redirects, exposed source and production references'
  await assert.rejects(()=>inspectPreview(origin,mock('blocked',{expose:true})),/must never be published/);
  await assert.rejects(()=>inspectPreview(origin,mock('staging',{leak:true})),/production project reference/);
 });
+
+test('rejects oversized streaming preview before consuming an unbounded response',async()=>{
+ let cancelled=false, chunks=0;
+ const fetcher=async(url,options)=>{
+  const stream=new ReadableStream({
+   pull(controller){chunks++;controller.enqueue(new Uint8Array(600000));},
+   cancel(){cancelled=true;}
+  });
+  const response=new Response(stream,{status:200,headers:{
+   'referrer-policy':'no-referrer','x-content-type-options':'nosniff',
+   'x-frame-options':'DENY','cache-control':'no-store'
+  }});
+  Object.defineProperty(response,'url',{value:url.href});
+  return response;
+ };
+ await assert.rejects(()=>inspectPreview(origin,fetcher),/response exceeds size limit/);
+ assert.ok(chunks<=3,'response must be stopped after reaching size bound');
+ assert.equal(cancelled,true,'oversized stream must be cancelled');
+});
