@@ -16,7 +16,7 @@ const privatePaths=['/wallet/google-wallet-issuer.mjs','/tests/platform-admin.mo
 const mockScripts=new Set([
  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',
- 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+ 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
  'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
  'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
 ]);
