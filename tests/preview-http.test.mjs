@@ -34,6 +34,7 @@ test('preview URL must be explicitly selected, HTTPS canonical and Vercel-scoped
  assert.equal(previewOrigin(origin),origin);
  for(const bad of [
   '', 'https://velora-dashboard-nine.vercel.app','https://vercel.com',
+  'https://velora-dashboard-attacker.vercel.app',
   'http://velora-dashboard-qa-echooo97.vercel.app',
   'https://user:pass@velora-dashboard-qa-echooo97.vercel.app',
   'https://velora-dashboard-qa-echooo97.vercel.app@attacker.invalid',
