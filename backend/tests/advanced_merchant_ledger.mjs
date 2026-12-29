@@ -49,6 +49,11 @@ ok(await edge('get-store-overview',{store_id:alpha}),'Owner A own overview');
 ok(await edge('get-store-overview',{store_id:beta},B.token),'Owner B own overview');
 check([400,403,404].includes((await edge('get-store-overview',{store_id:beta})).status),'Owner A blocked from B');
 check([400,403,404].includes((await edge('get-store-overview',{store_id:alpha},B.token)).status),'Owner B blocked from A');
+const firstReadiness=ok(await edge('store-launch-readiness',{store_id:alpha}),'Read owner store launch progress');
+check(firstReadiness.program_ready===true&&firstReadiness.mode==='points','Launch readiness recognizes active Points program');
+check(firstReadiness.branding_saved===false,'Launch status does not falsely claim branding is saved');
+expect(await edge('store-launch-readiness',{store_id:alpha},B.token),403,'Other store cannot read launch checklist');
+
 
 const branchData={store_id:alpha,action:'save',code:'alex-qa',name:'Alexandria QA Branch',address:'Synthetic test address only',is_active:true};
 ok(await edge('store-branches',branchData),'Create branch');
@@ -93,6 +98,10 @@ check((await edge('cancel-sale-transaction',{store_id:alpha,transaction_id:tx,re
 
 const second={store_id:alpha,customer_id:customer,amount:80,reference_number:'QA-ADV-002',branch_id:branch,request_id:randomUUID()};
 ok(await edge('record-sale-transaction',second),'New sale after cancellation');
+const followupReadiness=ok(await edge('store-launch-readiness',{store_id:alpha}),'Refresh real launch status after customer and branch sales');
+check(Number(followupReadiness.branches)>=1&&Number(followupReadiness.customers)>=1,'Launch status reflects branch and synthetic member');
+check(Number(followupReadiness.completed_sales)>=1,'Launch status counts a real completed sale, not a cancelled one');
+
 check(Number(sql("SELECT coalesce(sum(delta),0) FROM velora_private.cashback_events WHERE customer_id="+qid(customer)))===8,'Second sale earned 8 cashback');
 const spend={store_id:alpha,action:'spend',customer_id:customer,request_id:randomUUID(),amount:5,reference_number:'QA-CREDIT-SPEND-001'};
 ok(await edge('cashback-loyalty',spend),'Spend 5 cashback');
