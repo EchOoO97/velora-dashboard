@@ -40,7 +40,7 @@
   if(sales.dataset.whatsapp){
    assert(target.startsWith('https://wa.me/'+sales.dataset.whatsapp+'?text='),'WhatsApp target is fixed to authorized channel');
    const brief=decodeURIComponent(target.split('text=')[1]);
-   assert(brief.includes('طلب عرض سعر')&&brief.includes('اسم البراند: <img')&&brief.includes('نموذج')===false,'current edited design shared only on click');
+   assert(brief.includes('أرغب في عرض سعر خاص')&&brief.includes('اسم البراند: <img')&&brief.includes('لون الكارت: #336699'),'current edited design shared only on click');
   }else{
    assert(target.startsWith('mailto:'+sales.dataset.email+'?subject='),'email target only on click');
   }
