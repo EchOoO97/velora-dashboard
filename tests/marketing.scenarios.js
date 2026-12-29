@@ -29,6 +29,26 @@
  assert(!document.querySelector('a[href^="http"]'),'no external outbound marketing links');
  assert(!document.querySelector('input[type="tel"]'),'does not collect customer phone');
  assert($('previewCard').textContent.includes('QR تجريبي غير قابل للمسح'),'demo QR clearly non-functional');
+ const sales=$('contactChannel');
+ const contactConfigured=!!sales.dataset.whatsapp||!!sales.dataset.email;
+ if(contactConfigured){
+  assert(!sales.hidden,'authorized contact CTA shown');
+  assert(sales.getAttribute('href')==='#','no outbound address before visitor action');
+  sales.addEventListener('click',event=>event.preventDefault(),{capture:true});
+  sales.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+  const target=sales.getAttribute('href');
+  if(sales.dataset.whatsapp){
+   assert(target.startsWith('https://wa.me/'+sales.dataset.whatsapp+'?text='),'WhatsApp target is fixed to authorized channel');
+   const brief=decodeURIComponent(target.split('text=')[1]);
+   assert(brief.includes('طلب عرض سعر')&&brief.includes('5 Roosters'),'current design brief shared only on click');
+  }else{
+   assert(target.startsWith('mailto:'+sales.dataset.email+'?subject='),'email target only on click');
+  }
+  assert(!$('contactChannelNotice').hidden,'visitor receives contact transfer disclosure');
+ }else{
+  assert(sales.hidden,'no contact CTA without configured official contact');
+  assert($('contactChannelNotice').hidden,'do not promise contact without official channel');
+ }
  assert(document.documentElement.scrollWidth<=innerWidth+1,'no horizontal viewport overflow');
  if(innerWidth===390){
   $('menuToggle').click();
