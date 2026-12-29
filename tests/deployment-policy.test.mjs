@@ -128,7 +128,7 @@ test('unconfigured build publishes eight blocked operational pages and two disco
  const marketingScript=await readFile(path.join(dir,'public/assets/velora-home.js'),'utf8');
  assert.ok(landing.includes('id="designForm"')&&landing.includes('QR تجريبي غير قابل للمسح'));
  assert.ok(marketingScript.includes('stamps')&&marketingScript.includes('points'));
- for(const text of [landing,marketingScript])assert.doesNotMatch(text,/supabase\\.co|sb_publishable_|fetch\\(|XMLHttpRequest|new WebSocket/);
+ for(const text of [landing,marketingScript])assert.doesNotMatch(text,/supabase\.co|sb_publishable_|fetch\(|XMLHttpRequest|new WebSocket/);
  for(const text of [showcase,script])assert.ok(!text.includes(PRODUCTION_PROJECT_REF)&&!text.includes('sb_publishable_')&&!text.includes('fetch(')&&!text.includes('https://'));
  const routes=JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8'));
  const special=routes.routes.find(r=>r.src.includes('velora-card-showcase'));
