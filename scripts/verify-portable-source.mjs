@@ -58,6 +58,27 @@ const source=await readFile(path.join(root,'scripts/build-static.mjs'),'utf8');
 assert.ok(source.includes("BLOCKED_PUBLIC_FILES")&&source.includes('validatePublicText'),'Browser build needs a public-asset allowlist and leak gate');
 const marketing=await readFile(path.join(root,'velora-home.html'),'utf8');
 assert.ok(marketing.includes('QR تجريبي غير قابل للمسح'),'Marketing card must state that QR is only a demo');
+// Inspect actual source contents as well as filenames. Test fixtures may mention a
+// secret *format*; only a credential-shaped value should fail this gate.
+const sensitivePatterns=[
+ {label:'Supabase service secret',regex:/sb_secret_[A-Za-z0-9_-]{25,}/},
+ {label:'GitHub classic token',regex:/ghp_[A-Za-z0-9]{36,}/},
+ {label:'GitHub fine-grained token',regex:/github_pat_[A-Za-z0-9_]{40,}/},
+ {label:'AWS access key',regex:/AKIA[0-9A-Z]{16}/},
+ {label:'Private key block',regex:/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\\s\\S]{80,}?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/}
+];
+const textExtensions=/\\.(?:html|css|js|mjs|ts|sql|toml|json|yml|yaml|md|txt|sh|example)$/i;
+let scanned=0;
+for(const relative of files){
+ if(!textExtensions.test(relative)&&!['.gitignore'].includes(relative))continue;
+ const full=path.join(root,relative);
+ const stat=await lstat(full);
+ assert.ok(stat.size<=5*1024*1024,'Oversized source file requires review: '+relative);
+ const content=await readFile(full,'utf8');scanned++;
+ for(const item of sensitivePatterns){
+  assert.ok(!item.regex.test(content),'Potential '+item.label+' present in '+relative+'; archive stopped');
+ }
+}
 const total=files.length;
 assert.ok(total>=200&&total<=1000,'Unexpected release file count: '+total);
-console.log('PASS VELORA PORTABLE SOURCE: '+total+' regular tracked files; '+required.length+' required paths; 52 Edge Functions; 11 SQL snapshots; no private-key filenames, generated outputs or symlinks.');
+console.log('PASS VELORA PORTABLE SOURCE: '+total+' regular tracked files; '+required.length+' required paths; 52 Edge Functions; 11 SQL snapshots; ${scanned} text files scanned for credential patterns; no private-key filenames, generated outputs or symlinks.');
