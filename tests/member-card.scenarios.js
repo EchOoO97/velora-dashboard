@@ -19,15 +19,18 @@ try{
  assert(c.get('summaryProgress').textContent.includes(Number(250).toLocaleString('ar-EG'))&&c.get('summaryValue').textContent==='حسب مكافآت المتجر','earn rate cannot be falsely displayed as redemption cash');
  assert(visible(c,'walletSummary')&&visible(c,'qrPanel')&&c.get('walletSummary').compareDocumentPosition(c.get('qrPanel'))&Node.DOCUMENT_POSITION_FOLLOWING,'wallet structure requires QR before supplementary sections');
  assert(c.get('cardCoverFallback').hidden===false,'cover missing still has brand-safe placeholder');
+ assert(c.get('notice').textContent.includes('تحديث الرصيد')&&!c.get('notice').textContent.includes('تحديث الأختام'),'points-only cashier instruction');
  checks.push('brand-first wallet layout and honest value placeholder');
  c=await open('?token='+A.toUpperCase());assert(c.w.location.search===''&&c.w.location.hash==='#token='+A,'legacy token canonicalization');checks.push('legacy URL becomes fragment before lookup');
  for(const suffix of ['?token='+A+'#token='+B,'?token='+A+'&token='+A,'#token='+A+'&token='+A,'#token=not-a-token']){c=await open(suffix);assert(c.qa.calls.length===0&&!visible(c,'card')&&!visible(c,'memberControls'),'invalid or ambiguous credentials accepted');}checks.push('ambiguous duplicate and malformed tokens fail without lookup');
  c=await open();c.qa.card={...c.qa.card,points_enabled:false,points_balance:0,stamps:{enabled:true,balance:3,stamps_required:5,reward_name:'QA coffee'}};await reload(c);assert(!visible(c,'memberPoints')&&visible(c,'stampProgress')&&c.get('stampGrid').children.length===5,'stamps-only');checks.push('stamps-only card and earned stamp grid');
  assert(c.get('headerBalanceLabel').textContent==='STAMPS'&&c.get('headerBalanceValue').textContent==='٣','stamp-only top shows stamps not points');
  assert(c.get('summaryValueColumn').hidden&&c.get('summaryReward').textContent==='QA coffee'&&c.get('walletSummary').classList.contains('stamps-mode'),'stamp reward not fake money');
+ assert(c.get('notice').textContent.includes('تحديث الأختام')&&!c.get('notice').textContent.includes('تحديث الرصيد'),'stamp-only cashier instruction');
  checks.push('stamps-only card uses stamp count and reward without money');
  c.qa.card.points_enabled=true;c.qa.card.points_balance=120;await reload(c);assert(visible(c,'memberPoints')&&visible(c,'stampProgress'),'hybrid');assert(c.get('stampGrid').children.length===5,'duplicate stamps on reload');checks.push('hybrid refresh does not duplicate stamp marks');
  assert(c.get('headerBalanceLabel').textContent==='POINTS'&&!c.get('summaryValueColumn').hidden&&c.get('summaryReward').textContent.includes('QA coffee'),'hybrid shows points and stamp reward');
+ assert(c.get('notice').textContent.includes('تحديث الرصيد والأختام'),'hybrid cashier instruction');
  checks.push('hybrid header and reward retain both programs');
  c.qa.card.branding={points_value_egp_per_point:0.10,layout:'classic',program_title:'QA Coffee Club'};
  await reload(c);
