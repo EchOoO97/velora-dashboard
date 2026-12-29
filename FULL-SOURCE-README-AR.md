@@ -9,6 +9,8 @@
 - **SQL/**: داخل `backend/sql/` لقطة **33 جدولًا (14 public + 19 velora_private)**، و**73 دالة PostgreSQL**، و**177 constraint**، و**25 index غير مبني تلقائيًا من constraints**، و**27 RLS policy**، و**trigger واحد**، وتهيئة bucket الأصول العامة للبراند. كل ده **Schema only**؛ لا توجد سجلات عملاء أو فواتير أو أعضاء أو أرصدة حقيقية.
 - **وثائق الاستخدام**: `README-LOCAL-AR.md`, `docs/velora-web-release-handoff-ar.md`, `docs/release-candidate-checklist.md`.
 
+**تقرير قبول تجربة أول محل وموانع الإطلاق:** [Web MVP Pilot Readiness](docs/WEB-MVP-PILOT-READY-AR.md) — تحديث 29 ديسمبر 2026 بعد نجاح [اختبارات واجهة GitHub](https://github.com/EchOoO97/velora-dashboard/actions/runs/52415100671) وبناء Vercel؛ Preview غير المُجهّز يظل معطّلًا عمدًا.
+
 ## موقع Velora التسويقي الجديد وتجربة الكارت
 - الصفحة العامة: `/velora-home.html`. مسار `/` يفتح الصفحة التسويقية الجديدة في نسخة البناء، بينما تظل لوحة Superadmin في `/index.html` (ولا تُفتح إلا بعد تسجيل دخول مدير المنصة). لا تغيّر روابط لوحة الإدارة الحالية أثناء اختبار الإصدار.
 - الصفحة Responsive RTL بالأخضر الداكن واللون الذهبي، وفيها أقسام تعريفية وسيناريوهات مطاعم وحلاقين، ومصمم تفاعلي يغيّر الاسم والنظام Points/Stamps واللون والمكافأة، وزر نسخ ملخص تصميم الكارت.
