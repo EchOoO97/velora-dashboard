@@ -56,7 +56,7 @@ assert.ok(!html.includes(prod)&&!html.includes(pub),'No production backend in te
 const scripts=[
  ['https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js','/__qa/inert-qrcode.js'],
  ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','/__qa/inert-tesseract.js'],
- ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','/__qa/supabase.js']
+ ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0','/__qa/supabase.js']
 ];
 for(const [from,to] of scripts){
  assert.equal(html.split(from).length,2,'Expected exact external script: '+from);
