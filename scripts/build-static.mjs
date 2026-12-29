@@ -3,6 +3,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {hardenStoreDashboard} from './store-session-hardening.mjs';
 import {hardenPointsAdjustment} from './store-points-adjustment.mjs';
+import {resolveSalesContact,compileSalesContact} from './marketing-contact.mjs';
 import {resolveDeployment,compileDeploymentText,buildOutputConfig,PRODUCTION_PROJECT_REF,PRODUCTION_PUBLISHABLE_KEY,PRODUCTION_APP_ORIGIN} from './deployment-config.mjs';
 
 // Only browser entry points belong in Vercel's public artifact. Never copy the repo root.
@@ -52,6 +53,7 @@ export function validatePublicText(name,text){
 
 export async function buildStatic(root=fileURLToPath(new URL('../',import.meta.url)),env=process.env){
  const config=resolveDeployment(env);
+ const salesContact=resolveSalesContact(env);
  const resolved=path.resolve(root),output=path.join(resolved,OUTPUT_DIRECTORY),vercelOutput=path.join(resolved,VERCEL_OUTPUT_DIRECTORY);
  // Validate and compile every input before touching an earlier build artifact.
  const sources=await Promise.all(PUBLIC_FILES.map(async name=>{
@@ -59,6 +61,7 @@ export async function buildStatic(root=fileURLToPath(new URL('../',import.meta.u
   if(!stat.isFile()||stat.isSymbolicLink())throw new Error('Expected regular public source file: '+name);
   let bytes=await readFile(source),text=bytes.toString('utf8');
   validatePublicText(name,text);
+  if(name==='velora-home.html')text=compileSalesContact(text,salesContact);
   if(config.configured)text=compileDeploymentText(name,text,config);
   if(config.configured&&name==='store-dashboard.html'){
    text=hardenPointsAdjustment(hardenStoreDashboard(text));validatePublicText(name,text);bytes=Buffer.from(text,'utf8');
