@@ -36,7 +36,7 @@
   await wait(()=>!$('reviewReady').disabled,'manual review ready');
   $('reviewReady').click();
   await wait(()=>!$('approve').disabled,'approval ready');
-  assert($('pointsEstimate').textContent.includes('45'),'points estimate from live program');
+  assert(/[٤4][٥5]/.test($('pointsEstimate').textContent),'points estimate from live program, allowing Arabic numerals: '+$('pointsEstimate').textContent);
   $('approve').click();
   await wait(()=>$('approvalStatus').textContent.includes('تم اعتماد الفاتورة')&&
    $('points').textContent.trim()==='45'&&!$('loadCustomer').disabled,'real Edge recorded invoice');
