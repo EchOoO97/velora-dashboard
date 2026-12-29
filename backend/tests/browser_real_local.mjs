@@ -61,7 +61,7 @@ assert.equal(html.split(pub).length,2,'Source contains exactly one browser key')
 html=html.replace(prod,api).replace(pub,anon);
 assert.ok(!html.includes(prod)&&!html.includes(pub),'Compiled browser test cannot use prod settings');
 html=hardenPointsAdjustment(hardenStoreDashboard(html));
-const cdn='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>';
+const cdn='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>';
 assert.equal(html.split(cdn).length,2);
 html=html.replace(cdn,'<script src="/__qa/supabase.js"></script>');
 html=html.replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'');
