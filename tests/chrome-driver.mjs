@@ -17,7 +17,7 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
   '--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-gpu',
   '--no-first-run','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'
  ],{stdio:['ignore','ignore','pipe']});
- let socket,closed=false,stderr='',sequence=0,pageSessionId,interceptionError=null,consoleResult=null,consoleError=null;const waiting=new Map();
+ let socket,closed=false,stderr='',sequence=0,pageSessionId,interceptionError=null,consoleResult=null,consoleError=null;const qaSteps=[];const waiting=new Map();
  const fail=error=>{for(const item of waiting.values()){clearTimeout(item.timer);item.reject(error)}waiting.clear()};
  try{
   const endpoint=await new Promise((resolve,reject)=>{
@@ -33,7 +33,13 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
    else if(resultViaConsole&&msg.method==='Runtime.consoleAPICalled'&&msg.sessionId===pageSessionId){
     for(const arg of msg.params?.args||[]){
      const output=arg?.value;
-     if(typeof output!=='string'||!output.startsWith('VELORA_QA_RESULT:'))continue;
+     if(typeof output!=='string')continue;
+     if(output.startsWith('VELORA_QA_STEP:')){
+      const label=output.slice('VELORA_QA_STEP:'.length);
+      if(/^[a-z_]{1,50}$/.test(label)&&qaSteps.length<50)qaSteps.push(label);
+      continue;
+     }
+     if(!output.startsWith('VELORA_QA_RESULT:'))continue;
      try{
       const parsed=JSON.parse(output.slice('VELORA_QA_RESULT:'.length));
       if(!parsed||typeof parsed!=='object'||typeof parsed.success!=='boolean'||!Array.isArray(parsed.checks))
@@ -88,7 +94,7 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
    }
    await new Promise(r=>setTimeout(r,100));
   }
-  throw Error('Browser scenario timeout; no qa-result reported');
+  throw Error('Browser scenario timeout; last safe milestones: '+(qaSteps.length?qaSteps.slice(-12).join(','):'none; script or console events may not be running'));
  }finally{
   fail(Error('Browser finished'));socket?.close();
   if(child.exitCode===null){child.kill('SIGTERM');await Promise.race([new Promise(r=>child.once('exit',r)),new Promise(r=>setTimeout(r,1000))]);if(child.exitCode===null)child.kill('SIGKILL');}
