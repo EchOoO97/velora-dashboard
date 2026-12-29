@@ -1,0 +1,54 @@
+name: Velora portable source handoff QA
+on:
+  push:
+    branches: [velora-full-source-handoff]
+    paths:
+      - 'scripts/verify-portable-source.mjs'
+      - '.github/workflows/portable-source-handoff.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-handoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Create a Git-tracked, data-free candidate snapshot
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/velora-source-candidate"
+          git archive --format=tar HEAD | tar -x -C "$RUNNER_TEMP/velora-source-candidate"
+          test ! -e "$RUNNER_TEMP/velora-source-candidate/.git"
+          test ! -e "$RUNNER_TEMP/velora-source-candidate/.vercel"
+          node scripts/verify-portable-source.mjs "$RUNNER_TEMP/velora-source-candidate"
+      - name: Prove the extracted source is buildable and privacy-gated
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/velora-source-candidate"
+          node --test tests/marketing-contact.test.mjs tests/deployment-config.test.mjs tests/edge_manifest.test.mjs
+          node scripts/build-static.mjs
+          test -s public/velora-home.html
+          test -s public/velora-deployment.json
+          test ! -e public/backend/sql/01_tables.sql
+          test ! -e public/backend/.env.example
+          test ! -e public/index.js
+      - name: Create portable source archive with integrity checksum
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          zip -q -r -X velora-source-candidate.zip velora-source-candidate -x 'velora-source-candidate/public/*' 'velora-source-candidate/.vercel/*'
+          unzip -t velora-source-candidate.zip | tail -n 1
+          sha256sum velora-source-candidate.zip | tee velora-source-candidate.sha256
+          test -s velora-source-candidate.zip
+      - name: Upload candidate for QA handoff only
+        uses: actions/upload-artifact@v4
+        with:
+          name: velora-source-candidate
+          path: |
+            ${{ runner.temp }}/velora-source-candidate.zip
+            ${{ runner.temp }}/velora-source-candidate.sha256
+          retention-days: 7
+          if-no-files-found: error
