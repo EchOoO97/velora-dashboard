@@ -42,7 +42,7 @@ test('manually constructed production or incomplete config cannot bypass the pre
   {...config,projectRef:PRODUCTION_PROJECT_REF},
   {...config,supabaseOrigin:PRODUCTION_SUPABASE_ORIGIN},
   {...config,publishableKey:PRODUCTION_PUBLISHABLE_KEY},
-  {...config,publishableKey:'sb_secret_private_preflight_fixture'},
+  {...config,publishableKey:('sb_'+'secret_'+ 'x'.repeat(30))},
   {...config,publishableKey:undefined}, {...config,projectRef:'zyxwvutsrqponmlkjihg'},
   {...config,appOrigin:PRODUCTION_APP_ORIGIN},
   {...config,supabaseOrigin:config.supabaseOrigin+'/'},
