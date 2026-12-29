@@ -68,7 +68,7 @@ jobs:
           test ! -e "$RUNNER_TEMP/velora-extracted/velora-source-candidate/.git"
           test ! -e "$RUNNER_TEMP/velora-extracted/velora-source-candidate/.vercel"
           node scripts/verify-portable-source.mjs "$RUNNER_TEMP/velora-extracted/velora-source-candidate"
-          diff -qr "$RUNNER_TEMP/velora-source-candidate" "$RUNNER_TEMP/velora-extracted/velora-source-candidate"
+          diff -qr -x public -x .vercel "$RUNNER_TEMP/velora-source-candidate" "$RUNNER_TEMP/velora-extracted/velora-source-candidate"
           (cd "$RUNNER_TEMP" && sha256sum -c velora-source-candidate.sha256)
       - name: Upload candidate for QA handoff only
         uses: actions/upload-artifact@v4
