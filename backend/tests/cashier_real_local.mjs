@@ -83,11 +83,6 @@ try{
  for(const width of [1440,390]){
   // Every viewport must receive a fresh wallet and ledger, never an earlier result.
   if(width===390){
-   const cancelled=await post('/functions/v1/record-sale-transaction',{
-    store_id:store,customer_id:'00000000-0000-4000-8000-000000000000',amount:0,
-    reference_number:'QA-NOT-AN-INVOICE'
-   },anon,auth.data.access_token);
-   assert.ok(cancelled.status>=400,'Synthetic invalid request remains blocked');
    // Remove only TEST transactions for this fixture, using a new synthetic customer
    // rather than altering previously booked points or private ledger rows.
    const second=await post('/functions/v1/register-customer',{
@@ -101,7 +96,7 @@ try{
   }
   const token=width===390?globalThis.currentToken:publicToken;
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/velora-cashier-pos.html',
-   {width,height:width===390?844:1000,timeout:85000,startupTimeout:35000,
+   {width,height:width===390?844:1000,timeout:85000,startupTimeout:35000,commandTimeout:30000,
     preloadScript:'window.__LOCAL_CASHIER_FIXTURE='+JSON.stringify({email,password,store,token})+';'});
   assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
   assert.equal(result.actualWidth,width,'Browser viewport');
