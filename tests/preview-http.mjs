@@ -13,7 +13,7 @@ export function previewOrigin(value){
     url.search||url.hash||value!==url.origin&&value!==url.origin+'/')
     throw Error('Preview must be a canonical HTTPS origin without credentials or paths');
  const host=url.hostname;
- if(!/^velora-dashboard-[a-z0-9-]+\.vercel\.app$/.test(host)||host===PROD_SITE)
+ if(!/^velora-dashboard-[a-z0-9-]+-echooo97\.vercel\.app$/.test(host)||host===PROD_SITE)
     throw Error('Only an explicit Velora Vercel preview deployment is accepted');
  return url.origin;
 }
