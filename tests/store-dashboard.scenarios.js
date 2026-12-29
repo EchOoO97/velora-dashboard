@@ -31,6 +31,21 @@
     try{assert(localStorage.getItem('velora-store-theme')===(!was?'dark':'light'),'theme choice persisted')}catch(e){if(e.name!=='SecurityError')throw e}
     toggle.click();
     assert((document.documentElement.dataset.theme==='dark')===was,'theme can be restored');
+   }else if(['launch-points','launch-stamps'].includes(qa.mode)){
+    nav('launch');
+    await wait(()=>document.querySelector('#sectionContent .v-launch-progress')&&document.querySelector('#sectionContent').getAttribute('aria-busy')==='false');
+    assert(calls('store-launch-readiness').length===1&&calls('store-launch-readiness')[0].body.store_id==='store-a','launch status scoped to selected merchant');
+    const progress=document.querySelector('#sectionContent progress'),content=document.querySelector('#sectionContent').textContent;
+    if(qa.mode==='launch-stamps'){
+      assert(progress.max===2&&progress.value===2,'stamps-only does not require a first sale before onboarding');
+      assert(content.includes('اختيارية للأختام')&&content.includes('إضافة واستبدال الختم'),'stamps guide separate manual earn and redemption');
+      assert(!content.includes('النظام الحالي: Points'),'stamps mode reflected in UI');
+    }else{
+      assert(progress.max===4&&progress.value===3,'points program requires a first completed invoice');
+      assert(content.includes('أول فاتورة مكتملة')&&!content.includes('اختيارية للأختام'),'points launch keeps first sale requirement');
+    }
+    assert(content.includes('مؤشر إعداد النشاط وليس شهادة جاهزية'),'do not claim native wallet or device launch readiness');
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'launch checklist fits mobile');
    }else if(['overview','admin'].includes(qa.mode)){
     assert(qa.calls.some(c=>c.auth==='getUser'),'verify saved user');assert($('storeChooser').options.length===2,'two scoped stores');assert(calls('get-store-overview')[0].body.store_id==='store-a','overview scoped');
     changeStore('store-b');await wait(()=>$('storeName').textContent==='Beta Studio'&&$('homeContent').getAttribute('aria-busy')==='false');assert(calls('get-store-overview').at(-1).body.store_id==='store-b','second store scoped');
