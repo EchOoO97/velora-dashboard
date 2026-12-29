@@ -4,20 +4,21 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 // Dependency-free CDP runner: emulate the real viewport instead of Chrome CLI's minimum window width.
-export async function runChromePage(url,{width=1440,height=1000,timeout=25000,startupTimeout=25000,commandTimeout=10000,preloadScript=null,interceptRequest=null,resultViaConsole=false}={}){
+export async function runChromePage(url,{width=1440,height=1000,timeout=25000,startupTimeout=25000,commandTimeout=10000,preloadScript=null,interceptRequest=null,resultViaConsole=false,expectedConfirmText=null}={}){
  if(![1440,390].includes(width)||!Number.isInteger(height)||height<500)throw Error('Unsupported QA viewport');
  if(!Number.isInteger(startupTimeout)||startupTimeout<1000||startupTimeout>45000)throw Error('Invalid Chrome startup window');
  if(!Number.isInteger(commandTimeout)||commandTimeout<1000||commandTimeout>45000)throw Error('Invalid CDP command deadline');
  if(preloadScript!==null&&typeof preloadScript!=='string')throw Error('QA preload must be JavaScript text');
  if(interceptRequest!==null&&typeof interceptRequest!=='function')throw Error('QA request interceptor must be a function');
  if(typeof resultViaConsole!=='boolean')throw Error('Invalid browser result transport');
+ if(expectedConfirmText!==null&&(typeof expectedConfirmText!=='string'||expectedConfirmText.length<5||expectedConfirmText.length>180))throw Error('Invalid expected browser confirmation');
  const origin=new URL(url);if(origin.hostname!=='127.0.0.1')throw Error('QA browser is restricted to the local fixture server');
  const profile=await mkdtemp(path.join(tmpdir(),'velora-chrome-'));
  const child=spawn(process.env.CHROME_BIN||'google-chrome',[
   '--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-gpu',
   '--no-first-run','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'
  ],{stdio:['ignore','ignore','pipe']});
- let socket,closed=false,stderr='',sequence=0,pageSessionId,interceptionError=null,consoleResult=null,consoleError=null;const qaSteps=[];const waiting=new Map();
+ let socket,closed=false,stderr='',sequence=0,pageSessionId,interceptionError=null,consoleResult=null,consoleError=null;const qaSteps=[];let dialogsSeen=0,dialogError=null;const waiting=new Map();
  const fail=error=>{for(const item of waiting.values()){clearTimeout(item.timer);item.reject(error)}waiting.clear()};
  try{
   const endpoint=await new Promise((resolve,reject)=>{
@@ -47,6 +48,15 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
       consoleResult=parsed;
      }catch(error){consoleError=Error('Invalid browser acceptance message: '+String(error?.message||error));}
     }
+   }
+   else if(msg.method==='Page.javascriptDialogOpening'&&msg.sessionId===pageSessionId){
+    const dialog=msg.params||{};
+    const approved=expectedConfirmText!==null&&dialogsSeen===0&&dialog.type==='confirm'&&dialog.message===expectedConfirmText;
+    dialogsSeen++;
+    if(!approved)dialogError=Error('Unexpected browser confirmation; real cashier dialogue was not auto-approved');
+    void call('Page.handleJavaScriptDialog',{accept:approved},pageSessionId).catch(()=>{
+     dialogError=Error('Unable to handle browser confirmation safely');
+    });
    }
    else if(interceptRequest&&msg.method==='Fetch.requestPaused'&&msg.sessionId===pageSessionId){
     void (async()=>{
@@ -79,9 +89,10 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
   const started=Date.now();
   while(Date.now()-started<timeout){
    if(interceptionError)throw interceptionError;
+   if(dialogError)throw dialogError;
    if(consoleError)throw consoleError;
    if(resultViaConsole){
-    if(consoleResult)return {...consoleResult,actualWidth:width};
+    if(consoleResult){if(expectedConfirmText!==null&&dialogsSeen!==1)throw Error('Expected one real cashier confirmation');return {...consoleResult,actualWidth:width};}
    }else{
     const output=await call('Runtime.evaluate',{expression:"document.getElementById('qa-result')?.textContent||''",returnByValue:true},sessionId);
     if(output.result?.value){
