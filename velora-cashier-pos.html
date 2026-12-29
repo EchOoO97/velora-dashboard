@@ -355,7 +355,12 @@ function updateSummary(){
   $("pendingSaleInfo").textContent=pending?"طلب سابق: "+pending.reference_number+" · "+pending.amount+" — تحقق من حالته قبل تسجيل فاتورة جديدة.":"";
   $("checkSale").disabled=$("closeSale").disabled=busy||scanningInvoice||!pending;
   $("retrySale").disabled=busy||scanningInvoice||!pending||selectedCustomer?.customer_id!==pending.customer_id||window.veloraEmployee?.branchReady===false||(window.veloraEmployee?.branch_id??null)!==pending.branch_id;
-  const v=Number($("invoiceTotal").value);$("pointsEstimate").textContent=approved?"":estimateRate!==null&&Number.isFinite(v)&&v>0&&Number.isSafeInteger(Math.floor(v*estimateRate))?"النقاط المتوقعة: "+Math.floor(v*estimateRate).toLocaleString("ar-EG")+" نقطة (الحساب النهائي على الخادم)":"";
+  const v=Number($("invoiceTotal").value);
+  const stampOnly=stampState?.enabled&&stampState?.points_enabled===false&&stampState?.storeId===window.veloraEmployee?.store_id&&stampState?.customerId===selectedCustomer?.customer_id;
+  $("pointsEstimate").textContent=approved?"":stampOnly
+    ?"نظام الأختام: اعتماد الفاتورة لا يضيف ختمًا تلقائيًا. أضف ختم الزيارة من قسم الأختام بعد التحقق من الإيصال."
+    :estimateRate!==null&&Number.isFinite(v)&&v>0&&Number.isSafeInteger(Math.floor(v*estimateRate))
+      ?"النقاط المتوقعة: "+Math.floor(v*estimateRate).toLocaleString("ar-EG")+" نقطة (الحساب النهائي على الخادم)":"";
   updateRewardControls();stampControls();creditControls();
   if(!selectedCustomer&&!invoiceImage&&!invoiceData){$("summary").textContent="اختار عميل واقرأ الفاتورة علشان تظهر ملخص العملية هنا.";return;}
   $("summary").innerHTML=
@@ -397,7 +402,14 @@ async function submitSale(request){
   if(!currentCashier(epoch,e))return;
   if(!data?.success)throw Error("تعذر تأكيد الفاتورة.");
   sessionStorage.removeItem(key);approved=true;reviewed=false;customer.points_balance=data.new_balance;if(selectedCustomer===customer)$("points").textContent=data.new_balance;
-  setStatus("approvalStatus",data.status==="cancelled"?"الفاتورة السابقة ملغاة؛ لم تُضف نقاط جديدة.":(data.replayed?"تم تأكيد الطلب السابق بدون تكرار. ":"تم اعتماد الفاتورة. ")+"النقاط المكتسبة: "+data.points_earned+" · الرصيد: "+data.new_balance,data.status==="cancelled"?"bad":"good");
+  const stampOnlySale=stampState?.enabled&&stampState?.points_enabled===false&&stampState?.storeId===e.store_id&&stampState?.customerId===customer.customer_id;
+  const completion=data.status==="cancelled"
+    ?"الفاتورة السابقة ملغاة؛ لم تُضاف مكافآت جديدة."
+    :(data.replayed?"تم تأكيد الطلب السابق بدون تكرار. ":"تم اعتماد الفاتورة. ")
+      +(stampOnlySale
+        ?"نظام أختام: لم يُضف ختم تلقائيًا. يمكن إضافة ختم زيارة مؤهلة من قسم الأختام."
+        :"النقاط المكتسبة: "+data.points_earned+" · الرصيد: "+data.new_balance);
+  setStatus("approvalStatus",completion,data.status==="cancelled"?"bad":"good");
   await Promise.allSettled([refreshCashierTier(),reloadCredit()]);
  }catch(err){if(currentCashier(epoch,e))setStatus("approvalStatus","تعذر التأكيد: "+err.message+(readSalePending()?" — تحقق من حالة الطلب السابق، أو اختر نفس العميل والفرع لاستكماله.":" — راجع سجل المعاملات."),"bad")}
  finally{if(currentCashier(epoch,e)){busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;updateSummary()}}
