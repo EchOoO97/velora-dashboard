@@ -29,7 +29,7 @@ const server=createServer((req,res)=>{
  if(!item){res.statusCode=404;res.end();return;}
  res.setHeader('Content-Type',item[0]+'; charset=utf-8');res.end(item[1]);
 });
-const cases=[['journey',18],['initial-absent-session',1],['initial-expired-session',1],['inactive-memberships',1],['inactive-stores',1],['missing-assigned-branch',1],['inactive-assigned-branch',1],['lifecycle-loss-after-review',1],['lifecycle-late-customer',1],['lifecycle-late-initialization',1],['lifecycle-identity-replacement',1],['lifecycle-late-sale',1],['lifecycle-same-user-events',1],['lifecycle-old-sale-new-session',1],['lifecycle-stamp-refresh',1],['lifecycle-late-sign-in',1]];
+const cases=[['journey',19],['initial-absent-session',1],['initial-expired-session',1],['inactive-memberships',1],['inactive-stores',1],['missing-assigned-branch',1],['inactive-assigned-branch',1],['lifecycle-loss-after-review',1],['lifecycle-late-customer',1],['lifecycle-late-initialization',1],['lifecycle-identity-replacement',1],['lifecycle-late-sale',1],['lifecycle-same-user-events',1],['lifecycle-old-sale-new-session',1],['lifecycle-stamp-refresh',1],['lifecycle-late-sign-in',1]];
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try{
  for(const width of [1440,390]){
