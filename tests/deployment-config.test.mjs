@@ -104,19 +104,24 @@ test('compiler rejects missing duplicate unexpected and already compiled configu
  const admin=read('assets/platform-admin.js');
  assert.throws(()=>compileDeploymentText('assets/platform-admin.js',admin.replace(PRODUCTION_APP_ORIGIN,'https://changed.invalid'),STAGING_CONFIG));
 });
-test('generated effective headers retain private caching and strict exact-origin platform and activation policies',()=>{
- const root=headersFor('/',STAGING_CONFIG),index=headersFor('/index.html',STAGING_CONFIG);assert.deepEqual(root,index);
- for(const file of ['index.html','store-dashboard.html','velora-cashier-pos.html','velora-invoice-ocr.html','register.html','card.html','owner-activate.html','registration-qr.html','velora-deployment.json']){
+test('generated effective headers isolate public marketing and protect platform/activation pages',()=>{
+ const root=headersFor('/',STAGING_CONFIG),index=headersFor('/index.html',STAGING_CONFIG);
+ assert.notDeepEqual(root,index);
+ assert.ok(root['content-security-policy'].includes("connect-src 'none'"));
+ for(const file of ['index.html','store-dashboard.html','velora-cashier-pos.html','velora-invoice-ocr.html','register.html','card.html','owner-activate.html','registration-qr.html','velora-deployment.json','velora-home.html']){
   const h=headersFor('/'+file,STAGING_CONFIG);assert.equal(h['cache-control'],'no-store');assert.equal(h['referrer-policy'],'no-referrer');assert.equal(h['x-frame-options'],'DENY');assert.equal(h['x-content-type-options'],'nosniff');
  }
- for(const pathname of ['/','/index.html','/owner-activate.html']){
+ for(const pathname of ['/index.html','/owner-activate.html']){
   const csp=headersFor(pathname,STAGING_CONFIG)['content-security-policy'];
   assert.ok(csp.includes("default-src 'none'")&&csp.includes("script-src-attr 'none'")&&csp.includes("frame-ancestors 'none'"));
   const script=csp.split(';').find(x=>x.trim().startsWith('script-src '));assert.ok(!script.includes('unsafe-inline')&&!script.includes('unsafe-eval'));
   const connect=csp.split(';').find(x=>x.trim().startsWith('connect-src '));assert.ok(connect.includes(STAGING_CONFIG.supabaseOrigin));assert.ok(!connect.includes(PRODUCTION_PROJECT_REF)&&!connect.includes('*'));
  }
- const blocked=headersFor('/',resolveDeployment({}));assert.ok(blocked['content-security-policy'].includes("script-src 'none'"));assert.ok(blocked['content-security-policy'].includes("connect-src 'none'"));assert.ok(blocked['permissions-policy'].includes('camera=()'));
+ const blocked=headersFor('/',resolveDeployment({}));assert.ok(blocked['content-security-policy'].includes("script-src 'self'"));assert.ok(blocked['content-security-policy'].includes("connect-src 'none'"));assert.ok(blocked['permissions-policy'].includes('camera=()'));
+ const blockedAdmin=headersFor('/index.html',resolveDeployment({}));
+ assert.ok(blockedAdmin['content-security-policy'].includes("script-src 'none'"));
 });
+
 test('Build Output API routes exactly match policies and route homepage to marketing',()=>{
  for(const config of [resolveDeployment({}),SOURCE_CONFIG,STAGING_CONFIG]){
   const output=buildOutputConfig(config),rules=deploymentHeaders(config);assert.equal(output.version,3);
