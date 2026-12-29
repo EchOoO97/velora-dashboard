@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {runChromePage} from './chrome-driver.mjs';
 import {deploymentHeaders} from '../scripts/deployment-config.mjs';
+import {resolveSalesContact,compileSalesContact} from '../scripts/marketing-contact.mjs';
 const file=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const source=file('velora-home.html');
 assert.ok(!source.includes('id="qa-result"'),'test hook may not ship in marketing');
@@ -32,6 +33,13 @@ const server=createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try{
+ for(const variant of [
+  {name:'no-contact',env:{}},
+  {name:'whatsapp',env:{VELORA_SALES_WHATSAPP:'201012345678'}},
+  {name:'email',env:{VELORA_SALES_EMAIL:'sales@velora.example'}}
+ ]){
+  const sourceWithContact=compileSalesContact(html,resolveSalesContact(variant.env));
+  contents.set('/velora-home.html',['text/html',sourceWithContact]);
  for(const width of [1440,390]){
   const external=[];
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/velora-home.html',{
@@ -45,6 +53,7 @@ try{
   assert.equal(result.actualWidth,width);
   assert.ok(result.checks.length>=20,'Insufficient interaction checks');
   assert.deepEqual(external,[]);
-  console.log('PASS offline VELORA marketing '+width+'px: '+result.checks.length+' UI/privacy checks');
+  console.log('PASS offline VELORA marketing '+variant.name+' '+width+'px: '+result.checks.length+' UI/privacy checks');
+ }
  }
 }finally{await new Promise(resolve=>server.close(resolve))}
