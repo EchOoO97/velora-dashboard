@@ -7,7 +7,7 @@ import {runChromePage} from './chrome-driver.mjs';
 const server=createServer((_req,res)=>{
  res.setHeader('Content-Type','text/html; charset=utf-8');
  res.setHeader('Cache-Control','no-store');
- res.end('<!doctype html><html><body><script>console.log("VELORA_QA_STEP:scenario_loaded");'+
+ res.end('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><script>console.log("VELORA_QA_STEP:scenario_loaded");'+
  'console.log("VELORA_QA_RESULT:"+JSON.stringify({success:true,checks:["console transport",' +
  'innerWidth===390?"mobile viewport":"desktop viewport"],innerWidth:window.innerWidth}));</script></body></html>');
 });
