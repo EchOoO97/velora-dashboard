@@ -55,9 +55,11 @@
   const result=document.createElement('pre');
   result.id='qa-result';result.textContent=JSON.stringify({success:true,checks});
   document.body.append(result);
+  console.log('VELORA_QA_RESULT:'+result.textContent);
  }catch(error){
   const result=document.createElement('pre');
   result.id='qa-result';result.textContent=JSON.stringify({success:false,checks,error:error.message,errors});
   document.body.append(result);
+  console.log('VELORA_QA_RESULT:'+result.textContent);
  }
 })();
