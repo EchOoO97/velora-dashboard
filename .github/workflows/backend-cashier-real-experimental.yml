@@ -1,15 +1,30 @@
-name: Velora cashier true browser E2E (experimental)
+name: Velora cashier full-stack browser acceptance
 on:
   push:
     branches: [velora-full-source-handoff]
     paths:
+      - 'velora-cashier-pos.html'
+      - 'backend/sql/**'
+      - 'backend/supabase/functions/**'
+      - 'backend/supabase/config.toml'
+      - 'backend/scripts/install-local-sql.sh'
+      - 'backend/tests/cashier_real_local.mjs'
+      - 'backend/tests/cashier_real_local.scenario.js'
+      - 'tests/chrome-driver.mjs'
+      - '.github/workflows/backend-cashier-real-experimental.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'velora-cashier-pos.html'
+      - 'backend/sql/**'
+      - 'backend/supabase/functions/**'
       - 'backend/tests/cashier_real_local.mjs'
       - 'backend/tests/cashier_real_local.scenario.js'
       - 'tests/chrome-driver.mjs'
       - '.github/workflows/backend-cashier-real-experimental.yml'
   workflow_dispatch:
 concurrency:
-  group: velora-experimental-cashier-${{ github.ref }}
+  group: velora-cashier-fullstack-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
