@@ -24,6 +24,18 @@ jobs:
           test ! -e "$RUNNER_TEMP/velora-source-candidate/.git"
           test ! -e "$RUNNER_TEMP/velora-source-candidate/.vercel"
           node scripts/verify-portable-source.mjs "$RUNNER_TEMP/velora-source-candidate"
+      - name: Negative test - block an accidentally bundled fake service secret
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/velora-source-candidate"
+          printf 'sb_secret_%030d\n' 0 > "$candidate/__qa_secret_negative.md"
+          if node scripts/verify-portable-source.mjs "$candidate" > "$RUNNER_TEMP/velora-secret-negative.log" 2>&1; then
+            echo "Source QA accepted a synthetic private key - refuse ZIP" >&2
+            exit 1
+          fi
+          grep -q "Potential Supabase service secret" "$RUNNER_TEMP/velora-secret-negative.log"
+          rm -f "$candidate/__qa_secret_negative.md"
+          node scripts/verify-portable-source.mjs "$candidate"
       - name: Prove the extracted source is buildable and privacy-gated
         run: |
           set -euo pipefail
