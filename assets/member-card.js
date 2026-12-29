@@ -136,6 +136,11 @@ function render(d,ticket,token){
   text('referralText',TEXT.earn+ref.bonus_points+TEXT.referral+ref.min_purchase+TEXT.review);$('referralLink').value=share.href;$('referralPanel').hidden=false;
   $('copyReferral').onclick=async()=>{if(!current(ticket))return;try{await navigator.clipboard.writeText(share.href);if(current(ticket))text('referralStatus',TEXT.linkCopied);}catch{if(current(ticket)){$('referralLink').hidden=false;$('referralLink').select();text('referralStatus',TEXT.linkManual);}}};
  }
+ text('notice',d.points_enabled===false
+  ?'اضغط تحديث الأختام بعد اعتماد زيارتك من الكاشير. لا يمكن إضافة الأختام من صفحة العميل.'
+  :validStamps
+   ?'اضغط تحديث الرصيد والأختام بعد اعتماد العملية من الكاشير. لا يمكن إضافة المكافآت من صفحة العميل.'
+   :'اضغط تحديث الرصيد بعد اعتماد الفاتورة. لا يمكن إضافة النقاط من صفحة العميل.');
  $('card').hidden=false;$('qrPanel').hidden=false;$('notice').hidden=false;copy.hidden=false;
  try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:270,height:270,colorDark:'#111',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});}
  catch{$('qrcode').replaceChildren();text('qrcode',TEXT.qr);}
