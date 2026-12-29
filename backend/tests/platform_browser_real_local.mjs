@@ -46,7 +46,7 @@ assert.equal(js.split(production).length,2,'Exactly one platform backend origin'
 assert.equal(js.split(publishable).length,2,'Exactly one platform frontend key');
 js=js.replace(production,api).replace(publishable,anon);
 assert.ok(!js.includes(production)&&!js.includes(publishable),'No production client settings in local UI');
-const cdn='<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>';
+const cdn='<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>';
 assert.equal(html.split(cdn).length,2,'Original browser SDK tag changed');
 html=html.replace(cdn,'<script defer src="/__qa/supabase.js"></script>');
 html=html.replace('</body>','<script defer src="/__qa/platform-scenario.js"></script></body>');
