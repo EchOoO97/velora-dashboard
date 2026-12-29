@@ -151,12 +151,12 @@ const views={
    {label:"فريق العمل",done:d.staff>0,detail:fmt(d.staff)+" مدير أو كاشير نشط · المالك يستطيع التشغيل أيضًا",optional:true,action:()=>render("employees")},
    {label:"الفروع",done:d.branches>0,detail:fmt(d.branches)+" فرع نشط · اختياري لنشاط بفرع واحد",optional:true,action:()=>render("branches")},
    {label:"أول عضوية",done:d.customers>0,detail:fmt(d.customers)+" عميل نشط",action:()=>settings("join")},
-   {label:"أول فاتورة مكتملة",done:d.completed_sales>0,detail:fmt(d.completed_sales)+" فاتورة مكتملة",action:()=>render("transactions")}
+   {label:d.mode==="stamps"?"تجربة فاتورة (اختيارية للأختام)":"أول فاتورة مكتملة",done:d.completed_sales>0,detail:d.mode==="stamps"?"الفاتورة لا تضيف ختمًا تلقائيًا؛ جرّب إضافة ختم زيارة مؤهلة من الكاشير بشكل مستقل.":fmt(d.completed_sales)+" فاتورة مكتملة",optional:d.mode==="stamps",action:()=>d.mode==="stamps"?window.location.assign("velora-cashier-pos.html"):render("transactions")}
   ];
   const required=items.filter(x=>!x.optional),done=required.filter(x=>x.done).length;
   const progress=node("progress",{max:required.length,value:done,className:"v-launch-progress"});
   const cards=items.map(x=>node("article",{className:"v-launch-item"},node("div",{className:"v-launch-state",text:x.done?"✓ مكتمل":x.optional?"اختياري":"لم يكتمل"}),node("h3",{text:x.label}),node("p",{text:x.detail}),button("فتح الإعداد",x.action)));
-  host.replaceChildren(node("h3",{text:"خطوات تجهيز "+store.name}),notice("مؤشر إعداد النشاط وليس شهادة جاهزية للإطلاق. لا يتحقق من جودة الصور أو الكاميرا أو المحافظ الرقمية."),node("div",{className:"v-launch-summary"},node("strong",{text:fmt(done)+" / "+fmt(required.length)+" من خطوات التشغيل الأساسية"}),progress),node("div",{className:"v-launch-grid"},cards),node("div",{className:"toolbar"},button("QR تسجيل العملاء",()=>settings("join")),node("a",{className:"btn",href:"velora-cashier-pos.html",text:"فتح نقطة البيع"}),button("تحديث حالة التجهيز",reload)));
+  host.replaceChildren(node("h3",{text:"خطوات تجهيز "+store.name}),notice("مؤشر إعداد النشاط وليس شهادة جاهزية للإطلاق. "+(d.mode==="stamps"?"لبرنامج الأختام: يجب تجربة إضافة واستبدال الختم عند الكاشير بشكل مستقل، ولا تشترط فاتورة لبدء البرنامج. ":"")+"لا يتحقق من جودة الصور أو الكاميرا أو المحافظ الرقمية."),node("div",{className:"v-launch-summary"},node("strong",{text:fmt(done)+" / "+fmt(required.length)+" من خطوات التشغيل الأساسية"}),progress),node("div",{className:"v-launch-grid"},cards),node("div",{className:"toolbar"},button("QR تسجيل العملاء",()=>settings("join")),node("a",{className:"btn",href:"velora-cashier-pos.html",text:"فتح نقطة البيع"}),button("تحديث حالة التجهيز",reload)));
  },
  async employees(host,call,store,reload){
   const d=await call(store.role==="owner"?"list-employees":"get-store-members");
