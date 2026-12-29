@@ -45,6 +45,19 @@ jobs:
           unzip -t velora-source-candidate.zip | tail -n 1
           sha256sum velora-source-candidate.zip | tee velora-source-candidate.sha256
           test -s velora-source-candidate.zip
+      - name: Re-extract archive and verify exact handoff payload
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/velora-extracted"
+          unzip -q "$RUNNER_TEMP/velora-source-candidate.zip" -d "$RUNNER_TEMP/velora-extracted"
+          test -s "$RUNNER_TEMP/velora-extracted/velora-source-candidate/backend/sql/01_tables.sql"
+          test -s "$RUNNER_TEMP/velora-extracted/velora-source-candidate/velora-home.html"
+          test ! -e "$RUNNER_TEMP/velora-extracted/velora-source-candidate/public"
+          test ! -e "$RUNNER_TEMP/velora-extracted/velora-source-candidate/.git"
+          test ! -e "$RUNNER_TEMP/velora-extracted/velora-source-candidate/.vercel"
+          node scripts/verify-portable-source.mjs "$RUNNER_TEMP/velora-extracted/velora-source-candidate"
+          diff -qr "$RUNNER_TEMP/velora-source-candidate" "$RUNNER_TEMP/velora-extracted/velora-source-candidate"
+          (cd "$RUNNER_TEMP" && sha256sum -c velora-source-candidate.sha256)
       - name: Upload candidate for QA handoff only
         uses: actions/upload-artifact@v4
         with:
