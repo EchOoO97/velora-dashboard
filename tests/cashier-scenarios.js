@@ -195,6 +195,13 @@
   const lookups=calls('cashier-get-customer').length;
   set('tokenInput','https://example.invalid/card.html?token='+qa.tokens.a+'#token='+qa.tokens.b);q('#loadCustomer').click();await tick();assert(calls('cashier-get-customer').length===lookups,'ambiguous QR must not call API');assert(q('#customerBox').style.display==='none','invalid card hidden');checks.push('ambiguous QR rejected before API');
   await load(location.origin+'/card.html#token='+qa.tokens.a,'QA Member One');assert(calls('cashier-get-customer').at(-1).body.store_id===qa.ids.storeA,'lookup store scope');checks.push('fragment card link resolves scoped customer');
+  await load(qa.tokens.a.toUpperCase(),'QA Member One');
+  assert(calls('cashier-get-customer').at(-1).body.public_token===qa.tokens.a,'raw uppercase QR normalized');
+  await load('card.html?token='+qa.tokens.a,'QA Member One');
+  assert(calls('cashier-get-customer').at(-1).body.public_token===qa.tokens.a,'legacy query card link normalized');
+  await load('https://merchant.example.invalid/card.html#token='+qa.tokens.a,'QA Member One');
+  assert(calls('cashier-get-customer').at(-1).body.store_id===qa.ids.storeA,'branded card origin cannot change tenant scope');
+  checks.push('raw QR, legacy query and branded fragment URLs resolve scoped customer');
   invoice('QA-INVALID','0');assert(q('#approve').disabled,'zero amount denied');set('invoiceTotal','1.234');q('#reviewReady').click();assert(q('#approve').disabled,'excess precision denied');set('invoiceTotal','125');set('invoiceNumber','');q('#reviewReady').click();assert(q('#approve').disabled,'missing reference denied');checks.push('manual invoice validation before approval');
   set('invoiceNumber','QA-FIRST');q('#reviewReady').click();assert(!q('#approve').disabled,'review unlocks');set('invoiceTotal','100');assert(q('#approve').disabled,'edit must invalidate review');q('#reviewReady').click();assert(!q('#approve').disabled,'review again');checks.push('edited totals require new review');
   window.confirm=()=>false;const writes=calls('record-sale-transaction').length;q('#approve').click();await tick();assert(calls('record-sale-transaction').length===writes,'confirmation canceled write');window.confirm=()=>true;checks.push('sale requires explicit confirmation');
@@ -207,7 +214,12 @@
   qa.holdCustomer=qa.tokens.a;set('tokenInput',qa.tokens.a);q('#loadCustomer').click();await wait(()=>qa.releaseCustomer,'hold first customer');await load(qa.tokens.b,'QA Member Two');qa.releaseCustomer();await tick();assert(q('#customerName').textContent==='QA Member Two'&&q('#points').textContent==='0','stale customer overwritten');checks.push('late customer lookup cannot replace newer customer');
   qa.holdCustomer=qa.tokens.a;set('tokenInput',qa.tokens.a);q('#loadCustomer').click();await wait(()=>qa.releaseCustomer,'hold cross store');await changeStore(qa.ids.storeB);qa.releaseCustomer();await tick();assert(q('#customerBox').style.display==='none'&&q('#approve').disabled,'old store customer hidden');checks.push('store switch rejects late customer response');
   await load(qa.tokens.c,'QA Stamp Member');assert(q('#cashierPoints').classList.contains('hidden')&&!q('#stampPanel').classList.contains('hidden'),'stamps visibility');assert(q('#stampRedeem').disabled,'insufficient stamps');set('stampReceipt','QA-S1');q('#stampEarn').click();await wait(()=>qa.stamps===1&&!q('#stampEarn').disabled,'stamp one');assert(q('#stampRedeem').disabled,'one stamp insufficient');set('stampReceipt','QA-S2');q('#stampEarn').click();await wait(()=>qa.stamps===2&&!q('#stampRedeem').disabled,'stamp two');q('#stampRedeem').click();await wait(()=>qa.stamps===0&&!q('#stampEarn').disabled,'stamp redeemed');checks.push('stamps-only progress and threshold redemption');
-  invoice('QA-STAMPS-SALE','20');q('#approve').click();await wait(()=>qa.sales.size===3&&!q('#loadCustomer').disabled,'stamp mode sale');assert([...qa.sales.values()].at(-1).points_earned===0&&qa.clients.get(qa.tokens.c).points_balance===0&&qa.stamps===0,'stamp sale must not invent points or automatic stamps');checks.push('stamps-only invoice earns zero points and no automatic stamp');
+  invoice('QA-STAMPS-SALE','20');
+  assert(q('#pointsEstimate').textContent.includes('لا يضيف ختمًا تلقائيًا')&&!q('#pointsEstimate').textContent.includes('النقاط المتوقعة'),'stamp invoice preview must not promise automatic stamp or points');
+  q('#approve').click();await wait(()=>qa.sales.size===3&&!q('#loadCustomer').disabled,'stamp mode sale');
+  assert([...qa.sales.values()].at(-1).points_earned===0&&qa.clients.get(qa.tokens.c).points_balance===0&&qa.stamps===0,'stamp sale must not invent points or automatic stamps');
+  assert(q('#approvalStatus').textContent.includes('لم يُضف ختم تلقائيًا')&&!q('#approvalStatus').textContent.includes('النقاط المكتسبة'),'stamp sale receipt clearly requires separate staff stamp approval');
+  checks.push('stamps-only invoice earns zero points, no automatic stamp, and honest cashier messages');
   await changeStore(qa.ids.storeA);await load(qa.tokens.a,'QA Member One');assert(q('#points').textContent==='200'&&window.veloraEmployee.branch_id===qa.ids.branch,'mode switching retains balance and assignment');checks.push('return to points store preserves balance');
   assert(document.documentElement.scrollWidth<=innerWidth+1,'page horizontal overflow');checks.push('cashier layout fits actual viewport');
   }
