@@ -28,3 +28,5 @@ CREATE INDEX registration_buckets_expiry_idx ON velora_private.registration_buck
 CREATE INDEX stamp_event_customer_idx ON velora_private.stamp_events USING btree (store_id, customer_id, created_at DESC);
 CREATE UNIQUE INDEX stamp_event_store_ref_uidx ON velora_private.stamp_events USING btree (store_id, reference_number) WHERE (event_type = 'earn'::text);
 CREATE INDEX wallet_sync_due_idx ON velora_private.wallet_sync_registry USING btree (provider, next_attempt_at, issuance_id);
+
+CREATE INDEX notification_drafts_store_created ON public.notification_drafts(store_id,created_at DESC,id);

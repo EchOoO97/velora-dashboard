@@ -59,3 +59,11 @@ USING (
   ))
 );
 CREATE POLICY "Admins read wallet cards" ON "public"."wallet_cards" AS PERMISSIVE FOR SELECT TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(wallet_cards.store_id) AS is_store_admin)));
+
+CREATE POLICY "Active managers edit notification drafts" ON public.notification_drafts
+ FOR ALL TO authenticated
+ USING (public.is_store_admin(store_id))
+ WITH CHECK (public.is_store_admin(store_id) AND (branch_id IS NULL OR EXISTS (
+   SELECT 1 FROM public.store_branches b WHERE b.id=notification_drafts.branch_id
+    AND b.store_id=notification_drafts.store_id AND b.is_active
+ )));

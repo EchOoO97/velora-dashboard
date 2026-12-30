@@ -134,6 +134,19 @@ async function visibleIds(table,filter,token=cashier.token){
  check(response.status===200,'Local RLS read '+table+' status '+response.status);
  return (await response.json()).map(row=>row.id);
 }
+const draft={store_id:alpha,mode:'hybrid',branch_id:branch,radius_m:300,interval_days:7,title:'QA nearby',message:'Synthetic draft only'};
+const saveDraft=(changes={},jwt=A.token)=>post('/rest/v1/notification_drafts',{...draft,...changes},anon,jwt);
+expect(await saveDraft(),201,'Owner can save notification draft');
+expect(await saveDraft({mode:'nearby',interval_days:null}),201,'Separate entry draft');
+expect(await saveDraft({mode:'periodic',radius_m:null,branch_id:null,send_time:'11:00'}),201,'Periodic draft without branch');
+expect(await saveDraft({interval_days:null}),400,'Hybrid requires cooldown');
+expect(await saveDraft({mode:'periodic',send_time:'11:00'}),400,'Periodic cannot include a radius');
+expect(await saveDraft({radius_m:-10}),400,'Negative distance rejected');
+expect(await saveDraft({},cashier.token),403,'Cashier cannot write drafts');
+expect(await saveDraft({},B.token),403,'Other merchant cannot write drafts');
+for(const [jwt,n] of [[A.token,3],[B.token,0],[cashier.token,0]]){
+ check((await visibleIds('notification_drafts','limit=10',jwt)).length===n,'Only active managers see their drafts');
+}
 const directory=()=>visibleIds('store_branches','order=code');
 assert.deepEqual(await directory(),[branch],'Only assigned branch visible');
 assert.deepEqual(await visibleIds('store_branches','order=code',A.token),[branch,other],'Owner sees both branches');
@@ -224,6 +237,7 @@ check(auditBalances()===snapshot,'Reassignment preserves every balance');
 assign(branch);
 ok(await edge('store-branches',{...branchData,branch_id:branch,is_active:false}),'Deactivate assigned branch');
 assert.deepEqual(await directory(),[],'No fallback branch');
+expect(await saveDraft(),403,'Inactive branch cannot receive new drafts');
 assert.deepEqual(await visibleSale(),[],'Inactive branch receipt hidden');
 expect(await submit({}),403,'Inactive branch replay denied');
 expect(await resolve('status'),403,'Inactive branch status denied');

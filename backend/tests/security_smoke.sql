@@ -4,14 +4,14 @@ DECLARE tables int; funcs int; policies int; bad_rls int; bad_priv int;
 BEGIN
  SELECT count(*) INTO tables FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','velora_private') AND c.relkind='r';
- IF tables<>33 THEN RAISE EXCEPTION 'Expected 33 Velora app tables, found %',tables;END IF;
+ IF tables<>34 THEN RAISE EXCEPTION 'Expected 34 Velora app tables, found %',tables;END IF;
  SELECT count(*) INTO funcs FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname IN ('public','velora_private') AND p.prokind='f'
  AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e');
  IF funcs<>75 THEN RAISE EXCEPTION 'Expected 75 Velora functions, found %',funcs;END IF;
  SELECT count(*) INTO policies FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','velora_private');
- IF policies<>27 THEN RAISE EXCEPTION 'Expected 27 RLS policies, found %',policies;END IF;
+ IF policies<>28 THEN RAISE EXCEPTION 'Expected 28 RLS policies, found %',policies;END IF;
  SELECT count(*) INTO bad_rls FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','velora_private') AND c.relkind='r' AND NOT c.relrowsecurity;
  IF bad_rls<>0 THEN RAISE EXCEPTION '% app tables lack RLS',bad_rls;END IF;
@@ -24,6 +24,10 @@ BEGIN
  THEN RAISE EXCEPTION 'Anonymous sale RPC callable';END IF;
  IF EXISTS (SELECT 1 FROM public.transactions)
  THEN RAISE EXCEPTION 'Unexpected customer data included'; END IF;
+ IF has_table_privilege('anon','public.notification_drafts','SELECT')
+    OR has_column_privilege('authenticated','public.notification_drafts','store_id','UPDATE')
+    OR NOT has_column_privilege('authenticated','public.notification_drafts','title','UPDATE')
+ THEN RAISE EXCEPTION 'Unexpected notification draft privileges'; END IF;
  IF has_function_privilege('authenticated','velora_private.require_receipt_scope(uuid,uuid,uuid,text,text)','EXECUTE')
     OR has_function_privilege('anon','velora_private.require_receipt_scope(uuid,uuid,uuid,text,text)','EXECUTE')
     OR NOT has_function_privilege('service_role','velora_private.require_receipt_scope(uuid,uuid,uuid,text,text)','EXECUTE')
@@ -32,5 +36,5 @@ BEGIN
     OR has_function_privilege('anon','public.require_pos_access(uuid,uuid,boolean)','EXECUTE')
     OR NOT has_function_privilege('service_role','public.require_pos_access(uuid,uuid,boolean)','EXECUTE')
  THEN RAISE EXCEPTION 'Unexpected POS access guard privileges'; END IF;
- RAISE NOTICE 'PASS: 33 tables, 75 functions, 27 policies, RLS and client-access checks';
+ RAISE NOTICE 'PASS: 34 tables, 75 functions, 28 policies, RLS and client-access checks';
 END $$;

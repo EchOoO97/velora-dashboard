@@ -255,3 +255,9 @@ REVOKE ALL ON FUNCTION "velora_private"."cashback_state"(p_store_id uuid, p_cust
 GRANT EXECUTE ON FUNCTION "velora_private"."cashback_state"(p_store_id uuid, p_customer_id uuid) TO "service_role";
 REVOKE ALL ON FUNCTION "velora_private"."record_sale_core"(p_store_id uuid, p_customer_id uuid, p_amount numeric, p_reference_number text, p_actor_id uuid, p_branch_id uuid) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION "velora_private"."record_sale_core"(p_store_id uuid, p_customer_id uuid, p_amount numeric, p_reference_number text, p_actor_id uuid, p_branch_id uuid) TO "service_role";
+
+REVOKE ALL ON public.notification_drafts FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT, DELETE ON public.notification_drafts TO authenticated;
+GRANT INSERT (id,store_id,title,message,mode,branch_id,radius_m,interval_days,send_time,revision),
+ UPDATE (title,message,mode,branch_id,radius_m,interval_days,send_time,revision)
+ ON public.notification_drafts TO authenticated;

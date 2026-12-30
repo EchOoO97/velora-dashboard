@@ -181,3 +181,7 @@ ALTER TABLE "velora_private"."stamp_events" ADD CONSTRAINT "stamp_events_custome
 ALTER TABLE "velora_private"."stamp_programs" ADD CONSTRAINT "stamp_programs_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE;
 ALTER TABLE "velora_private"."tier_programs" ADD CONSTRAINT "tier_programs_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE;
 ALTER TABLE "velora_private"."wallet_sync_registry" ADD CONSTRAINT "wallet_sync_registry_card_id_fkey" FOREIGN KEY (card_id) REFERENCES wallet_cards(id);
+
+ALTER TABLE public.notification_drafts
+ ADD CONSTRAINT notification_draft_store FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE,
+ ADD CONSTRAINT notification_draft_branch FOREIGN KEY (branch_id,store_id) REFERENCES public.store_branches(id,store_id);

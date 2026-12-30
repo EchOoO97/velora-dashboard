@@ -7,7 +7,7 @@ BEGIN
  FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','velora_private') AND c.relkind='r'
  AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_class'::regclass AND d.objid=c.oid AND d.deptype='e');
- IF v_tables<>33 THEN RAISE EXCEPTION 'Expected 33 application tables, got %',v_tables;END IF;
+ IF v_tables<>34 THEN RAISE EXCEPTION 'Expected 34 application tables, got %',v_tables;END IF;
  SELECT count(*) INTO v_funcs
  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname IN ('public','velora_private') AND p.prokind='f'
@@ -16,7 +16,7 @@ BEGIN
  SELECT count(*) INTO v_policies
  FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','velora_private');
- IF v_policies<>27 THEN RAISE EXCEPTION 'Expected 27 RLS policies, got %',v_policies;END IF;
+ IF v_policies<>28 THEN RAISE EXCEPTION 'Expected 28 RLS policies, got %',v_policies;END IF;
  SELECT count(*) INTO v_unprotected
  FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','velora_private') AND c.relkind='r'
@@ -39,6 +39,10 @@ BEGIN
  THEN RAISE EXCEPTION 'Direct browser sale function exposed';END IF;
  IF EXISTS(SELECT 1 FROM public.customers) OR EXISTS(SELECT 1 FROM public.transactions)
  THEN RAISE EXCEPTION 'Unexpected customer records in clean local environment';END IF;
+ IF has_table_privilege('anon','public.notification_drafts','SELECT')
+    OR has_column_privilege('authenticated','public.notification_drafts','store_id','UPDATE')
+    OR NOT has_column_privilege('authenticated','public.notification_drafts','title','UPDATE')
+ THEN RAISE EXCEPTION 'Unexpected notification draft privileges'; END IF;
  IF has_function_privilege('authenticated','velora_private.require_receipt_scope(uuid,uuid,uuid,text,text)','EXECUTE')
     OR has_function_privilege('anon','velora_private.require_receipt_scope(uuid,uuid,uuid,text,text)','EXECUTE')
     OR NOT has_function_privilege('service_role','velora_private.require_receipt_scope(uuid,uuid,uuid,text,text)','EXECUTE')
@@ -47,5 +51,5 @@ BEGIN
     OR has_function_privilege('anon','public.require_pos_access(uuid,uuid,boolean)','EXECUTE')
     OR NOT has_function_privilege('service_role','public.require_pos_access(uuid,uuid,boolean)','EXECUTE')
  THEN RAISE EXCEPTION 'Unexpected POS access guard privileges'; END IF;
- RAISE NOTICE 'PASS local Supabase: 33 tables, 75 functions, 27 RLS policies, 0 exposed private tables, no unsafe sale grants, no user data';
+ RAISE NOTICE 'PASS local Supabase: 34 tables, 75 functions, 28 RLS policies, 0 exposed private tables, no unsafe sale grants, no user data';
 END $audit$;
