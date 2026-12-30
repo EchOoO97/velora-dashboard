@@ -72,6 +72,67 @@ const files=new Map([
  ['/__qa/inert-tesseract.js',['application/javascript','/* OCR not used in this test. */']],
  ['/__qa/real-pos.js',['application/javascript',scenario]]
 ]);
+// Serve the real customer page and controller, changing only its local test endpoint.
+let cardHtml=readFileSync(new URL('../../card.html',import.meta.url),'utf8');
+let cardJs=readFileSync(new URL('../../assets/member-card.js',import.meta.url),'utf8');
+assert.equal(cardJs.split(prod).length,2);
+assert.equal(cardJs.split(pub).length,2);
+cardJs=cardJs.replace(prod,api).replace(pub,anon);
+assert.ok(!cardJs.includes(prod)&&!cardJs.includes(pub));
+const qrUrl='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+assert.equal(cardHtml.split(qrUrl).length,2);
+cardHtml=cardHtml.replace(qrUrl,'/__qa/card-qr.js').replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'');
+cardHtml=cardHtml.replace('</body>','<script defer src="/__qa/real-card.js"></script></body>');
+files.set('/card.html',['text/html',cardHtml]);
+files.set('/assets/member-card.js',['application/javascript',cardJs]);
+files.set('/velora-ui.css',['text/css',readFileSync(new URL('../../velora-ui.css',import.meta.url),'utf8')]);
+// No fake card API; only the external QR renderer is disabled. Physical scanning remains separate.
+files.set('/__qa/card-qr.js',['application/javascript','/* QR library unavailable in isolated browser test. */']]);
+files.set('/__qa/real-card.js',['application/javascript',`
+(async()=>{
+ const checks=[];
+ const check=(v,label)=>{if(!v)throw Error(label);checks.push(label)};
+ const $=id=>document.getElementById(id);
+ const expected=window.__QA_EXPECTED_POINTS;
+ const ready=async()=>{
+  for(let i=0;i<300;i++){
+   if(!$('card').hidden&&$('loading').hidden&&!$('refreshCard').disabled)return;
+   if($('error').style.display==='block')throw Error('Card API or render failed');
+   await new Promise(r=>setTimeout(r,75));
+  }
+  throw Error('Card load timeout');
+ };
+ const points=()=>Number($('headerBalanceValue').textContent.replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632)));
+ try{
+  await ready();
+  check(points()===expected,'Customer card header matches persisted points');
+  check($('customer').textContent==='QA Real Cashier Member','Correct customer name');
+  check($('store').textContent==='QA Real POS Store','Correct store');
+  check(!$('qrPanel').hidden&&!$('copyMemberCode').hidden,'QR area and copy fallback available');
+  $('refreshCard').click();await ready();
+  check(points()===expected,'Refresh preserves actual backend balance');
+  check(document.documentElement.scrollWidth<=window.innerWidth+1,'No horizontal overflow');
+  const result=document.createElement('pre');result.id='qa-result';result.textContent=JSON.stringify({success:true,checks});document.body.append(result);
+ }catch(e){const result=document.createElement('pre');result.id='qa-result';result.textContent=JSON.stringify({success:false,checks,error:e.message});document.body.append(result);}
+})();
+`]);
+async function checkMemberCard(token,width,points){
+ assert.match(token,/^[a-f0-9]{32}$/i);
+ const origin='http://127.0.0.1:'+server.address().port;
+ const result=await runChromePage(origin+'/card.html#token='+token,{
+  width,height:width===390?844:1000,timeout:40000,startupTimeout:35000,commandTimeout:30000,
+  preloadScript:'window.__QA_EXPECTED_POINTS='+points+';',
+  interceptRequest:req=>{
+   const u=new URL(req.url);
+   if(u.origin===origin||u.origin===api)return null;
+   return {statusCode:403,body:'External request blocked'};
+  }
+ });
+ assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
+ assert.equal(result.actualWidth,width);
+ assert.equal(result.checks.length,6);
+ console.log('PASS REAL CUSTOMER CARD '+width+' '+points+' points: '+result.checks.join('; '));
+}
 const server=createServer((req,res)=>{
  const p=new URL(req.url,'http://127.0.0.1').pathname;
  const file=files.get(p);if(!file){res.statusCode=404;res.end();return}
@@ -95,6 +156,7 @@ try{
    globalThis.currentToken=second.data.public_token;
   }
   const token=width===390?globalThis.currentToken:publicToken;
+  await checkMemberCard(token,width,0);
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/velora-cashier-pos.html',
    {width,height:width===390?844:1000,timeout:85000,startupTimeout:35000,commandTimeout:30000,resultViaConsole:true,
     expectedConfirmText:'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟',
@@ -106,6 +168,7 @@ try{
   const card=await post('/functions/v1/get-customer-card',{public_token:token},anon);
   assert.equal(card.status,200,'Customer web card remains accessible after checkout');
   assert.equal(Number(card.data.card?.points_balance),45,'Customer-facing card reflects actual sale');
+  await checkMemberCard(token,width,45);
   console.log('PASS PUBLIC WEB CARD '+width+': persisted 45 points after browser checkout');
   console.log('PASS REAL LOCAL CASHIER '+width+': '+result.checks.join('; '));
  }

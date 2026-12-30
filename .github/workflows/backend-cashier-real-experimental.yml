@@ -4,6 +4,9 @@ on:
     branches: [velora-full-source-handoff]
     paths:
       - 'velora-cashier-pos.html'
+      - 'card.html'
+      - 'assets/member-card.js'
+      - 'velora-ui.css'
       - 'backend/sql/**'
       - 'backend/supabase/functions/**'
       - 'backend/supabase/config.toml'
@@ -16,6 +19,9 @@ on:
     branches: [main]
     paths:
       - 'velora-cashier-pos.html'
+      - 'card.html'
+      - 'assets/member-card.js'
+      - 'velora-ui.css'
       - 'backend/sql/**'
       - 'backend/supabase/functions/**'
       - 'backend/tests/cashier_real_local.mjs'
