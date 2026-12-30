@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {execFileSync} from 'node:child_process';
 import {runChromePage} from '../../tests/chrome-driver.mjs';
+import {localOcr} from '../../tests/ocr/fixture.mjs';
 import {localStatus} from './write_local_edge_env.mjs';
 
 const {api,anon,service}=localStatus();
@@ -52,7 +53,6 @@ html=html.replace(prod,api).replace(pub,anon);
 assert.ok(!html.includes(prod)&&!html.includes(pub),'No production backend in test HTML');
 const scripts=[
  ['https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js','/__qa/inert-qrcode.js'],
- ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','/__qa/inert-tesseract.js'],
  ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0','/__qa/supabase.js']
 ];
 for(const [from,to] of scripts){
@@ -63,12 +63,11 @@ html=html.replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'');
 html=html.replace('</body>','<script defer src="/__qa/real-pos.js"></script></body>');
 const scenario=readFileSync(new URL('./cashier_real_local.scenario.js',import.meta.url),'utf8');
 const files=new Map([
- ['/velora-cashier-pos.html',['text/html',html]],
  ['/__qa/supabase.js',['application/javascript',umd]],
  ['/__qa/inert-qrcode.js',['application/javascript','/* Camera not used in this test. */']],
- ['/__qa/inert-tesseract.js',['application/javascript','/* OCR not used in this test. */']],
  ['/__qa/real-pos.js',['application/javascript',scenario]]
 ]);
+files.set('/velora-cashier-pos.html',['text/html',localOcr(html,files)]);
 // Serve the real customer page and controller, changing only its local test endpoint.
 const readSource=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 const enrollment=readSource('assets/enrollment.js').replace(prod,api).replace(pub,anon);
@@ -260,4 +259,21 @@ try{
  }
  assert.equal(sql(`SELECT count(*) FROM public.transactions WHERE store_id='${store}'`),'4','No extra invoice on retry');
  console.log('PASS BRANCH RETRY both widths: simulated receipt loss, real cashier, one credit per sale');
+ for(const width of [1440,390]){
+  const registration=await post('/functions/v1/register-customer',{
+   store_slug:'qa-real-pos-store',full_name:'QA Real Cashier Member',phone:width===390?'01098880006':'01098880005'
+  },anon);
+  assert.equal(registration.status,201,'Isolated OCR member');
+  const token=registration.data.public_token;
+  await runPos(width,{...staff,store,token,branch,phase:'ocr'},'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟');
+  await checkMemberCard(token,width,45,0);
+  const reference=width===390?'739542':'739546';
+  assert.equal(sql(`SELECT count(*) FROM public.transactions t
+   JOIN velora_private.sale_requests r ON r.transaction_id=t.id AND r.store_id=t.store_id
+   WHERE t.store_id='${store}' AND t.branch_id='${branch}' AND r.actor_id='${actor}'
+    AND t.reference_number='${reference}' AND t.amount=45 AND t.points_earned=45
+    AND t.status='completed'`),'1','Confirmed OCR receipt matches the pixels and assigned cashier');
+ }
+ assert.equal(sql(`SELECT count(*) FROM public.transactions WHERE store_id='${store}'`),'6','One sale per confirmed receipt');
+ console.log('PASS REAL LOCAL OCR both widths: synthetic PNG, local Tesseract, assigned cashier, real sale and card');
 }finally{await new Promise(resolve=>server.close(resolve))}

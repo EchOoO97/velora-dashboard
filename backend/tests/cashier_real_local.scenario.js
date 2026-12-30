@@ -27,7 +27,7 @@
   assert(window.veloraEmployee.store_id===fixture.store,'actual tenant scoped via Supabase Auth');
   assert($('cashierStore').options.length===1,'only authorized active store visible');
   const recovery=fixture.phase==='recovery';
-  if(recovery){
+  if(recovery||fixture.phase==='ocr'){
    const branch=$('cashierBranch');
    assert(window.veloraEmployee.role==='cashier'&&window.veloraEmployee.branch_id===fixture.branch,'restricted cashier assignment');
    assert(branch.disabled&&branch.value===fixture.branch&&
@@ -64,13 +64,19 @@
   }else{
    assert($('points').textContent.trim()==='0','real initial zero points');
    stage('qr_customer_resolved');
-   $('manualInvoice').click();
-   await wait(()=>!$('review').classList.contains('hidden'),'manual invoice');
-   $('invoiceNumber').value=(recovery?'QA-RETRY-':'QA-REAL-POS-')+innerWidth;
-   $('invoiceNumber').dispatchEvent(new Event('input',{bubbles:true}));
-   $('invoiceTotal').value='45';
-   $('invoiceTotal').dispatchEvent(new Event('input',{bubbles:true}));
-   await wait(()=>!$('reviewReady').disabled,'manual review ready');
+   if(fixture.phase==='ocr'){
+    stage('reading_receipt');
+    const ref=await window.qaReceipt();
+    assert($('invoiceNumber').value===ref&&$('approve').disabled,'local OCR requires manual review before approval');
+   }else{
+    $('manualInvoice').click();
+    await wait(()=>!$('review').classList.contains('hidden'),'manual invoice');
+    $('invoiceNumber').value=(recovery?'QA-RETRY-':'QA-REAL-POS-')+innerWidth;
+    $('invoiceNumber').dispatchEvent(new Event('input',{bubbles:true}));
+    $('invoiceTotal').value=innerWidth===390?'٤٥٫٠٠':'45';
+    $('invoiceTotal').dispatchEvent(new Event('input',{bubbles:true}));
+    await wait(()=>!$('reviewReady').disabled,'manual review ready');
+   }
    stage('invoice_review_submitting');
    $('reviewReady').click();
    await wait(()=>!$('approve').disabled,'approval ready');

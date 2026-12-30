@@ -9,6 +9,7 @@ on:
       - 'register.html'
       - 'assets/enrollment.js'
       - 'backend/tests/enroll_real_local.scenario.js'
+      - 'tests/ocr/**'
       - 'tests/qr/**'
       - 'assets/member-card.js'
       - 'velora-ui.css'
@@ -36,6 +37,7 @@ on:
       - 'register.html'
       - 'assets/enrollment.js'
       - 'backend/tests/enroll_real_local.scenario.js'
+      - 'tests/ocr/**'
       - 'tests/qr/**'
       - 'assets/member-card.js'
       - 'velora-ui.css'
@@ -67,6 +69,10 @@ jobs:
         run: |
           npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund
           node tests/qr/browser.mjs
+      - name: Load locked Tesseract and test synthetic receipt images without remote OCR
+        run: |
+          npm ci --prefix tests/ocr --ignore-scripts --no-audit --no-fund
+          node tests/ocr/browser.mjs
       - name: Start disposable localhost Supabase
         working-directory: backend
         run: |

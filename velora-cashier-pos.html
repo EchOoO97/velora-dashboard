@@ -173,6 +173,7 @@ let scanner = null, selectedCustomer = null, invoiceData = null, invoiceImage = 
 let estimateRate=null;
 let busy=false, approved=false, customerRequest=0, previewUrl=null, scanningInvoice=false, currency="";
 let cashierEpoch=0,cashierActive=false,cashierAuthUser=null,cashierAuthReading=false,cashierAuthVerifying=false,cashierAuthTimer=null;
+let receiptJob=null;
 let cameraStarting=false,cameraAttempt=0,loginAttempt=0,loginInFlight=0;
 
 
@@ -185,8 +186,8 @@ async function stopCashierCamera(instance){
  try{if(instance.isScanning)await instance.stop();}catch(_){}
  try{if(!instance.isScanning&&(!scanner||scanner===instance))await instance.clear?.();}catch(_){}
 }
-$("cameraButton").onclick=()=>{if(!hasCashierContext()||busy)return;$("invoiceFile").setAttribute("capture","environment");$("invoiceFile").click();};
-$("chooseButton").onclick=()=>{if(!hasCashierContext()||busy)return;$("invoiceFile").removeAttribute("capture");$("invoiceFile").click();};
+$("cameraButton").onclick=()=>{if(!hasCashierContext()||busy||scanningInvoice)return;$("invoiceFile").setAttribute("capture","environment");$("invoiceFile").click();};
+$("chooseButton").onclick=()=>{if(!hasCashierContext()||busy||scanningInvoice)return;$("invoiceFile").removeAttribute("capture");$("invoiceFile").click();};
 
 function setStatus(id,msg,cls=""){ $(id).textContent=msg; $(id).className="status "+cls; }
 function tokenFromText(value){
@@ -256,13 +257,37 @@ $("startScan").onclick=async()=>{
 $("stopScan").onclick=async()=>{if(!hasCashierContext())return;const epoch=cashierEpoch,employee=window.veloraEmployee,instance=scanner;await stopCashierCamera(instance);if(!currentCashier(epoch,employee)||scanner!==instance)return;$("startScan").disabled=busy;$("stopScan").disabled=true;};
 $("loadCustomer").onclick=()=>fetchCustomer($("tokenInput").value);
 
+function clearReceiptFields(){
+  invoiceData=null;reviewed=false;approved=false;
+  for(const id of ["invoiceNumber","invoiceDate","invoiceTotal"])$(id).value="";
+  for(const id of ["ocrText","reviewStatus"])$(id).textContent="";
+  $("reviewReady").disabled=true;$("review").classList.add("hidden");
+  $("ocrProgress").style.width="0%";
+}
+function receiptBusy(active){
+  scanningInvoice=active;
+  for(const id of ["invoiceFile","chooseButton","cameraButton","manualInvoice"])$(id).disabled=active;
+  $("readInvoice").disabled=active||!invoiceImage;
+  $("resetInvoice").textContent=active?"إلغاء القراءة ومسح الصورة":"مسح الصورة";
+}
+function resetReceipt(){
+  receiptJob?.cancel();receiptJob=null;
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  previewUrl=null;invoiceImage=null;
+  $("invoiceFile").value="";$("preview").removeAttribute("src");$("preview").style.display="none";
+  clearReceiptFields();receiptBusy(false);
+  setStatus("ocrStatus","في انتظار صورة الفاتورة.");updateSummary();
+}
 $("invoiceFile").onchange=e=>{
   const f=e.target.files[0]; if(!hasCashierContext()||!f||busy||scanningInvoice)return;
-  if(!f.type.startsWith("image/")||f.size>15*1024*1024){setStatus("ocrStatus","اختار صورة بحجم لا يتجاوز 15 ميجابايت.","bad");return;}
-  if(previewUrl)URL.revokeObjectURL(previewUrl);
-  invoiceImage=f; reviewed=false; approved=false; invoiceData=null;
-  previewUrl=URL.createObjectURL(f); $("preview").src=previewUrl;$("preview").style.display="block";
-  $("readInvoice").disabled=false;$("review").classList.add("hidden");
+  // A rejected replacement must not leave a previously reviewed sale payable.
+  resetReceipt();
+  if(!f.type.startsWith("image/")||f.type==="image/svg+xml"||!f.size||f.size>15*1024*1024){
+    setStatus("ocrStatus","اختار صورة فاتورة صالحة بحجم لا يتجاوز 15 ميجابايت.","bad");return;
+  }
+  invoiceImage=f;
+  previewUrl=URL.createObjectURL(f);$("preview").src=previewUrl;$("preview").style.display="block";
+  $("readInvoice").disabled=false;
   setStatus("ocrStatus","الصورة جاهزة. اضغط قراءة الفاتورة.");
   updateSummary();
 };
@@ -306,36 +331,62 @@ function parseReceipt(text){
 }
 $("readInvoice").onclick=async()=>{
   if(!hasCashierContext()||!invoiceImage||busy||scanningInvoice)return;
-  const epoch=cashierEpoch,employee=window.veloraEmployee,image=invoiceImage;
-  scanningInvoice=true; reviewed=false; approved=false; updateSummary();
-  $("readInvoice").disabled=true; $("manualInvoice").disabled=true; $("resetInvoice").disabled=true;setStatus("ocrStatus","جاري قراءة الفاتورة... قد يستغرق الأمر بعض الوقت.");
+  const epoch=cashierEpoch,employee=window.veloraEmployee;
+  const job={worker:null};
+  const cancelled=new Promise((_,reject)=>{job.cancel=()=>reject(Error("Reading stopped"));});
+  receiptJob=job;
+  const current=()=>receiptJob===job&&currentCashier(epoch,employee);
+  const timeout=setTimeout(job.cancel,90000);
+  clearReceiptFields();receiptBusy(true);updateSummary();
+  setStatus("ocrStatus","جاري قراءة الفاتورة... قد يستغرق الأمر بعض الوقت.");
+  async function readImage(){
+    const image=$("preview");
+    await image.decode();
+    if(!current())return;
+    const scale=Math.min(1,3200/Math.max(image.naturalWidth,image.naturalHeight),
+      Math.sqrt(8000000/(image.naturalWidth*image.naturalHeight)));
+    const page=document.createElement("canvas");
+    page.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    page.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    const ctx=page.getContext("2d");
+    ctx.fillStyle="white";ctx.fillRect(0,0,page.width,page.height);
+    ctx.drawImage(image,0,0,page.width,page.height);
+    const worker=await Tesseract.createWorker("ara+eng",1,{
+      workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+      corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
+      errorHandler:job.cancel,
+      logger:m=>{
+        if(!current()||m.status!=="recognizing text")return;
+        const pct=Math.round((m.progress||0)*100);
+        $("ocrProgress").style.width=pct+"%";setStatus("ocrStatus","جاري قراءة النص: "+pct+"%");
+      }
+    });
+    if(!current()){await worker.terminate();return;}
+    job.worker=worker;
+    return worker.recognize(page);
+  }
   try{
-    const result=await Tesseract.recognize(image,"ara+eng",{logger:m=>{
-      if(!currentCashier(epoch,employee))return;
-      if(m.status==="recognizing text"){const pct=Math.round((m.progress||0)*100);$("ocrProgress").style.width=pct+"%";setStatus("ocrStatus","جاري قراءة النص: "+pct+"%");}
-    }});
-    if(!currentCashier(epoch,employee))return;
+    const result=await Promise.race([readImage(),cancelled]);
+    if(!current())return;
     const text=result.data.text||"";
     $("ocrText").textContent=text||"لم يتم استخراج نص واضح.";
-    const parsed=parseReceipt(text),total=parsed.total;
-    $("invoiceNumber").value=parsed.invoiceNumber;
-    $("invoiceDate").value=parsed.date;
-    $("invoiceTotal").value=total;
-    invoiceData={raw_text:text};
-    $("review").classList.remove("hidden");
-    $("reviewReady").disabled=false;
+    const parsed=parseReceipt(text);
+    $("invoiceNumber").value=parsed.invoiceNumber;$("invoiceDate").value=parsed.date;
+    $("invoiceTotal").value=parsed.total;
     $("ocrProgress").style.width="100%";
-    setStatus(
-      "ocrStatus",
-      total && !parsed.ambiguous
-        ? "انتهت القراءة. راجع رقم الفاتورة والإجمالي قبل التأكيد."
-        : "بعض البيانات غير واضحة أو متعارضة. أكمل البيانات يدويًا من الفاتورة الأصلية.",
-      total ? "good" : "bad"
-    );
-    updateSummary();
-  }catch(e){if(!currentCashier(epoch,employee))return;setStatus("ocrStatus","فشلت قراءة الصورة: "+e.message,"bad");}
-  if(!currentCashier(epoch,employee))return;
-  scanningInvoice=false; $("readInvoice").disabled=false; $("manualInvoice").disabled=false; $("resetInvoice").disabled=false; updateSummary();
+    const complete=parsed.invoiceNumber&&parsed.total&&!parsed.ambiguous;
+    setStatus("ocrStatus",complete?"انتهت القراءة. راجع رقم الفاتورة والإجمالي قبل التأكيد."
+      :"بعض البيانات غير واضحة أو متعارضة. أكمل البيانات يدويًا من الفاتورة الأصلية.",complete?"good":"bad");
+  }catch{
+    if(current())setStatus("ocrStatus","تعذرت قراءة الصورة. اكتب رقم الفاتورة والإجمالي يدويًا أو جرّب صورة أوضح.","bad");
+  }finally{
+    clearTimeout(timeout);
+    if(job.worker)void job.worker.terminate().catch(()=>{});
+    if(current()){
+      receiptJob=null;receiptBusy(false);$("review").classList.remove("hidden");
+      $("reviewReady").disabled=false;updateSummary();
+    }
+  }
 };
 function receiptDigits(value){
  return value.trim().replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15));
@@ -390,14 +441,7 @@ function updateSummary(){
 
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-$("resetInvoice").onclick=()=>{
-  if(!hasCashierContext()||busy||scanningInvoice)return;
-  if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;approved=false;
-  $("invoiceNumber").value="";$("invoiceDate").value="";$("invoiceTotal").value="";$("ocrText").textContent="";
-  $("invoiceFile").value="";$("preview").src="";$("preview").style.display="none";
-  $("review").classList.add("hidden");$("readInvoice").disabled=true;invoiceImage=null;invoiceData=null;reviewed=false;
-  $("ocrProgress").style.width="0%";setStatus("ocrStatus","في انتظار صورة الفاتورة.");updateSummary();
-};
+$("resetInvoice").onclick=()=>{if(hasCashierContext()&&!busy)resetReceipt()};
 $("manualInvoice").onclick=()=>{
   if(!hasCashierContext()||busy||scanningInvoice)return;
   $("resetInvoice").click();invoiceData={};$("review").classList.remove("hidden");
@@ -485,9 +529,9 @@ function updateRewardControls(){
   const valid=hasCashierContext()&&!!customer&&customer.store_id===window.veloraEmployee.store_id;
   const pointsActive=valid&&stampState?.storeId===customer.store_id&&
     stampState.customerId===customer.customer_id&&stampState.points_enabled===true;
-  $("redeemReward").disabled=busy||!pointsActive||!!pending||!reward||Number(customer?.points_balance)<Number(reward?.points_required);
+  $("redeemReward").disabled=busy||scanningInvoice||!pointsActive||!!pending||!reward||Number(customer?.points_balance)<Number(reward?.points_required);
   $("retryRedemption").classList.toggle("hidden",!pending);
-  $("retryRedemption").disabled=busy||!valid||pending?.customer_id!==customer?.customer_id;
+  $("retryRedemption").disabled=busy||scanningInvoice||!valid||pending?.customer_id!==customer?.customer_id;
 }
 async function reloadRewards(){
   const epoch=cashierEpoch,employee=window.veloraEmployee,id=employee?.store_id;if(!hasCashierContext()||!id)return;
@@ -502,7 +546,7 @@ async function reloadRewards(){
 $("rewardChoice").onchange=updateRewardControls;
 $("refreshRewards").onclick=()=>{if(hasCashierContext()&&!busy)reloadRewards()};
 async function performRedemption(request){
-  if(!hasCashierContext()||busy||!selectedCustomer||request.customer_id!==selectedCustomer.customer_id)return;
+  if(!hasCashierContext()||busy||scanningInvoice||!selectedCustomer||request.customer_id!==selectedCustomer.customer_id)return;
   const epoch=cashierEpoch,employee=window.veloraEmployee,customer=selectedCustomer,key=pendingKey(),storeId=employee.store_id;
   try{sessionStorage.setItem(key,JSON.stringify(request))}catch(_){setStatus("rewardStatus","تعذر حفظ معرف الطلب الآمن. افتح المتصفح بوضع يسمح بالتخزين.","bad");return;}
   busy=true;updateSummary();
@@ -696,6 +740,7 @@ document.body.appendChild(loginScreen);
 
 const cashierSessionMessage="انتهت جلسة الكاشير. سجّل الدخول من جديد؛ الطلبات غير المؤكدة محفوظة للحساب الأصلي.";
 function lockCashier(message=cashierSessionMessage){
+  receiptJob?.cancel();receiptJob=null;$("resetInvoice").textContent="مسح الصورة";
   ++cashierEpoch;clearTimeout(cashierAuthTimer);cashierAuthTimer=null;
   cashierActive=false;cashierAuthUser=null;cashierAuthReading=false;cashierAuthVerifying=false;
   window.veloraEmployee=null;customerRequest++;stampVersion++;creditVersion++;
