@@ -42,6 +42,7 @@ sql("INSERT INTO public.profiles(id,platform_role) VALUES ('"+owner+"','user') O
  +"INSERT INTO public.stores(id,name,slug,status) VALUES ('"+store+"','QA Real Browser Store','qa-browser-store','active');\n"
  +"INSERT INTO public.store_members(store_id,user_id,role,status) VALUES ('"+store+"','"+owner+"','owner','active');\n"
  +"INSERT INTO public.loyalty_programs(store_id,name,points_per_currency,currency) VALUES ('"+store+"','QA Local Points',1,'EGP');");
+sql("INSERT INTO public.store_branches(store_id,code,name,is_active) VALUES ('"+store+"','test','QA Branch',true)");
 const reg=await post('/functions/v1/register-customer',
  {store_slug:'qa-browser-store',full_name:'QA Browser Member',phone:'01098760000'},anon);
 assert.equal(reg.status,201,'Local registration for browser fixture');
@@ -134,6 +135,28 @@ const script=String.raw`(async()=>{
   button('تم التسليم وإخفاء الرابط').click();
   if(within('.wc-qr')||within('a[href*="#token="]'))throw Error('Private delivery controls remained');
   checks.push('owner phone search, card rotation, decoded private delivery QR and cleanup');
+  const openDrafts=async()=>{
+   document.querySelector('#nav [data-section="notifications"]').click();
+   await wait(()=>button('إشعار جديد')&&$('sectionContent').getAttribute('aria-busy')==='false');
+  };
+  await openDrafts();
+  if(!within('.nt-grid'))button('إشعار جديد').click();
+  const title='QA Hybrid '+innerWidth;
+  within('.nt-modes [value="hybrid"]').click();
+  within('.nt-grid input[type=text]').value=title;
+  within('.nt-grid textarea').value='Only synthetic draft text';
+  within('.nt-grid textarea').dispatchEvent(new Event('input',{bubbles:true}));
+  if(!within('.nt-preview').textContent.includes('QA Branch'))throw Error('Missing hybrid branch');
+  within('.nt-grid form').requestSubmit();
+  await wait(()=>!within('.nt-grid')&&$('sectionContent').textContent.includes(title));
+  await openDrafts();
+  if(!within('.nt-row').textContent.includes(title))throw Error('Missing saved draft');
+  within('.nt-row button').click();
+  within('.nt-modes [value="periodic"]').click();
+  within('.nt-grid form').requestSubmit();
+  await wait(()=>!within('.nt-grid')&&within('.nt-row').textContent.includes('دوري'));
+  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('Draft editor overflow');
+  checks.push('real manager saves and edits a notification draft without dispatch');
   $('storeTheme').click();
   if(document.documentElement.dataset.theme!=='dark'||$('storeTheme').getAttribute('aria-pressed')!=='true')throw Error('Theme toggle broken');
   checks.push('accessible dark mode toggles');
@@ -169,7 +192,8 @@ try{
     preloadScript:'window.__LOCAL_BROWSER_CREDENTIALS='+JSON.stringify({email,password})+';'});
   assert.equal(result.success,true,JSON.stringify(result).slice(0,700));
   assert.equal(result.actualWidth,width);
-  assert.equal(result.checks.length,9);
+  assert.equal(result.checks.length,10);
+  assert.equal(sql("SELECT count(*) FROM public.notification_drafts WHERE store_id='"+store+"' AND mode='periodic' AND branch_id IS NULL AND radius_m IS NULL"),width===1440?'1':'2');
   assert.equal(sql("SELECT count(*) FROM velora_private.card_actions WHERE store_id='"+store+"' AND action='reissue'"),width===1440?'1':'2','One rotation per handoff');
   assert.equal(sql("SELECT points_balance FROM public.customers WHERE id='"+customer+"'"),'25','Owner handoff preserved points');
   console.log('PASS REAL AUTH BROWSER '+width+': '+result.checks.join('; '));
