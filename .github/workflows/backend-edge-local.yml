@@ -3,6 +3,11 @@ on:
   push:
     branches: [velora-full-source-handoff]
     paths:
+      - 'backend/supabase/functions/**'
+      - 'backend/sql/**'
+      - 'backend/supabase/config.toml'
+      - 'backend/scripts/install-local-sql.sh'
+      - 'backend/scripts/assemble-functions.mjs'
       - 'backend/tests/edge_http_smoke.mjs'
       - 'backend/tests/edge_authenticated_flow.mjs'
       - 'backend/tests/advanced_merchant_ledger.mjs'

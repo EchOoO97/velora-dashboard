@@ -48,14 +48,22 @@ Deno.serve(async (req) => {
     const reader=req.body.getReader();const parts:Uint8Array[]=[];let size=0;
     while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();return response({error:"Request too large"},413);}parts.push(value);}
     const bytes=new Uint8Array(size);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.byteLength;}
-    let body;try{body=JSON.parse(new TextDecoder().decode(bytes));}catch(_){return response({error:"Invalid JSON"},400);}
+    let body;try{body=JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));}catch(_){return response({error:"Invalid JSON"},400);}
     if(!body||typeof body!=="object"||Array.isArray(body))return response({error:"Invalid JSON"},400);
 
-    const storeSlug = String(body.store_slug || "").trim().toLowerCase();
-    const fullName = String(body.full_name || "").trim();
-    const phone = String(body.phone || "").trim().replace(/[^\d+]/g, "");
-    const email = body.email ? String(body.email).trim() : null;
-    const birthday = body.birthday ? String(body.birthday).trim() : null;
+    for (const field of ["store_slug", "full_name", "phone"]) {
+      if (typeof body[field] !== "string") return response({ error: "Invalid input" }, 400);
+    }
+    for (const field of ["email", "birthday", "referral_code"]) {
+      if (body[field] != null && typeof body[field] !== "string")
+        return response({ error: "Invalid input" }, 400);
+    }
+    const storeSlug = body.store_slug.trim().toLowerCase();
+    const fullName = body.full_name.trim();
+    const phone = body.phone.trim().replace(/[٠-٩]/g, (d: string) => String(d.charCodeAt(0)-1632))
+      .replace(/[۰-۹]/g, (d: string) => String(d.charCodeAt(0)-1776)).replace(/[\s()-]/g, "");
+    const email = body.email?.trim() || null;
+    const birthday = body.birthday?.trim() || null;
 
     if (!storeSlug || !fullName || !phone) {
       return response({
@@ -63,7 +71,7 @@ Deno.serve(async (req) => {
       }, 400);
     }
 
-    if (fullName.length > 120 || storeSlug.length > 100) {
+    if (fullName.length > 120 || /[\u0000-\u001f\u007f]/.test(fullName) || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(storeSlug)) {
       return response({ error: "Invalid input" }, 400);
     }
 
@@ -83,6 +91,9 @@ Deno.serve(async (req) => {
       return response({ error: "تاريخ الميلاد غير صحيح" }, 400);
     }
 
+    const referral=typeof body.referral_code==="string"?body.referral_code.trim().toLowerCase():"";
+    if(body.referral_code!=null&&body.referral_code!==""&&!/^[a-f0-9]{32}$/.test(referral))return response({error:"رابط الدعوة غير صالح"},400);
+
     const {data:limit,error:limitError}=await supabase.rpc("check_registration_limit",{p_store_slug:storeSlug,p_phone:phone});
     if(limitError||!limit)return response({error:"Registration temporarily unavailable"},503);
     if(!limit.allowed){
@@ -90,8 +101,6 @@ Deno.serve(async (req) => {
       if(limit.reason==="rate_limit")return new Response(JSON.stringify({error:"محاولات كثيرة، حاول مرة أخرى بعد قليل",retry_after:limit.retry_after}),{status:429,headers:{...corsHeaders,"Content-Type":"application/json","Cache-Control":"no-store","Retry-After":String(limit.retry_after)}});
       return response({error:"بيانات التسجيل غير صحيحة"},400);
     }
-    const referral=typeof body.referral_code==="string"?body.referral_code.trim().toLowerCase():"";
-    if(body.referral_code!=null&&body.referral_code!==""&&!/^[a-f0-9]{32}$/.test(referral))return response({error:"رابط الدعوة غير صالح"},400);
     const { data, error } = await supabase.rpc(referral?"register_customer_with_referral":"register_customer_with_card", {
       ...(referral?{p_referral_code:referral}:{}),
       p_store_slug: storeSlug, p_full_name: fullName, p_phone: phone,

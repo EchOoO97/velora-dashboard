@@ -43,4 +43,23 @@ checked++;
 const registration=await request('register-customer','GET');
 assert.equal(registration.status,405,'public registration GET is prohibited');
 checked++;
+// Invalid fields must be rejected before querying even a nonexistent store.
+const base={store_slug:'qa-malformed-registration-no-store',full_name:'QA Synthetic',phone:'01012345678'};
+for(const [label,override] of [
+ ['array name',{full_name:['QA Synthetic']}],
+ ['numeric name',{full_name:123}],
+ ['control character',{full_name:'QA\u0000Synthetic'}],
+ ['array phone',{phone:['01012345678']}],
+ ['letters in phone',{phone:'abc01012345678'}],
+ ['array slug',{store_slug:[base.store_slug]}],
+ ['invalid slug',{store_slug:'qa invalid slug'}],
+ ['array email',{email:['qa@example.invalid']}],
+ ['boolean email',{email:false}],
+ ['array birthday',{birthday:['2000-01-01']}],
+ ['invalid referral',{referral_code:'invalid'}],
+ ['numeric referral',{referral_code:123}]
+]){
+ const r=await request('register-customer','POST',JSON.stringify({...base,...override}));
+ assert.equal(r.status,400,'registration '+label+' must fail before DB');checked++;
+}
 console.log('PASS local Edge HTTP smoke: '+checked+' no-write checks, localhost only.');
