@@ -218,6 +218,11 @@ assert.deepEqual(await directory(),[],'No fallback branch');
 assert.deepEqual(await visibleSale(),[],'Inactive branch receipt hidden');
 expect(await submit({}),403,'Inactive branch replay denied');
 expect(await resolve('status'),403,'Inactive branch status denied');
+const unknownRequest=randomUUID();
+const unknown=action=>staffCall('resolve-pending-sale',{store_id:alpha,request_id:unknownRequest,action});
+expect(await unknown('status'),403,'Inactive branch cannot inspect a missing request');
+expect(await unknown('close'),403,'Inactive branch cannot close an unrecorded request');
+expect(await submit({request_id:unknownRequest,reference_number:'QA-INACTIVE-FRESH'}),403,'Inactive assignment cannot submit a fresh sale');
 for(const [route,body] of [
  ['cashier-get-customer',cardLookup],['membership-tiers',{...common,action:'customer'}],
  ['stamp-loyalty',{...common,action:'state'}],['cashback-loyalty',{...common,action:'state'}],
@@ -230,6 +235,7 @@ for(const [route,body] of loyalty){
 check(auditBalances()===snapshot,'No balance changes under inactive assignment');
 ok(await edge('cashier-get-customer',cardLookup),'Owner retains scan while cashier branch inactive');
 ok(await edge('store-branches',{...branchData,branch_id:branch,is_active:true}),'Restore assigned branch');
+check(ok(await unknown('status'),'Inspect missing request after restore').state==='not_found','Unauthorized close left no tombstone or sale');
 check(ok(await submit({}),'Authorized again').transaction_id===receipt.transaction_id,'Original receipt restored');
 check(sql("SELECT count(*) FROM public.transactions WHERE store_id='"+alpha+"' AND reference_number='QA-CASHIER-001'")==='1','Only one cashier invoice');
 for(const [route,body] of loyalty){

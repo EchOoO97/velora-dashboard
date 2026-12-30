@@ -129,10 +129,8 @@ AS $function$
 DECLARE prev velora_private.sale_requests%ROWTYPE; t public.transactions%ROWTYPE; closed_actor uuid; bal bigint; actor_role text;
 BEGIN
  IF p_request_id IS NULL OR p_close IS NULL THEN RAISE EXCEPTION 'Invalid request' USING ERRCODE='22023';END IF;
- SELECT m.role INTO actor_role FROM public.store_members m JOIN public.stores s ON s.id=m.store_id
- WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active'
-   AND m.role IN ('owner','admin','cashier') AND s.status='active' FOR SHARE OF m;
- IF NOT FOUND THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ -- Even an unrecorded or previously closed request requires active POS access.
+ actor_role:=public.require_pos_access(p_store_id,p_actor_id,true)->>'role';
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':sale:'||p_request_id::text,0));
  SELECT * INTO prev FROM velora_private.sale_requests WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
