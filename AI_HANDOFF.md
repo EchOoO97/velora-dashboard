@@ -1,0 +1,21 @@
+# VELORA — AI engineering handoff (2026-12-30)
+Read AGENTS.md and PROJECT_STATUS.md first. Owner explicitly authorized changes to codex/card-qr-enrollment only; no production deploy, main merge, hosted writes or paid activation. The older integration branch instructions in AGENTS.md are historical for this task. Inspect current HEAD and CI before changing anything.
+
+## Verified starting point
+Branch codex/card-qr-enrollment, draft PR #3, base 11504b096d8ce7f6aeff28619e7259833e6452b6. Smoke passed (52780737475); cashier (52780737337) and Edge (52780737501) failed at schema inventory: expected 34 tables, got 35. Registry rate limits also appeared in logs. This handoff commit updates both schema audit files to expect 35 tables, 76 functions, unchanged 28 policies, and checks issued_receipts and issue_paid_receipt privileges. This is based on the schema diff, not a fresh passing CI run. Check new commit runs before claiming success.
+
+## Product contract
+Customer sees branded private Web Card only: balance, stamps, reward, QR, refresh, future native Wallet. Each merchant independently customizes logo, cover, colors, program and stamp goal 2–100. Cashier captures receipt, reviews OCR, scans member QR, approves sale; points server-calculated, stamps explicit separate action, hybrid can use same receipt only for same member. No customer balance writes. Same receipt cannot reward different members or cross merchants; retry must not duplicate credits. A printed name or OCR alone cannot prove origin. Trusted POS feed must issue stable store-wide receipt ID and VL code; check amount, active merchant, void status, member and branch server-side. Do not weaken receipt verification to make a demo pass.
+
+## Source map
+card.html, assets/member-card.js, register.html, assets/enrollment.js, store-dashboard.html, velora-cashier-pos.html, velora-ui.css. Canonical backend backend/sql and backend/supabase/functions; tests under backend/tests and tests; workflows .github/workflows. Read docs/verified-receipts.md, docs/release-candidate-checklist.md, docs/deployment-isolation.md and wallet/README.md. README points to deployment and release gates.
+
+## Next work in order
+1. Check all CI on new HEAD; fix actual failures, preserve assertions. Run both clean SQL audits, local Edge Auth, full cashier browser, smoke. Latest changes introduce issued_receipts and trusted issue_paid_receipt; no real POS feed exists yet.
+2. Inspect actual receipt and reward transaction paths. Confirm same-action replay, concurrent different members/brands, normalized invoice IDs, amount mismatch, void-before-claim, void-after-credit reconciliation and stable retry IDs after browser reload. Earlier standalone Receipt Core V1–V3 and Cashier Handoff ZIPs were described in chat but are NOT verified as integrated. Do not import a separate ledger blindly; preserve canonical Supabase transactional semantics, RLS, audit trails and explicit stamp action. Verify legacy-store onboarding and separate migration/backfill/collision report before any hosted use. Design a least-privilege trusted POS integration role and authenticated mapping, not a browser-exposed issuer.
+3. Finish integrated MVP acceptance on disposable localhost: enrollment -> card -> actual QR decode -> receipt OCR and review -> approved sale -> refresh -> reward/stamp -> reissue/disable; verify Arabic/English receipts and 320/390/1440 widths. Real phone camera and printed receipts remain separate gates.
+4. Independent staging only after owner approval. No production fallback; follow deployment preflight, authenticated owner/cashier/member flows, privacy and security checks. No actual pilot claimed.
+5. Apple/Google Wallet: code groundwork exists; official certificate/issuer, provider approval, sync/revocation and real-device checks remain required. Do not claim activation. No paid resources without approval.
+
+## Working rules for any AI
+Update PROJECT_STATUS.md and this file with actual commit links, changed files, test evidence, blockers and next task. Distinguish historical, mocked, disposable backend, staging and production tests. No secrets, member tokens, private customer data or real invoices in commits/logs. Never force push or merge main; inspect concurrent changes. No 100% claim until release gates pass. Report in Egyptian Arabic. 
