@@ -114,7 +114,11 @@ files.set('/__qa/real-card.js',['application/javascript',`
   check($('store').textContent==='QA Real POS Store','Correct store');
   check(!$('qrPanel').hidden&&!$('copyMemberCode').hidden,'QR area and copy fallback available');
   check(window.checkMemberQR(),'QR pixels decode to this membership');
-  $('refreshCard').click();await ready();
+  $('showMemberQR').click();
+  check($('scanDialog').open&&$('scanSlot').contains($('qrcode'))&&window.checkMemberQR(),'Cashier view decodes the same membership');
+  $('scanRefresh').click();
+  check(!$('scanDialog').open&&!$('qrcode').childElementCount,'Scan refresh drops previous QR immediately');
+  await ready();
   check(window.checkMemberQR(),'Refreshed QR decodes correctly');
   check(points()===expected,'Refresh preserves actual backend balance');
   check(!$('stampProgress').hidden&&$('stampBar').max===2&&$('stampBar').value===window.__QA_STAMPS&&
@@ -138,7 +142,7 @@ async function checkMemberCard(token,width,points,stamps=0){
  });
  assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
  assert.equal(result.actualWidth,width);
- assert.equal(result.checks.length,10);
+ assert.equal(result.checks.length,12);
  console.log('PASS REAL CUSTOMER CARD '+width+' '+points+' points: '+result.checks.join('; '));
 }
 const server=createServer((req,res)=>{

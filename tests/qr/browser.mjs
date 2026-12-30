@@ -25,9 +25,9 @@ const server = createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try{
- for(const width of [390,1440]){
+ for(const width of [320,390,1440]){
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/card.html#token='+'ab12'.repeat(8),{
-   width,preloadScript:`window.fetch=async()=>new Response(JSON.stringify({success:true,card:{store_name:'QA',customer_name:'QA Member',serial_number:'QA-001',points_balance:25,points_enabled:true}}));`
+   width,height:width===320?568:width===390?844:1000,preloadScript:`window.fetch=async()=>new Response(JSON.stringify({success:true,card:{store_name:'QA',customer_name:'QA Member',serial_number:'QA-001',points_balance:25,points_enabled:true}}));`
   });
   assert.equal(result.success,true);
   assert.equal(result.actualWidth,width);

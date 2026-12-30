@@ -9,17 +9,23 @@
  }});
  window.qaScan=async token=>{
   const host=document.createElement('div');
-  new QRCode(host,{text:token,width:270,height:270,colorDark:'#111',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+  new QRCode(host,{text:token,width:348,height:348,colorDark:'#111',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
   const canvas=document.createElement('canvas');
   canvas.width=640;canvas.height=640;
   const ctx=canvas.getContext('2d');
-  // Avoid replaying one identical sample for the whole stream. A few pixels
-  // of camera movement vary the resize grid without changing or bypassing the QR.
+  // Simulate moving the card toward and away from a narrow mobile scan box.
+  // A 32-character lowercase hex token fits version 3 (29 modules) at M.
+  // Keep sharp edges and an uninterrupted white margin at every distance.
+  ctx.imageSmoothingEnabled=false;
+  const source=host.querySelector('canvas');
+  const sizes=[290,232,348,261,203];
   let frame=0;
   const paint=()=>{
    ctx.fillStyle='#fff';ctx.fillRect(0,0,640,640);
    const offset=[0,2,-2,1,-1][Math.floor(frame++/5)%5];
-   ctx.drawImage(host.querySelector('canvas'),185+offset,185-offset);
+   const size=sizes[Math.floor((frame-1)/12)%sizes.length];
+   const edge=Math.floor((640-size)/2);
+   ctx.drawImage(source,edge+offset,edge-offset,size,size);
   };
   paint();
   stream=canvas.captureStream(12);

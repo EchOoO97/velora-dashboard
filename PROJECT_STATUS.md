@@ -1,5 +1,8 @@
 # PROJECT_STATUS.md — Velora handoff
 2026-12-30 Cairo. Web MVP release candidate, NOT approved production. Integration velora-full-source-handoff, draft PR #2 open/unmerged. Code snapshot 4679c4e4c502e0fd5637be99ad9cda5e0327e68f. Recheck HEAD/CI each task.
+## Scan acceptance follow-up — [3d7a5f6](https://github.com/EchOoO97/velora-dashboard/commit/3d7a5f62d814a3b0f62620b45bc19e5e668a09ec)
+Smoke and Edge passed. [Cashier run](https://github.com/EchOoO97/velora-dashboard/actions/runs/52766399657) failed on mobile synthetic video decode after desktop passed. Vary synthetic camera distance and offset, retaining real decoding and all POS assertions. Check modal QR dimensions, rotation and revocation at 320, 390 and 1440, plus refresh against disposable Supabase. Await CI and physical phone validation.
+
 ## Member QR quick view — follow-up to 7c46b08
 Single original QR in a modal, restored inline on close and scrubbed during refresh. Program-specific refresh labels and manual refresh from scan view. Manual copy fields cleared on opening. Added lifecycle checks including renderer failure. Node syntax checked. Chrome binary missing in workspace, see PR 3 Actions for browser and backend results. Real phone scan and staging pending.
 
