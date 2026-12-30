@@ -18,6 +18,28 @@
   assert(qa.sales.size===0&&qa.redemptions.size===0&&qa.closed.size===0&&qa.stamps===0,'blocked context must not change a ledger');
   assert([...qa.clients.values()].every(x=>x.points_balance===0),'blocked context must not change customer points');
  }
+ async function blockedLoyaltyRetries(branch){
+  const entries=['redemption','stamps','credit'].map(kind=>{
+   const key='velora-'+kind+':'+qa.ids.user+':'+qa.ids.storeA;
+   const raw=JSON.stringify({customer_id:qa.ids.a,request_id:crypto.randomUUID(),pos_branch_id:branch,action:'earn'});
+   sessionStorage.setItem(key,raw);
+   return [key,raw];
+  });
+  invoice('QA-BLOCKED-RETRY','10');
+  assert(!q('#loyaltyPendingBranch').classList.contains('hidden'),'explain branch mismatch without receipt details');
+  for(const id of ['retryRedemption','stampRetry','creditRetry']){
+   const button=q('#'+id);
+   assert(!button.classList.contains('hidden')&&button.disabled,id+' blocked for unavailable or different branch');
+   await button.onclick();
+  }
+  await tick();noWrites();
+  for(const [key,raw] of entries){
+   assert(sessionStorage.getItem(key)===raw,'preserve stored loyalty request exactly');
+   sessionStorage.removeItem(key);
+  }
+  q('#reviewReady').click();
+  assert(q('#loyaltyPendingBranch').classList.contains('hidden'),'no stale retry notice');
+ }
  async function negativeScenario(){
   const scenario=qa.scenario,branchCase=scenario.endsWith('assigned-branch');
   await wait(()=>qa.authCalls.includes('getSession')&&q('#veloraLogin'),'session check');
@@ -27,6 +49,7 @@
    assert(window.veloraEmployee?.store_id===qa.ids.storeA&&window.veloraEmployee.branchReady===false,'assigned branch must remain unready');
    assert(window.veloraEmployee.branch_id===null&&q('#cashierBranch').disabled,'other active branch must not be selected as fallback');
    await load(qa.tokens.a,'QA Member One');
+   await blockedLoyaltyRetries(qa.ids.branch);
    invoice('QA-BLOCKED-BRANCH','10');
    assert(q('#approve').disabled,'valid customer and reviewed invoice must not bypass unavailable assignment');
    q('#approve').click();await tick();noWrites();
@@ -233,6 +256,8 @@
   qa.releaseCustomer();await wait(()=>q('#customerName').textContent==='QA Member One','one customer selected');await tick();
   assert(writeCalls().length===0,'camera must not trigger writes');
   checks.push('scanner ignores stale, cross-store and duplicate frames without exposing the bearer');
+  await blockedLoyaltyRetries(qa.ids.storeB);
+  checks.push('branch switch blocks all loyalty retries and preserves pending requests');
   invoice('QA-٠۰۱','١٬٢٣٤٫٥٠');
   assert(!q('#approve').disabled&&q('#invoiceNumber').value==='QA-001'&&q('#invoiceTotal').value==='1234.5','Arabic reference and decimal amount review');
   set('invoiceTotal','١٢٬٣٤');q('#reviewReady').click();
@@ -244,7 +269,14 @@
   qa.holdSale=true;q('#approve').click();await wait(()=>qa.releaseSale,'held sale');assert(q('#approve').disabled&&q('#loadCustomer').disabled&&q('#cashierStore').disabled,'sale context locked');q('#approve').click();qa.releaseSale();await wait(()=>q('#points').textContent==='200'&&!q('#loadCustomer').disabled,'sale saved');assert(qa.sales.size===1,'one write');const first=calls('record-sale-transaction').at(-1).body;assert(first.branch_id===qa.ids.branch&&first.customer_id===qa.ids.a&&first.amount===100,'sale binding');checks.push('in-flight sale locks context and ignores double click');
   assert(q('#approve').disabled&&!pending(),'completed sale cannot resubmit');checks.push('confirmed sale updates balance and clears pending');
   invoice('QA-RETRY','50');qa.failSale='after';q('#approve').click();await wait(()=>pending()&&!q('#retrySale').disabled,'lost response retained');const saved=pending();assert(qa.sales.size===2&&q('#approve').disabled,'not a new sale');q('#retrySale').click();await wait(()=>!pending()&&q('#points').textContent==='300','retry confirmation');const retries=calls('record-sale-transaction').slice(-2);assert(JSON.stringify(retries[0].body)===JSON.stringify(retries[1].body),'retry exact payload');assert(qa.sales.size===2&&saved.request_id===retries[1].body.request_id,'no duplicate accrual');checks.push('post-commit response loss replays original invoice safely');
-  qa.failReward=true;q('#redeemReward').click();await wait(()=>!q('#retryRedemption').disabled&&!q('#retryRedemption').classList.contains('hidden'),'redemption pending');q('#retryRedemption').click();await wait(()=>q('#points').textContent==='200'&&q('#retryRedemption').classList.contains('hidden'),'redemption reconciled');assert(qa.redemptions.size===1,'one redemption');checks.push('redemption retry does not deduct points twice');
+  qa.failReward=true;q('#redeemReward').click();await wait(()=>!q('#retryRedemption').disabled&&!q('#retryRedemption').classList.contains('hidden'),'redemption pending');
+  const rewardKey='velora-redemption:'+qa.ids.user+':'+qa.ids.storeA;
+  const savedReward=sessionStorage.getItem(rewardKey);
+  assert(JSON.parse(savedReward).pos_branch_id===qa.ids.branch,'pending reward retains selected branch');
+  qa.denyRedemption=true;q('#retryRedemption').click();
+  await wait(()=>q('#rewardStatus').textContent.includes('Access denied')&&!q('#retryRedemption').disabled,'denied retry retained');
+  assert(sessionStorage.getItem(rewardKey)===savedReward,'temporary branch denial preserves pending ID');
+  qa.denyRedemption=false;q('#retryRedemption').click();await wait(()=>q('#points').textContent==='200'&&q('#retryRedemption').classList.contains('hidden'),'redemption reconciled');assert(qa.redemptions.size===1,'one redemption');checks.push('redemption retry does not deduct points twice');
   invoice('QA-NOT-SENT','10');qa.failSale='before';q('#approve').click();await wait(()=>pending()&&!q('#checkSale').disabled,'pending no commit');const notSent=pending();q('#checkSale').click();await wait(()=>!q('#checkSale').disabled,'status checked');assert(pending()?.request_id===notSent.request_id,'not found must retain pointer');checks.push('missing server result retains uncertain invoice');
   window.confirm=()=>false;q('#closeSale').click();await tick();assert(pending(),'canceled close retains pointer');window.confirm=()=>true;q('#closeSale').click();await wait(()=>!pending()&&!q('#loadCustomer').disabled,'close acknowledged');assert(qa.closed.has(notSent.request_id)&&q('#approve').disabled&&qa.sales.size===2,'close is not cancellation or new sale');checks.push('explicit close clears only unrecorded request');
   qa.holdCustomer=qa.tokens.a;set('tokenInput',qa.tokens.a);q('#loadCustomer').click();await wait(()=>qa.releaseCustomer,'hold first customer');await load(qa.tokens.b,'QA Member Two');qa.releaseCustomer();await tick();assert(q('#customerName').textContent==='QA Member Two'&&q('#points').textContent==='0','stale customer overwritten');checks.push('late customer lookup cannot replace newer customer');

@@ -141,6 +141,7 @@ label{display:block;color:#d0d2d7;font-size:13px}
     <div class="divider"></div>
     <button id="approve" disabled>اعتماد وإضافة النقاط</button>
     <button id="retrySale" class="secondary hidden" type="button">استكمال اعتماد الفاتورة السابقة</button>
+    <p class="note hidden" role="status" id="loyaltyPendingBranch">فيه طلب ولاء معلّق لفرع غير متاح حاليًا. ارجع لنفس الفرع أو راجع مسؤول المتجر قبل إعادة المحاولة.</p>
     <div id="saleResolution" class="hidden"><p id="pendingSaleInfo" class="note"></p><div class="actions"><button id="checkSale" class="secondary" type="button">التحقق من حالة الفاتورة السابقة</button><button id="closeSale" class="secondary" type="button">إغلاق الطلب غير المسجل</button></div></div><div id="approvalStatus" class="status">في انتظار اختيار العميل ومراجعة الفاتورة.</div>
     <p class="note">يتم احتساب النقاط على الخادم حسب برنامج المتجر. راجع رقم الفاتورة وقيمتها قبل الاعتماد.</p>
   </section>
@@ -469,6 +470,8 @@ function updateSummary(){
     :estimateRate!==null&&Number.isFinite(v)&&v>0&&Number.isSafeInteger(Math.floor(v*estimateRate))
       ?"النقاط المتوقعة: "+Math.floor(v*estimateRate).toLocaleString("ar-EG")+" نقطة (الحساب النهائي على الخادم)":"";
   updateRewardControls();stampControls();creditControls();
+  const blocked=hasCashierContext()&&[readPending(),stampPending(),creditPending()].some(p=>p&&!loyaltyAllowed(p));
+  $("loyaltyPendingBranch").classList.toggle("hidden",!blocked);
   if(!selectedCustomer&&!invoiceImage&&!invoiceData){$("summary").textContent="اختار عميل واقرأ الفاتورة علشان تظهر ملخص العملية هنا.";return;}
   $("summary").innerHTML=
     "<b>العميل:</b> "+(selectedCustomer?escapeHtml(selectedCustomer.customer_name||selectedCustomer.full_name||selectedCustomer.name||"عميل"):"لم يتم الاختيار")+"<br>"+
@@ -559,17 +562,31 @@ $("closeSale").onclick=()=>resolveSale("close");
 
 
 let rewardRows=[];
+// The browser retains the selected branch only for retry UX. The server
+// verifies staff assignments from Auth and SQL, including pre-upgrade retries.
+function loyaltyAllowed(request){
+  const e=window.veloraEmployee;
+  return hasCashierContext()&&(e.role!=="cashier"||e.branchReady===true&&
+    (!request||!Object.hasOwn(request,"pos_branch_id")||request.pos_branch_id===(e.branch_id??null)));
+}
+function saveLoyaltyRequest(key,request){
+  sessionStorage.setItem(key,JSON.stringify({...request,pos_branch_id:window.veloraEmployee.branch_id??null}));
+}
+function loyaltyPayload(request){
+  const {pos_branch_id,...payload}=request;
+  return payload;
+}
 function pendingKey(){const e=window.veloraEmployee;return e?"velora-redemption:"+e.user_id+":"+e.store_id:null;}
 function readPending(){const k=pendingKey();if(!k)return null;try{return JSON.parse(sessionStorage.getItem(k)||"null")}catch(_){return null}}
 function updateRewardControls(){
   const pending=readPending(), customer=selectedCustomer;
   const reward=rewardRows.find(r=>r.id===$("rewardChoice").value);
-  const valid=hasCashierContext()&&!!customer&&customer.store_id===window.veloraEmployee.store_id;
+  const valid=loyaltyAllowed()&&!!customer&&customer.store_id===window.veloraEmployee.store_id;
   const pointsActive=valid&&stampState?.storeId===customer.store_id&&
     stampState.customerId===customer.customer_id&&stampState.points_enabled===true;
   $("redeemReward").disabled=busy||scanningInvoice||!pointsActive||!!pending||!reward||Number(customer?.points_balance)<Number(reward?.points_required);
   $("retryRedemption").classList.toggle("hidden",!pending);
-  $("retryRedemption").disabled=busy||scanningInvoice||!valid||pending?.customer_id!==customer?.customer_id;
+  $("retryRedemption").disabled=!loyaltyAllowed(pending)||busy||scanningInvoice||!valid||pending?.customer_id!==customer?.customer_id;
 }
 async function reloadRewards(){
   const epoch=cashierEpoch,employee=window.veloraEmployee,id=employee?.store_id;if(!hasCashierContext()||!id)return;
@@ -584,9 +601,10 @@ async function reloadRewards(){
 $("rewardChoice").onchange=updateRewardControls;
 $("refreshRewards").onclick=()=>{if(hasCashierContext()&&!busy)reloadRewards()};
 async function performRedemption(request){
-  if(!hasCashierContext()||busy||scanningInvoice||!selectedCustomer||request.customer_id!==selectedCustomer.customer_id)return;
+  if(!loyaltyAllowed(request)||busy||scanningInvoice||!selectedCustomer||request.customer_id!==selectedCustomer.customer_id)return;
   const epoch=cashierEpoch,employee=window.veloraEmployee,customer=selectedCustomer,key=pendingKey(),storeId=employee.store_id;
-  try{sessionStorage.setItem(key,JSON.stringify(request))}catch(_){setStatus("rewardStatus","تعذر حفظ معرف الطلب الآمن. افتح المتصفح بوضع يسمح بالتخزين.","bad");return;}
+  const retry=!!readPending();
+  try{saveLoyaltyRequest(key,request)}catch(_){setStatus("rewardStatus","تعذر حفظ معرف الطلب الآمن. افتح المتصفح بوضع يسمح بالتخزين.","bad");return;}
   busy=true;updateSummary();
   const locked=["cashierStore","cashierBranch","tokenInput","loadCustomer","startScan","invoiceFile","cameraButton","chooseButton","manualInvoice","resetInvoice","readInvoice","reviewReady","invoiceNumber","invoiceDate","invoiceTotal","rewardChoice","refreshRewards"];
   const states=locked.map(id=>[id,$(id)?.disabled]);for(const id of locked)if($(id))$(id).disabled=true;
@@ -603,7 +621,7 @@ async function performRedemption(request){
         setStatus("customerStatus","استبدال النقاط متوقف حاليًا. نقاط العميل محفوظة.","bad");
         return;
       }
-      if([400,403,404].includes(status)&&["Insufficient points","Customer not found or inactive","Reward not found","Access denied","Invalid request ID"].includes(message)){sessionStorage.removeItem(key);}
+      if(!(retry&&status===403)&&[400,403,404].includes(status)&&["Insufficient points","Customer not found or inactive","Reward not found","Access denied","Invalid request ID"].includes(message)){sessionStorage.removeItem(key);}
       throw Error(message||"تعذر تأكيد الاستبدال.");
     }
     if(!data?.success)throw Error("تعذر تأكيد الاستبدال.");
@@ -622,11 +640,11 @@ function stampPending(){try{return JSON.parse(sessionStorage.getItem(stampKey())
 function stampControls(){
  const p=stampPending(),e=window.veloraEmployee,c=selectedCustomer;
  const match=hasCashierContext()&&!!stampState&&stampState.storeId===e?.store_id&&stampState.customerId===c?.customer_id&&!!c;
- const ready=match&&stampState.enabled&&!busy&&!scanningInvoice&&!p;
+ const ready=loyaltyAllowed()&&match&&stampState.enabled&&!busy&&!scanningInvoice&&!p;
  $("stampEarn").disabled=!ready;
  $("stampRedeem").disabled=!ready||Number(stampState?.balance)<Number(stampState?.stamps_required);
  $("stampRetry").classList.toggle("hidden",!p);
- $("stampRetry").disabled=busy||scanningInvoice||!c||p?.customer_id!==c?.customer_id;
+ $("stampRetry").disabled=!loyaltyAllowed(p)||busy||scanningInvoice||!c||p?.customer_id!==c?.customer_id;
  $("stampPanel").classList.toggle("hidden",!(stampState?.storeId===e?.store_id&&stampState?.enabled)&&!p);
  if(!match)$("stampInfo").textContent="حدد العميل لعرض رصيد الأختام.";
 }
@@ -653,20 +671,21 @@ async function reloadStamps(){
  }catch(e){if(currentCashier(epoch,employee)&&v===stampVersion){setStatus("stampStatus",e.message,"bad");stampControls()}}
 }
 async function runStamp(request){
- if(!hasCashierContext()||busy||scanningInvoice||!selectedCustomer||request.customer_id!==selectedCustomer.customer_id)return;
+ if(!loyaltyAllowed(request)||busy||scanningInvoice||!selectedCustomer||request.customer_id!==selectedCustomer.customer_id)return;
  const epoch=cashierEpoch,employee=window.veloraEmployee,key=stampKey(),storeId=employee.store_id;
- try{sessionStorage.setItem(key,JSON.stringify(request))}catch(_){setStatus("stampStatus","تعذر حفظ معرف الطلب الآمن.","bad");return}
+ const retry=!!stampPending();
+ try{saveLoyaltyRequest(key,request)}catch(_){setStatus("stampStatus","تعذر حفظ معرف الطلب الآمن.","bad");return}
  busy=true;updateSummary();
  const locked=["cashierStore","cashierBranch","tokenInput","loadCustomer","startScan","invoiceFile","cameraButton","chooseButton","manualInvoice","resetInvoice","readInvoice","reviewReady","invoiceNumber","invoiceDate","invoiceTotal","rewardChoice","refreshRewards","stampReceipt","stampRefresh"];
  const states=locked.map(id=>[id,$(id)?.disabled]);for(const id of locked)if($(id))$(id).disabled=true;
  let outcome="",bad=false;
  try{
-  const d=await stampInvoke({store_id:storeId,...request});
+  const d=await stampInvoke({...loyaltyPayload(request),store_id:storeId});
   if(!currentCashier(epoch,employee))return;
   sessionStorage.removeItem(key);
   outcome=d.replayed?"تم تأكيد الطلب السابق بدون تكرار.":request.action==="earn"?"تمت إضافة ختم.":"تم استبدال الأختام مقابل "+d.reward_name+".";
   if(request.action==="earn")$("stampReceipt").value="";
- }catch(e){if(!currentCashier(epoch,employee))return;bad=true;outcome=e.message;if(["duplicate","denied","customer_not_found","invalid"].includes(e.code))sessionStorage.removeItem(key);else outcome+=" — استكمل الطلب السابق بدل إنشاء طلب جديد."}
+ }catch(e){if(!currentCashier(epoch,employee))return;bad=true;outcome=e.message;if(!(retry&&e.code==="denied")&&["duplicate","denied","customer_not_found","invalid"].includes(e.code))sessionStorage.removeItem(key);else outcome+=" — استكمل الطلب السابق بدل إنشاء طلب جديد."}
  finally{if(currentCashier(epoch,employee)){busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;await reloadStamps();if(currentCashier(epoch,employee)){setStatus("stampStatus",outcome,bad?"bad":"good");updateSummary()}}}
 }
 $("stampRefresh").onclick=()=>{if(hasCashierContext()&&!busy)reloadStamps()};
@@ -683,10 +702,10 @@ function creditControls(){
  const storeMatch=hasCashierContext()&&!!creditState&&creditState.storeId===e?.store_id;
  const match=storeMatch&&!!c&&creditState.customerId===c.customer_id;
  const amount=Number($("creditAmount").value);
- const ready=match&&!busy&&!scanningInvoice&&!p&&Number(creditState.balance)>0;
+ const ready=loyaltyAllowed()&&match&&!busy&&!scanningInvoice&&!p&&Number(creditState.balance)>0;
  $("creditSpend").disabled=!ready||!Number.isFinite(amount)||amount<=0||amount>Number(creditState?.balance)||!$("creditRef").value.trim();
  $("creditRetry").classList.toggle("hidden",!p);
- $("creditRetry").disabled=busy||scanningInvoice||!c||p?.customer_id!==c?.customer_id;
+ $("creditRetry").disabled=!loyaltyAllowed(p)||busy||scanningInvoice||!c||p?.customer_id!==c?.customer_id;
  $("creditPanel").classList.toggle("hidden",!(storeMatch&&(creditState.enabled||(match&&Number(creditState.balance)>0)))&&!p);
  if(!match){$("creditBalance").textContent="—";$("creditInfo").textContent="حدد العميل لعرض الرصيد."}
 }
@@ -708,15 +727,16 @@ async function reloadCredit(){
  }catch(e){if(currentCashier(epoch,employee)&&v===creditVersion){setStatus("creditStatus",e.message,"bad");creditControls()}}
 }
 async function runCredit(request){
- if(!hasCashierContext()||busy||scanningInvoice||!selectedCustomer||request.customer_id!==selectedCustomer.customer_id)return;
+ if(!loyaltyAllowed(request)||busy||scanningInvoice||!selectedCustomer||request.customer_id!==selectedCustomer.customer_id)return;
  const epoch=cashierEpoch,employee=window.veloraEmployee,key=creditKey(),storeId=employee.store_id;
- try{sessionStorage.setItem(key,JSON.stringify(request))}catch(_){setStatus("creditStatus","تعذر حفظ معرف الطلب الآمن.","bad");return}
+ const retry=!!creditPending();
+ try{saveLoyaltyRequest(key,request)}catch(_){setStatus("creditStatus","تعذر حفظ معرف الطلب الآمن.","bad");return}
  busy=true;updateSummary();
  const locked=["cashierStore","cashierBranch","tokenInput","loadCustomer","startScan","invoiceFile","cameraButton","chooseButton","manualInvoice","resetInvoice","readInvoice","reviewReady","invoiceNumber","invoiceDate","invoiceTotal","rewardChoice","refreshRewards","stampReceipt","stampRefresh","creditAmount","creditRef","creditRefresh"];
  const states=locked.map(id=>[id,$(id)?.disabled]);for(const id of locked)if($(id))$(id).disabled=true;
  let msg="",bad=false;
- try{const d=await creditInvoke({store_id:storeId,...request});if(!currentCashier(epoch,employee))return;sessionStorage.removeItem(key);msg=d.replayed?"تم تأكيد الطلب السابق دون تكرار.":"تم تسجيل الخصم من الرصيد.";$("creditAmount").value="";$("creditRef").value=""}
- catch(e){if(!currentCashier(epoch,employee))return;bad=true;msg=e.message;if(["duplicate","denied","customer_not_found","invalid"].includes(e.code))sessionStorage.removeItem(key);else msg+=" — استكمل الطلب السابق بدل إنشاء طلب جديد."}
+ try{const d=await creditInvoke({...loyaltyPayload(request),store_id:storeId});if(!currentCashier(epoch,employee))return;sessionStorage.removeItem(key);msg=d.replayed?"تم تأكيد الطلب السابق دون تكرار.":"تم تسجيل الخصم من الرصيد.";$("creditAmount").value="";$("creditRef").value=""}
+ catch(e){if(!currentCashier(epoch,employee))return;bad=true;msg=e.message;if(!(retry&&e.code==="denied")&&["duplicate","denied","customer_not_found","invalid"].includes(e.code))sessionStorage.removeItem(key);else msg+=" — استكمل الطلب السابق بدل إنشاء طلب جديد."}
  finally{if(currentCashier(epoch,employee)){busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;await reloadCredit();if(currentCashier(epoch,employee)){setStatus("creditStatus",msg,bad?"bad":"good");updateSummary()}}}
 }
 $("creditAmount").oninput=creditControls;$("creditRef").oninput=creditControls;
