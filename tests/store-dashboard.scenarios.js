@@ -24,6 +24,21 @@
     assert(getComputedStyle(welcome).backgroundImage.includes('gradient'),'merchant branded welcome panel');
     assert(document.querySelectorAll('.nav button').length>=12,'merchant navigation remains complete');
     assert(document.documentElement.scrollWidth<=innerWidth+1,'premium merchant shell must fit viewport');
+    const period=document.querySelector('.activity-chart select');
+    const initial=calls('store-analytics')[0].body;
+    assert(initial.store_id==='store-a'&&initial.branch_id===null&&initial.timezone==='Africa/Cairo'&&Date.parse(initial.to_date)-Date.parse(initial.from_date)===6*86400000,'weekly store activity scoped');
+    document.querySelector('[data-measure="transactions"]').click();
+    assert(document.querySelector('.activity-summary').textContent.includes('فاتورة')&&calls('store-analytics').length===1,'change metric without refetch');
+    period.value='30';period.dispatchEvent(new Event('change'));
+    await wait(()=>calls('store-analytics').length===2&&document.querySelector('.activity-bars'));
+    const month=calls('store-analytics')[1].body;
+    assert(Date.parse(month.to_date)-Date.parse(month.from_date)===29*86400000,'30 Cairo days inclusive');
+    if(innerWidth<=900){
+     assert(!$('nav').offsetWidth,'mobile navigation collapses');
+     $('openSections').click();
+     assert($('nav').offsetWidth&&$('openSections').getAttribute('aria-expanded')==='true','mobile navigation opens');
+     $('openSections').click();
+    }
     const toggle=$('storeTheme'),was=document.documentElement.dataset.theme==='dark';
     toggle.click();
     assert((document.documentElement.dataset.theme==='dark')!==was,'merchant theme toggle changes mode');
@@ -171,6 +186,7 @@
     }
     assert(document.documentElement.scrollWidth<=innerWidth+1,'Wallet designer fits actual viewport');
    }else if(['report-csv','stale-report','failed-report','viewport'].includes(qa.mode)){
+    assert(calls('store-analytics').length===1,'one overview activity request before reports');
     if(qa.mode==='stale-report')qa.pause='store-analytics';nav('reports');
     if(qa.mode==='stale-report'){
      await wait(()=>qa.hold);const tz=document.querySelectorAll('#sectionContent select')[1];tz.value='UTC';tz.dispatchEvent(new Event('change'));qa.hold();await tick();assert(textButton('تصدير CSV').disabled,'old response cannot enable export');assert(!document.querySelector('.v-sales-bar'),'old chart discarded');submit(document.querySelector('#sectionContent form'));
@@ -178,7 +194,7 @@
     await wait(()=>textButton('تصدير CSV')&&!textButton('تصدير CSV').disabled);
     if(qa.mode==='report-csv'){
      textButton('تصدير CSV').click();await wait(()=>qa.blobs.length);const csv=await qa.blobs[0].text();assert(csv.includes('Completed invoices')&&csv.includes('"100"')&&csv.includes('"200"'),'actual CSV bytes');assert(!csv.includes('01000000000'),'export excludes member contact');textButton('طباعة التقرير').click();assert(qa.prints===1,'print action');
-     const [branch,tz]=document.querySelectorAll('#sectionContent select');branch.value='branch-a';branch.dispatchEvent(new Event('change'));tz.value='UTC';tz.dispatchEvent(new Event('change'));assert(textButton('تصدير CSV').disabled,'filter invalidates CSV');submit(document.querySelector('#sectionContent form'));await wait(()=>calls('store-analytics').length===2&&!textButton('تصدير CSV').disabled);const request=calls('store-analytics').at(-1).body;assert(request.store_id==='store-a'&&request.branch_id==='branch-a'&&request.timezone==='UTC','all report scope filters');
+     const [branch,tz]=document.querySelectorAll('#sectionContent select');branch.value='branch-a';branch.dispatchEvent(new Event('change'));tz.value='UTC';tz.dispatchEvent(new Event('change'));assert(textButton('تصدير CSV').disabled,'filter invalidates CSV');submit(document.querySelector('#sectionContent form'));await wait(()=>calls('store-analytics').length===3&&!textButton('تصدير CSV').disabled);const request=calls('store-analytics').at(-1).body;assert(request.store_id==='store-a'&&request.branch_id==='branch-a'&&request.timezone==='UTC','all report scope filters');
     }else if(qa.mode==='failed-report'){
      qa.reportFailure=true;submit(document.querySelector('#sectionContent form'));await wait(()=>document.querySelector('#sectionContent form .error').textContent);assert(textButton('تصدير CSV').disabled&&!document.querySelector('.v-sales-bar'),'failed read must not export old numbers');
     }else if(qa.mode==='viewport')assert(document.documentElement.scrollWidth<=innerWidth+1,'no horizontal page overflow');

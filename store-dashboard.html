@@ -94,9 +94,9 @@
 .v-wallet-preview .v-preview-qr small{font-size:10px;color:#444;text-align:center}
 @media(max-width:450px){.v-wallet-preview .v-preview-head{padding:14px}.v-wallet-preview .v-preview-merchant strong{font-size:13px}.v-wallet-preview .v-preview-summary{padding:14px 12px 8px;gap:7px}}
 </style></head>
-<body class="velora-ui velora-dashboard">
+<body class="velora-ui velora-dashboard merchant">
 <div class="wrap">
-<header class="top"><div class="brand"><div class="logo">V</div><div><h1>Velora</h1><small>STORE MANAGEMENT</small></div></div><div class="toolbar"><button id="storeTheme" class="btn secondary" type="button" aria-label="تبديل المظهر" aria-pressed="false">المظهر الداكن</button><button id="logoutBtn" class="btn secondary hidden">تسجيل الخروج</button></div></header>
+<header class="top"><div class="brand"><svg viewBox="0 0 44 40" width="38" aria-hidden="true"><path fill="#0a4435" d="M0 3h12l12 25-5 10h-3z"/><path fill="#17a674" d="M17 3h27L26 38h-9l13-26h-9z"/></svg><div><h1>VELORA</h1><small>لوحة المتجر</small></div></div><div class="toolbar"><button id="storeTheme" class="btn secondary" type="button" aria-label="تبديل المظهر" aria-pressed="false">المظهر الداكن</button><button id="logoutBtn" class="btn secondary hidden">تسجيل الخروج</button></div></header>
 <section id="loginView" class="login-shell"><div class="login">
 <h2>دخول لوحة المتجر</h2><p class="muted">سجّل الدخول بحساب صاحب المتجر أو مدير المتجر.</p>
 <form id="loginForm">
@@ -106,11 +106,31 @@
 </form></div></section>
 <section id="appView" class="hidden"><div class="layout">
 <aside class="sidebar"><div class="storebox"><strong id="storeName">اسم المتجر</strong><small id="userRole">حساب المتجر</small><select id="storeChooser" class="hidden" aria-label="اختيار المتجر"></select></div>
-<nav class="nav" id="nav">
-<button class="active" data-section="home">▦ الرئيسية</button><button data-section="launch">✓ تجهيز النشاط</button><button data-section="branches">⌂ الفروع</button><button data-section="employees">♙ إدارة الموظفين</button><button data-section="customers">♧ العملاء</button><button data-section="points">✧ إدارة النقاط</button><button data-section="rewards">♜ المكافآت</button><button data-section="transactions">⇄ المعاملات</button><button data-section="redemptions">↺ الاسترداد</button><button data-section="wallet">▤ الكروت</button><button data-section="notifications">◉ إشعارات العملاء</button><button data-section="reports">▥ التقارير</button><button data-section="branding">◇ تصميم الكارت</button><button data-section="settings">⚙ إعدادات البرنامج</button><button data-section="subscription">▤ اشتراك Velora</button>
+<button id="openSections" type="button" aria-controls="nav" aria-expanded="false">الأقسام</button>
+<nav class="nav" id="nav" aria-label="أقسام المتجر">
+<strong class="nav-label">نظرة عامة</strong>
+<button class="active" data-section="home"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>الرئيسية</button>
+<button data-section="launch"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>تجهيز النشاط</button>
+<button data-section="reports"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V9"/></svg>التقارير</button>
+<strong class="nav-label">العملاء والولاء</strong>
+<button data-section="customers"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21v-2a7 6 0 0 1 14 0v2M9 3a4 4 0 1 0 .01 0M17 4a4 4 0 0 1 0 7m1 3q4 1 4 7"/></svg>العملاء</button>
+<button data-section="wallet"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v14H2zM2 10h20M6 15h4"/></svg>الكروت</button>
+<button data-section="branding"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4"/></svg>تصميم الكارت</button>
+<button data-section="points"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>إدارة النقاط</button>
+<button data-section="rewards"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11v10h16V11M2 7h20v4H2zM12 7v14M12 7C0 8 5-4 12 7C24 8 19-4 12 7"/></svg>المكافآت</button>
+<button data-section="notifications"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18l-2-4v-3a7 7 0 0 0-14 0v3zM10 20q2 3 4 0"/></svg>إشعارات العملاء</button>
+<strong class="nav-label">المبيعات</strong>
+<button data-section="transactions"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18l-4-4M21 17H3l4 4"/></svg>المعاملات</button>
+<button data-section="redemptions"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 8"/></svg>الاسترداد</button>
+<strong class="nav-label">إدارة النشاط</strong>
+<button data-section="branches"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v11h18V10M2 10l3-7h14l3 7H2M9 21v-7h6v7"/></svg>الفروع</button>
+<button data-section="employees"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v15H3zM8 5V2m8 3V2M6 16q3-5 6 0M9 8a2 2 0 1 0 .01 0M15 10h3m-3 4h3"/></svg>إدارة الموظفين</button>
+<button data-section="settings"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6m4 0h8M3 18h10m4 0h4M11 4a2 2 0 1 0 .01 0m4 10a2 2 0 1 0 .01 0"/></svg>إعدادات البرنامج</button>
+<button data-section="subscription"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14v20l-4-2-3 2-3-2-4 2zM9 8h6m-6 5h4"/></svg>اشتراك Velora</button>
 </nav></aside>
-<main class="main"><div class="welcome"><div><h2 id="pageTitle">أهلاً بك في لوحة متجرك</h2><p id="pageSubtitle">إدارة برنامج الولاء الخاص بمتجرك من مكان واحد.</p></div></div>
-<div id="homeContent"><div class="stats"><div class="stat"><span>العملاء</span><strong>—</strong></div><div class="stat"><span>النقاط الممنوحة</span><strong>—</strong></div><div class="stat"><span>المعاملات</span><strong>—</strong></div></div><div class="panel"><h3>تم تسجيل الدخول بنجاح</h3><div class="notice">تم التحقق من جلسة حسابك وعضويتك في المتجر. سنربط بيانات العملاء والنقاط والمعاملات بعد تجهيز العمليات الآمنة.</div></div></div>
+<main class="main"><div class="welcome"><div><h2 id="pageTitle">أهلاً بك في لوحة متجرك</h2><p id="pageSubtitle">إدارة برنامج الولاء الخاص بمتجرك من مكان واحد.</p></div>
+<a class="pos-link" href="velora-cashier-pos.html"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v14H2zM2 10h20M6 15h4"/></svg>فتح نقطة البيع</a></div>
+<div id="homeContent"></div>
 <div id="sectionContent" class="panel hidden"></div></main></div></section>
 </div><div class="toast" id="toast"></div>
 <script>
@@ -120,7 +140,7 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 let user=null,stores=[],current=null,view="home",epoch=0,settingsPane="program";
-const names={home:"الرئيسية",launch:"تجهيز النشاط",branches:"إدارة الفروع",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",redemptions:"الاسترداد",wallet:"الكروت الرقمية",notifications:"إشعارات العملاء",reports:"التقارير",branding:"تصميم كارت الولاء",settings:"إعدادات البرنامج",subscription:"اشتراك Velora"};
+const names={home:"نظرة عامة",launch:"تجهيز النشاط",branches:"إدارة الفروع",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",redemptions:"الاسترداد",wallet:"الكروت الرقمية",notifications:"إشعارات العملاء",reports:"التقارير",branding:"تصميم كارت الولاء",settings:"إعدادات البرنامج",subscription:"اشتراك Velora"};
 const roleText=r=>({owner:"صاحب المتجر",admin:"مدير المتجر",cashier:"كاشير"}[r]||r);
 const statusText=s=>({active:"نشط",inactive:"موقوف",blocked:"محظور",disabled:"معطل",completed:"مكتملة",pending:"معلقة",cancelled:"ملغاة"}[s]||s);
 const fmt=n=>n==null?"—":Number(n).toLocaleString("ar-EG");
@@ -174,7 +194,23 @@ function applyStoreTheme(dark){
 try{applyStoreTheme(localStorage.getItem("velora-store-theme")==="dark")}catch(_){applyStoreTheme(false)}
 $("logoutBtn").onclick=async()=>{await sb.auth.signOut();showLogin()};
 $("storeChooser").onchange=()=>{const next=stores.find(s=>s.id===$("storeChooser").value);if(next){current=next;settingsPane="program";updateContext();render("home")}};
-$("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-section]");if(b)render(b.dataset.section)});
+function toggleSections(open){
+ $("openSections").setAttribute("aria-expanded",String(open));
+ $("nav").classList.toggle("expanded",open);
+}
+$("openSections").onclick=()=>toggleSections(!$("nav").classList.contains("expanded"));
+$("nav").addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&$("nav").classList.contains("expanded")){
+  toggleSections(false);$("openSections").focus();
+ }
+});
+$("nav").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-section]");
+ if(!b)return;
+ toggleSections(false);
+ render(b.dataset.section);
+ if($("openSections").offsetWidth)$("openSections").focus();
+});
 async function render(key,memberFilter=null){
  if(!current)return;
  view=key;const ticket=++epoch,store={...current};
@@ -189,8 +225,108 @@ async function render(key,memberFilter=null){
 }
 function pagination(host,p,load){if(!p)return;const page=Number(p.page),pages=Math.max(1,Number(p.total_pages)||1);const prev=button("السابق",()=>load(page-1)),next=button("التالي",()=>load(page+1));prev.disabled=page<=1;next.disabled=page>=pages;host.append(node("div",{className:"toolbar"},prev,node("span",{text:"صفحة "+page+" من "+pages+" · "+fmt(p.total)+" سجل"}),next))}
 function metric(label,value){return node("div",{className:"stat"},node("span",{text:label}),node("strong",{text:fmt(value)}))}
+function sectionIcon(key){
+ return document.querySelector('#nav [data-section="'+key+'"] svg').cloneNode(true);
+}
+function overviewChart(call){
+ const panel=node("section",{className:"overview-panel activity-chart"});
+ const range=select([["7","آخر ٧ أيام"],["30","آخر ٣٠ يوم"]],"7");
+ range.setAttribute("aria-label","فترة النشاط");
+ const output=node("div",{className:"activity-output"});
+ const modes=node("div",{className:"activity-modes"});
+ let report=null,measure="sales",revision=0;
+ for(const [key,title] of [["sales","المبيعات"],["transactions","الفواتير"]]){
+  const option=node("button",{type:"button",text:title,onClick:()=>{measure=key;draw()}});
+  option.dataset.measure=key;
+  modes.append(option);
+ }
+ const caption=node("div",{className:"overview-heading"},modes,range);
+ panel.append(caption,output);
+ function draw(){
+  for(const option of modes.children)option.setAttribute("aria-pressed",String(option.dataset.measure===measure));
+  if(!report)return;
+  const rows=report.daily;
+  const unit=measure==="sales"?(report.currency||""):"فاتورة";
+  const amount=n=>fmt(n)+" "+unit;
+  const total=node("strong",{text:amount(report.summary[measure])});
+  const summary=node("div",{className:"activity-summary"},total,node("small",{text:"كل الفروع · بتوقيت القاهرة"}));
+  if(!rows.length||!rows.some(r=>Number(r[measure])>0)){
+   output.replaceChildren(summary,notice("مفيش نشاط مسجّل في الفترة دي."));
+   return;
+  }
+  const max=Math.max(...rows.map(row=>Number(row[measure])));
+  const bars=node("div",{className:"activity-bars",dir:"ltr"});
+  const details=node("span",{role:"status"});
+  const weekday=new Intl.DateTimeFormat("ar-EG",{weekday:"short",timeZone:"UTC"});
+  const calendar=new Intl.DateTimeFormat("ar-EG",{day:"numeric",month:"long",timeZone:"UTC"});
+  for(const [index,row] of rows.entries()){
+   const day=new Date(row.day+"T12:00:00Z");
+   const text=calendar.format(day)+" · "+amount(row[measure]);
+   const column=node("i");
+   column.style.height=(Number(row[measure])>0?Math.max(1,Number(row[measure])*100/max):0)+"%";
+   const label=rows.length<=7?weekday.format(day):index%5===0?fmt(day.getUTCDate()):"";
+   const bar=node("button",{type:"button",title:text},column,node("small",{text:label}));
+   bar.setAttribute("aria-label",text);
+   function showDay(){
+    bars.querySelector(".selected")?.classList.remove("selected");
+    bar.classList.add("selected");details.textContent=text;
+   }
+   bar.onfocus=bar.onpointerenter=bar.onclick=showDay;
+   bars.append(bar);
+   if(index===rows.length-1)showDay();
+  }
+  const more=button("كل التقارير",()=>render("reports"));
+  output.replaceChildren(summary,bars,node("div",{className:"activity-foot"},details,more));
+ }
+ async function load(){
+  const request=++revision;
+  const to=new Intl.DateTimeFormat("sv-SE",{timeZone:"Africa/Cairo"}).format(new Date());
+  const from=new Date(to+"T12:00:00Z");
+  from.setUTCDate(from.getUTCDate()+1-Number(range.value));
+  report=null;
+  draw();
+  output.replaceChildren(node("p",{role:"status",text:"جارٍ تحميل النشاط…"}));
+  try{
+   const data=await call("store-analytics",{from_date:from.toISOString().slice(0,10),to_date:to,timezone:"Africa/Cairo",branch_id:null});
+   if(request!==revision||!panel.isConnected)return;
+   report=data;
+   draw();
+  }catch(e){
+   if(request!==revision||!panel.isConnected||e.stale)return;
+   report=null;
+   output.replaceChildren(notice("تعذّر تحميل نشاط الفترة."),button("إعادة المحاولة",load));
+  }
+ }
+ range.onchange=load;
+ return {panel,load};
+}
 const views={
- async home(host,call){const d=await call("get-store-overview");host.replaceChildren(node("div",{className:"v-home-links"},button("تجهيز النشاط",()=>render("launch")),node("a",{href:"velora-cashier-pos.html",text:"فتح نقطة البيع"}),button("إعدادات نظام الولاء",()=>{settingsPane="program";return render("settings")}),button("تصميم الكارت",()=>render("branding")),button("رابط تسجيل العملاء",()=>{settingsPane="join";return render("settings")})),node("div",{className:"stats"},metric("العملاء",d.customers_total),metric("العملاء النشطون",d.customers_active),metric("المعاملات المكتملة",d.completed_transactions),metric("إجمالي المبيعات",d.total_sales),metric("النقاط المكتسبة من الشراء",d.points_earned_from_sales),metric("رصيد العملاء الإجمالي",d.customers_points_balance)))},
+ async home(host,call){
+  const d=await call("get-store-overview");
+  const chart=overviewChart(call);
+  const pair=(key,primary,secondary)=>{
+   primary.prepend(sectionIcon(key));
+   return node("div",{className:"overview-pair"},primary,secondary);
+  };
+  const stats=node("div",{className:"overview-metrics"},
+   pair("reports",metric("إجمالي المبيعات",d.total_sales),metric("المعاملات المكتملة",d.completed_transactions)),
+   pair("customers",metric("العملاء",d.customers_total),metric("العملاء النشطون",d.customers_active)),
+   pair("points",metric("رصيد العملاء الإجمالي",d.customers_points_balance),metric("النقاط المكتسبة من الشراء",d.points_earned_from_sales)));
+  function shortcut(key,label,open){
+   const link=button(label,open||(()=>render(key)));
+   link.prepend(sectionIcon(key));
+   return link;
+  }
+  const quick=node("section",{className:"overview-panel shortcuts"},
+   node("h3",{text:"إجراءات سريعة"}),
+   shortcut("wallet","رابط تسجيل العملاء",()=>{settingsPane="join";return render("settings")}),
+   shortcut("branding","تصميم الكارت"),
+   shortcut("settings","إعدادات نظام الولاء",()=>{settingsPane="program";return render("settings")}),
+   shortcut("launch","تجهيز النشاط"),
+   shortcut("rewards","المكافآت"));
+  host.replaceChildren(stats,node("div",{className:"overview-lower"},chart.panel,quick));
+  await chart.load();
+ },
  async launch(host,call,store,reload){
   const d=await call("store-launch-readiness");
   const mode=({points:"Points",stamps:"Stamps",hybrid:"Hybrid",none:"غير محدد"})[d.mode]||"غير محدد";
