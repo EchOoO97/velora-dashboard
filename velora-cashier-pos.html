@@ -140,6 +140,8 @@ label{display:block;color:#d0d2d7;font-size:13px}
     <div id="pointsEstimate" class="notice" style="margin:10px 0;font-weight:700;color:#e8bd71" aria-live="polite"></div><div id="summary" class="note">اختار عميل واقرأ الفاتورة علشان تظهر ملخص العملية هنا.</div>
     <div class="divider"></div>
     <button id="approve" disabled>اعتماد وإضافة النقاط</button>
+    <button type="button" class="secondary" id="nextCustomer" disabled>إنهاء الجلسة مع العميل وبدء عميل جديد</button>
+    <p id="nextHint" class="note" role="status"></p>
     <button id="retrySale" class="secondary hidden" type="button">استكمال اعتماد الفاتورة السابقة</button>
     <p class="note hidden" role="status" id="loyaltyPendingBranch">فيه طلب ولاء معلّق لفرع غير متاح حاليًا. ارجع لنفس الفرع أو راجع مسؤول المتجر قبل إعادة المحاولة.</p>
     <div id="saleResolution" class="hidden"><p id="pendingSaleInfo" class="note"></p><div class="actions"><button id="checkSale" class="secondary" type="button">التحقق من حالة الفاتورة السابقة</button><button id="closeSale" class="secondary" type="button">إغلاق الطلب غير المسجل</button></div></div><div id="approvalStatus" class="status">في انتظار اختيار العميل ومراجعة الفاتورة.</div>
@@ -153,6 +155,10 @@ label{display:block;color:#d0d2d7;font-size:13px}
   </section>
   <section class="card hidden" id="stampPanel">
     <div class="step">05 — STAMPS</div><div class="title">برنامج الأختام</div>
+    <div id="visitMeter" class="hidden">
+      <progress id="visitProgress" max="1" value="0" aria-label="التقدم نحو المكافأة" style="width:100%;accent-color:#e8bd71"></progress>
+      <strong id="visitMessage" role="status" style="overflow-wrap:anywhere"></strong>
+    </div>
     <p id="stampInfo" class="note"></p><label for="stampReceipt">رقم إيصال الزيارة</label><input id="stampReceipt" maxlength="100" placeholder="رقم إيصال فريد">
     <div class="actions"><button id="stampEarn" disabled>إضافة ختم</button><button id="stampRedeem" disabled>استبدال الأختام</button><button id="stampRefresh" class="secondary">تحديث</button><button id="stampRetry" class="secondary hidden">استكمال الطلب السابق</button></div>
     <div id="stampStatus" class="status" role="status"></div>
@@ -452,7 +458,25 @@ $("reviewReady").onclick=()=>{
   invoiceData={invoice_number:reference,invoice_date:$("invoiceDate").value.trim(),total:amount};
   reviewed=true;setStatus("reviewStatus","تم تأكيد المراجعة المبدئية للبيانات.","good");updateSummary();
 };
+function unresolvedCheckout(){
+ return !!(readSalePending()||readPending()||stampPending()||creditPending());
+}
+$("nextCustomer").onclick=()=>{
+ if(!hasCashierContext()||busy||scanningInvoice||unresolvedCheckout())return;
+ const draft=!approved&&(invoiceImage||invoiceData||$("invoiceNumber").value||$("invoiceTotal").value);
+ if(draft&&!confirm("الفاتورة لم تُعتمد. مسح المسودة والانتقال للعميل التالي؟"))return;
+ dismissScanner();
+ ++stampVersion;++creditVersion;stampState=null;creditState=null;
+ $("tokenInput").value="";$("rewardChoice").selectedIndex=0;
+ clearScannedCustomer();resetReceipt();
+ setStatus("customerStatus","جاهز للعميل التالي. امسح كارت العضوية أو أدخل الكود.","good");
+ $("startScan").focus();
+};
 function updateSummary(){
+  const waiting=hasCashierContext()&&unresolvedCheckout();
+  $("nextCustomer").disabled=!hasCashierContext()||busy||scanningInvoice||waiting;
+  $("nextHint").textContent=waiting?"راجع الطلب المعلّق قبل الانتقال للعميل التالي.":"";
+
   const ready=hasCashierContext()&&window.veloraEmployee.branchReady!==false&&!!selectedCustomer&&!!invoiceData&&reviewed&&!approved&&!busy&&!scanningInvoice&&selectedCustomer.store_id===window.veloraEmployee.store_id;
   const pending=readSalePending();$("approve").disabled=!ready||!!pending;
   $("retrySale").classList.toggle("hidden",!pending);
@@ -640,6 +664,11 @@ function stampPending(){try{return JSON.parse(sessionStorage.getItem(stampKey())
 function stampControls(){
  const p=stampPending(),e=window.veloraEmployee,c=selectedCustomer;
  const match=hasCashierContext()&&!!stampState&&stampState.storeId===e?.store_id&&stampState.customerId===c?.customer_id&&!!c;
+ const goal=Number(stampState?.stamps_required),count=Number(stampState?.balance);
+ const show=match&&stampState.enabled&&Number.isInteger(goal)&&goal>=2&&goal<=100&&Number.isSafeInteger(count)&&count>=0;
+ $("visitMeter").classList.toggle("hidden",!show);
+ $("visitProgress").max=show?goal:1;$("visitProgress").value=show?Math.min(goal,count):0;
+ $("visitMessage").textContent=!show?"":count>=goal?"المكافأة متاحة للاستبدال · "+(stampState.reward_name||""):"باقي "+(goal-count)+" ختم للمكافأة";
  const ready=loyaltyAllowed()&&match&&stampState.enabled&&!busy&&!scanningInvoice&&!p;
  $("stampEarn").disabled=!ready;
  $("stampRedeem").disabled=!ready||Number(stampState?.balance)<Number(stampState?.stamps_required);
@@ -686,7 +715,7 @@ async function runStamp(request){
   outcome=d.replayed?"تم تأكيد الطلب السابق بدون تكرار.":request.action==="earn"?"تمت إضافة ختم.":"تم استبدال الأختام مقابل "+d.reward_name+".";
   if(request.action==="earn")$("stampReceipt").value="";
  }catch(e){if(!currentCashier(epoch,employee))return;bad=true;outcome=e.message;if(!(retry&&e.code==="denied")&&["duplicate","denied","customer_not_found","invalid"].includes(e.code))sessionStorage.removeItem(key);else outcome+=" — استكمل الطلب السابق بدل إنشاء طلب جديد."}
- finally{if(currentCashier(epoch,employee)){busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;await reloadStamps();if(currentCashier(epoch,employee)){setStatus("stampStatus",outcome,bad?"bad":"good");updateSummary()}}}
+ finally{if(currentCashier(epoch,employee)){busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;const ticket=customerRequest;await reloadStamps();if(currentCashier(epoch,employee)&&ticket===customerRequest){setStatus("stampStatus",outcome,bad?"bad":"good");updateSummary()}}}
 }
 $("stampRefresh").onclick=()=>{if(hasCashierContext()&&!busy)reloadStamps()};
 $("stampEarn").onclick=()=>{if(!hasCashierContext()||$("stampEarn").disabled)return;const ref=$("stampReceipt").value.trim();if(!ref){setStatus("stampStatus","رقم الإيصال مطلوب.","bad");return}if(confirm("إضافة ختم للعميل الحالي؟"))runStamp({action:"earn",customer_id:selectedCustomer.customer_id,request_id:crypto.randomUUID(),reference_number:ref})};
@@ -737,7 +766,7 @@ async function runCredit(request){
  let msg="",bad=false;
  try{const d=await creditInvoke({...loyaltyPayload(request),store_id:storeId});if(!currentCashier(epoch,employee))return;sessionStorage.removeItem(key);msg=d.replayed?"تم تأكيد الطلب السابق دون تكرار.":"تم تسجيل الخصم من الرصيد.";$("creditAmount").value="";$("creditRef").value=""}
  catch(e){if(!currentCashier(epoch,employee))return;bad=true;msg=e.message;if(!(retry&&e.code==="denied")&&["duplicate","denied","customer_not_found","invalid"].includes(e.code))sessionStorage.removeItem(key);else msg+=" — استكمل الطلب السابق بدل إنشاء طلب جديد."}
- finally{if(currentCashier(epoch,employee)){busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;await reloadCredit();if(currentCashier(epoch,employee)){setStatus("creditStatus",msg,bad?"bad":"good");updateSummary()}}}
+ finally{if(currentCashier(epoch,employee)){busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;const ticket=customerRequest;await reloadCredit();if(currentCashier(epoch,employee)&&ticket===customerRequest){setStatus("creditStatus",msg,bad?"bad":"good");updateSummary()}}}
 }
 $("creditAmount").oninput=creditControls;$("creditRef").oninput=creditControls;
 $("creditRefresh").onclick=()=>{if(hasCashierContext()&&!busy)reloadCredit()};
@@ -810,6 +839,8 @@ function lockCashier(message=cashierSessionMessage){
   for(const id of ['tokenInput','invoiceNumber','invoiceDate','invoiceTotal','invoiceFile','stampReceipt','creditAmount','creditRef'])$(id).value="";
   for(const id of ['customerName','storeName','serial','ocrText','reviewStatus','rewardStatus','stampInfo','stampStatus','creditInfo','creditStatus','currencyLabel','pointsEstimate','pendingSaleInfo'])$(id).textContent="";
   $("points").textContent="0";$("creditBalance").textContent="—";showCashierTier(null);
+  $("nextHint").textContent=$("visitMessage").textContent="";
+  $("visitProgress").value=0;$("visitMeter").classList.add("hidden");
   $("customerBox").style.display="none";$("rewardChoice").replaceChildren();
   $("preview").removeAttribute('src');$("preview").style.display="none";
   if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;

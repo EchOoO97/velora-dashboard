@@ -1,5 +1,8 @@
 # PROJECT_STATUS.md — Velora handoff
 2026-12-30 Cairo. Web MVP release candidate, NOT approved production. Integration velora-full-source-handoff, draft PR #2 open/unmerged. Code snapshot 4679c4e4c502e0fd5637be99ad9cda5e0327e68f. Recheck HEAD/CI each task.
+## POS handoff and dashboard build fix after e4b6f4a
+QR poster and Edge checks passed. Smoke exposed a preview function stripped by the dashboard compiler. Moved it inside settings and tested all 99 targets against compiled JS. Cashier now clears the previous receipt and member on explicit handoff, blocks handoff with pending requests and shows reward progress. Added recovery, stamps and reset tests on disposable backend. See PR 3 CI for status.
+
 ## Merchant stamp settings and registration print after 118c65b
 Added merchant-only preview, six quick goals, reward threshold, reset and explicit confirmation. No client balance writes. Local simulated DOM passed all integer goals 2 through 100, five invalid inputs and six presets. Public poster now supports A4 and A5 plus standalone PNG. QR tests decode the rendered canvas, exclude unrelated URL data and reject duplicate slugs. Prior three workflows passed. Check PR 3 for this run. Physical print, device and staging approval pending.
 

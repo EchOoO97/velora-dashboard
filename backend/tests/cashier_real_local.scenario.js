@@ -59,6 +59,7 @@
     stage(visit===1?'first_stamp':'second_stamp');
     $('stampEarn').click();
     await wait(()=>!$('stampEarn').disabled&&$('stampInfo').textContent.includes('الرصيد: '+visit+' ختم'),'explicit stamp '+visit);
+    assert($('visitProgress').value===visit&&$('visitProgress').max===2&&!$('visitMeter').classList.contains('hidden'),'stamp meter matches server');
     assert($('stampRedeem').disabled===(visit<2),'threshold after stamp '+visit);
    }
    assert($('points').textContent==='25','earning stamps preserves points');
@@ -95,6 +96,7 @@
      $('approvalStatus').textContent.includes('تعذر التأكيد'),'recoverable lost response');
     assert(window.__saleReplies.length===1&&window.__saleReplies[0]===false,'server committed before simulated response loss');
     assert($('approve').disabled&&$('points').textContent.trim()==='0','unconfirmed invoice blocked without optimistic points');
+    assert($('nextCustomer').disabled,'unresolved invoice prevents switching customer');
     $('retrySale').click();
    }
    await wait(()=>$('approvalStatus').textContent.includes(recovery?'تم تأكيد الطلب السابق بدون تكرار':'تم اعتماد الفاتورة')&&
@@ -104,6 +106,10 @@
    assert($('approvalStatus').textContent.includes('النقاط المكتسبة'),'real approved receipt displays points');
    assert($('points').textContent.trim()==='45','real browser balance updated once');
    stage('sale_approved');
+   const originalToken=$('tokenInput').value;
+   $('nextCustomer').click();
+   assert(!$('customerName').textContent&&!$('invoiceTotal').value&&!$('tokenInput').value&&!$('preview').hasAttribute('src'),'checkout reset removes approved receipt');
+   if(fixture.phase!=='ocr')$('tokenInput').value=originalToken||fixture.token;
    // Valid reload must show the persisted value, not just optimistic DOM state.
    if(fixture.phase==='ocr')await window.qaScan(fixture.token);
    else $('loadCustomer').click();
@@ -112,6 +118,12 @@
    assert($('points').textContent.trim()==='45','real reload persists 45 points');
    stage('ledger_balance_reloaded');
   }
+  const branch=$('cashierBranch').value;
+  await wait(()=>!$('nextCustomer').disabled,'ready for next customer');
+  $('nextCustomer').click();
+  assert(!$('customerName').textContent&&!$('tokenInput').value&&!$('serial').textContent&&!$('visitMessage').textContent,'next customer clears membership and stamp details');
+  assert(!$('invoiceNumber').value&&!$('invoiceTotal').value&&!$('preview').hasAttribute('src')&&!$('ocrText').textContent,'next customer clears receipt');
+  assert($('approve').disabled&&$('stampEarn').disabled&&$('redeemReward').disabled&&$('cashierBranch').value===branch,'next customer preserves branch without transaction authority');
   $('cashierLogout').click();
   await wait(()=>$('veloraLogin').style.display!=='none'&&
    document.querySelector('.wrap').inert&&!window.veloraEmployee,'secure logout');

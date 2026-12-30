@@ -174,46 +174,6 @@ function node(tag,props={},...children){
 }
 const notice=t=>node("div",{className:"notice",text:t});
 function button(t,fn,secondary=true){const b=node("button",{type:"button",className:secondary?"btn secondary":"btn",text:t});b.addEventListener("click",async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message||"حدث خطأ")}finally{b.disabled=false}});return b}
-// Preview only. The existing settings form owns the only persistence path.
-function stampPreview(target,reward,storeName){
- const root=node("section",{className:"stamp-demo"});
- const options=node("div",{className:"demo-options"});
- const marks=node("div",{className:"demo-grid"});
- marks.setAttribute("aria-hidden","true");
- const progress=node("progress",{max:1,value:0});
- progress.setAttribute("aria-label","تقدم الأختام التجريبي");
- const status=node("div",{role:"status"});
- const add=node("button",{type:"button",className:"demo-add",text:"جرّب ختم"});
- const reset=node("button",{type:"button",text:"تصفير المعاينة"});
- const actions=node("div",{className:"demo-actions"},add,reset);
- let count=0;
- function draw(){
-  const goal=Number(target.value);
-  const valid=Number.isInteger(goal)&&goal>=2&&goal<=100;
-  for(const b of options.children)b.setAttribute("aria-pressed",String(valid&&Number(b.value)===goal));
-  marks.replaceChildren();marks.hidden=!valid||goal>20;
-  progress.hidden=actions.hidden=!valid;
-  if(!valid){status.textContent="اختار عدد صحيح من ٢ إلى ١٠٠ ختم.";return}
-  count=Math.min(count,goal);
-  if(!marks.hidden)for(let i=1;i<=goal;i++)marks.append(node("span",{className:i<=count?"done":"",text:i<=count?"✓":i===goal?"★":String(i)}));
-  progress.max=goal;progress.value=count;
-  const gift=reward.value.trim()||"المكافأة";
-  status.textContent=count+" / "+goal+" · "+(count===goal?"جاهز للاستبدال: "+gift:"باقي "+(goal-count)+" للحصول على "+gift);
-  add.disabled=count>=goal;reset.disabled=count===0;
- }
- for(const goal of [5,6,8,10,12,20]){
-  const option=node("button",{type:"button",value:String(goal),text:String(goal)});
-  option.addEventListener("click",()=>{target.value=String(goal);count=0;draw()});
-  options.append(option);
- }
- target.addEventListener("input",()=>{count=0;draw()});
- reward.addEventListener("input",draw);
- add.addEventListener("click",()=>{count++;draw()});
- reset.addEventListener("click",()=>{count=0;draw()});
- root.append(node("div",{className:"demo-title"},node("strong",{text:storeName}),node("small",{text:"معاينة الأختام"})),
-  options,marks,progress,status,actions,node("small",{text:"التجربة مش بتغيّر رصيد أي عميل. لتطبيق العدد والمكافأة اضغط حفظ نظام الولاء."}));
- draw();return root;
-}
 function field(label,input){return node("label",{className:"field"},node("span",{text:label}),input)}
 const input=(type="text",props={})=>node("input",{type, ...props});
 function select(options,selected){return node("select",{},options.map(([value,label])=>node("option",{value,text:label,selected:value===selected})))}
@@ -983,6 +943,47 @@ const views={
   fields.append(button("استعادة ألوان Velora",()=>{if(uploading)return;bg.value="#18382f";fg.value="#ffffff";accent.value="#e8bd71";title.value="";logo.value="";cover.value="";reward.value="";layout.value="classic";sync();syncImages()}));
  },
  async settings(root,call,store,reload){
+// Preview only. The existing settings form owns the only persistence path.
+function stampPreview(target,reward,storeName){
+ const root=node("section",{className:"stamp-demo"});
+ const options=node("div",{className:"demo-options"});
+ const marks=node("div",{className:"demo-grid"});
+ marks.setAttribute("aria-hidden","true");
+ const progress=node("progress",{max:1,value:0});
+ progress.setAttribute("aria-label","تقدم الأختام التجريبي");
+ const status=node("div",{role:"status"});
+ const add=node("button",{type:"button",className:"demo-add",text:"جرّب ختم"});
+ const reset=node("button",{type:"button",text:"تصفير المعاينة"});
+ const actions=node("div",{className:"demo-actions"},add,reset);
+ let count=0;
+ function draw(){
+  const goal=Number(target.value);
+  const valid=Number.isInteger(goal)&&goal>=2&&goal<=100;
+  for(const b of options.children)b.setAttribute("aria-pressed",String(valid&&Number(b.value)===goal));
+  marks.replaceChildren();marks.hidden=!valid||goal>20;
+  progress.hidden=actions.hidden=!valid;
+  if(!valid){status.textContent="اختار عدد صحيح من ٢ إلى ١٠٠ ختم.";return}
+  count=Math.min(count,goal);
+  if(!marks.hidden)for(let i=1;i<=goal;i++)marks.append(node("span",{className:i<=count?"done":"",text:i<=count?"✓":i===goal?"★":String(i)}));
+  progress.max=goal;progress.value=count;
+  const gift=reward.value.trim()||"المكافأة";
+  status.textContent=count+" / "+goal+" · "+(count===goal?"جاهز للاستبدال: "+gift:"باقي "+(goal-count)+" للحصول على "+gift);
+  add.disabled=count>=goal;reset.disabled=count===0;
+ }
+ for(const goal of [5,6,8,10,12,20]){
+  const option=node("button",{type:"button",value:String(goal),text:String(goal)});
+  option.addEventListener("click",()=>{target.value=String(goal);count=0;draw()});
+  options.append(option);
+ }
+ target.addEventListener("input",()=>{count=0;draw()});
+ reward.addEventListener("input",draw);
+ add.addEventListener("click",()=>{count++;draw()});
+ reset.addEventListener("click",()=>{count=0;draw()});
+ root.append(node("div",{className:"demo-title"},node("strong",{text:storeName}),node("small",{text:"معاينة الأختام"})),
+  options,marks,progress,status,actions,node("small",{text:"التجربة مش بتغيّر رصيد أي عميل. لتطبيق العدد والمكافأة اضغط حفظ نظام الولاء."}));
+ draw();return root;
+}
+
   const tabs=[["program","نظام الولاء"],["join","انضمام العملاء"],["stamps","سجل الأختام"],["tiers","VIP"],["cashback","Cashback"],["referrals","الدعوات"]];
   const active=settingsPane;
   const nav=node("div",{className:"v-settings-tabs",role:"group"});
