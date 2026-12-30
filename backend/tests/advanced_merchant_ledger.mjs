@@ -211,6 +211,15 @@ expect(await resolve('status'),403,'Old branch status denied after reassignment'
 expect(await resolve('close'),403,'Old branch close denied after reassignment');
 for(const [route,body] of loyalty)expect(await staffCall(route,body),403,'Reassigned cashier cannot replay '+route);
 expect(await staffCall('cancel-redemption',cancel),404,'Former branch redemption not visible for cancellation');
+// Matching the original printed number in a new request must not bypass the assignment.
+const applyReceipt=(pair,ref)=>staffCall(pair[0],{...pair[1],request_id:randomUUID(),reference_number:ref});
+for(const action of loyalty.slice(1)){
+ expect(await applyReceipt(action,'qa-cashier-٠۰۱'),403,'No loyalty action for old branch invoice '+action[0]);
+ expect(await submit({branch_id:other,request_id:randomUUID(),reference_number:action[1].reference_number}),403,
+  'A later invoice must respect an earlier assigned '+action[0]);
+}
+expect(await applyReceipt(loyalty[1],loyalty[2][1].reference_number),403,'No stamp for a spend at former branch');
+expect(await applyReceipt(loyalty[2],loyalty[1][1].reference_number),403,'No spend for a stamp at former branch');
 check(auditBalances()===snapshot,'Reassignment preserves every balance');
 assign(branch);
 ok(await edge('store-branches',{...branchData,branch_id:branch,is_active:false}),'Deactivate assigned branch');
@@ -248,6 +257,13 @@ check(refund.points_refunded===2&&refund.new_balance===events[0].new_balance+2,'
 expect(await staffCall('cancel-redemption',cancel),409,'Duplicate cancellation cannot credit twice');
 const restored=ok(await staffCall('cashier-get-customer',cardLookup),'Scan restored');
 check(restored.card.points_balance===refund.new_balance,'Scan reflects a single refund');
+for(const action of loyalty.slice(1)){
+ const linked=ok(await applyReceipt(action,'qa-cashier-٠۰۱'),'Explicit same-customer same-branch '+action[0]);
+ check(linked.replayed===false,'Separate loyalty action succeeds once');
+}
+expect(await edge('cancel-sale-transaction',{store_id:alpha,transaction_id:txId,reason:'QA linked receipt check'}),409,
+ 'A linked stamp and credit spend still require reconciliation');
+check(sql("SELECT status FROM public.transactions WHERE id="+qid(txId))==='completed','Linked sale preserved');
 console.log('PASS POS ACCESS: restricted directory, inactive assignment, branch-bound retries, balances and cancellation');
 console.log('PASS CASHIER BRANCH: real local identity, reassignment, replay and status permissions');
 console.log('PASS ADVANCED LOCAL LEDGER: '+checks+' checks; two real local Auth owners, branch scope, cashback, VIP, retries, cancellation and spent-credit protection. No production data.');

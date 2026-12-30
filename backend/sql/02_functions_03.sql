@@ -379,6 +379,7 @@ BEGIN
  IF prior.actor_id IS DISTINCT FROM p_actor_id OR prior.customer_id IS DISTINCT FROM p_customer_id OR prior.delta IS DISTINCT FROM -p_amount OR prior.reference_number IS DISTINCT FROM ref THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023';END IF;
  RETURN jsonb_build_object('success',true,'balance',bal,'amount',p_amount,'event_id',prior.id,'replayed',true);
  END IF;
+ PERFORM velora_private.require_receipt_scope(p_store_id,p_customer_id,(access_ctx->>'assigned_branch_id')::uuid,ref,'spend');
  IF EXISTS(SELECT 1 FROM public.transactions WHERE store_id=p_store_id AND upper(btrim(reference_number))=ref AND status='cancelled') THEN RAISE EXCEPTION 'Receipt cancelled' USING ERRCODE='22023';END IF;
  IF p_amount>bal THEN RAISE EXCEPTION 'Insufficient credit' USING ERRCODE='22023';END IF;
  INSERT INTO velora_private.cashback_events(store_id,customer_id,actor_id,request_id,delta,kind,reference_number,assigned_branch_id) VALUES(p_store_id,p_customer_id,p_actor_id,p_request_id,-p_amount,'spend',ref,(access_ctx->>'assigned_branch_id')::uuid) RETURNING id INTO eventid;
@@ -505,6 +506,38 @@ BEGIN
 END; $function$
 ;
 
+-- velora_private.require_receipt_scope(p_store_id uuid, p_customer_id uuid, p_branch_id uuid, p_reference text, p_kind text)
+CREATE OR REPLACE FUNCTION velora_private.require_receipt_scope(p_store_id uuid, p_customer_id uuid, p_branch_id uuid, p_reference text, p_kind text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+ -- All callers already hold their customer row. Serialize the normalized receipt
+ -- across different customers too, even if a standalone stamp or spend arrives first.
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':receipt:'||p_reference,0));
+ -- Keep same-kind duplicate handling in the existing unique indexes.
+ IF (p_kind<>'sale' AND EXISTS (
+     SELECT 1 FROM public.transactions t
+     WHERE t.store_id=p_store_id AND upper(btrim(t.reference_number))=p_reference
+       AND (t.customer_id<>p_customer_id OR
+            (p_branch_id IS NOT NULL AND t.branch_id IS DISTINCT FROM p_branch_id))
+    )) OR (p_kind<>'stamp' AND EXISTS (
+     SELECT 1 FROM velora_private.stamp_events e
+     WHERE e.store_id=p_store_id AND e.event_type='earn' AND e.reference_number=p_reference
+       AND (e.customer_id<>p_customer_id OR (e.assigned_branch_id IS NOT NULL
+            AND (p_kind='sale' OR p_branch_id IS NOT NULL) AND e.assigned_branch_id IS DISTINCT FROM p_branch_id))
+    )) OR (p_kind<>'spend' AND EXISTS (
+     SELECT 1 FROM velora_private.cashback_events e
+     WHERE e.store_id=p_store_id AND e.kind='spend' AND e.reference_number=p_reference
+       AND (e.customer_id<>p_customer_id OR (e.assigned_branch_id IS NOT NULL
+            AND (p_kind='sale' OR p_branch_id IS NOT NULL) AND e.assigned_branch_id IS DISTINCT FROM p_branch_id))
+    )) THEN
+  RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';
+ END IF;
+END; $function$
+;
+
 -- velora_private.record_sale_core(p_store_id uuid, p_customer_id uuid, p_amount numeric, p_reference_number text, p_actor_id uuid, p_branch_id uuid)
 CREATE OR REPLACE FUNCTION velora_private.record_sale_core(p_store_id uuid, p_customer_id uuid, p_amount numeric, p_reference_number text, p_actor_id uuid, p_branch_id uuid)
  RETURNS jsonb
@@ -518,7 +551,7 @@ DECLARE
   v_transaction_id uuid;
   v_new_balance bigint;
   v_store_status text;
-  v_role text; v_assigned uuid;
+  v_role text; v_assigned uuid; v_reference text;
 BEGIN
   IF p_amount IS NULL OR p_amount <= 0 OR p_amount > 100000000 OR p_amount='NaN'::numeric OR p_amount<>round(p_amount,2) THEN
     RAISE EXCEPTION 'Invalid invoice amount';
@@ -582,6 +615,8 @@ BEGIN
   END IF;
   v_points := floor(p_amount * v_points_rate)::bigint;
 
+  v_reference:=upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
+  PERFORM velora_private.require_receipt_scope(p_store_id,p_customer_id,p_branch_id,v_reference,'sale');
   INSERT INTO public.transactions (
     store_id,
     customer_id,
@@ -596,7 +631,7 @@ BEGIN
     p_customer_id,
     p_amount,
     v_points,
-    upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')),
+    v_reference,
     p_branch_id,
     'completed'
   )

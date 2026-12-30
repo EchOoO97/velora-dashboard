@@ -507,6 +507,9 @@ BEGIN
  IF v_prior.actor_id IS DISTINCT FROM p_actor_id OR v_prior.customer_id IS DISTINCT FROM p_customer_id OR v_prior.event_type IS DISTINCT FROM p_event_type OR v_prior.reference_number IS DISTINCT FROM v_ref THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023'; END IF;
  RETURN jsonb_build_object('success',true,'event_id',v_prior.id,'delta',v_prior.delta,'balance',v_balance,'reward_name',v_prior.reward_name,'replayed',true);
  END IF;
+ IF p_event_type='earn' THEN
+  PERFORM velora_private.require_receipt_scope(p_store_id,p_customer_id,(access_ctx->>'assigned_branch_id')::uuid,v_ref,'stamp');
+ END IF;
  IF p_event_type='earn' AND EXISTS(SELECT 1 FROM public.transactions WHERE store_id=p_store_id AND upper(btrim(reference_number))=v_ref AND status='cancelled') THEN RAISE EXCEPTION 'Receipt cancelled' USING ERRCODE='22023';END IF;
  SELECT * INTO v_program FROM velora_private.stamp_programs WHERE store_id=p_store_id FOR SHARE;
  IF NOT FOUND OR NOT v_program.enabled THEN RAISE EXCEPTION 'Stamp program disabled' USING ERRCODE='22023'; END IF;

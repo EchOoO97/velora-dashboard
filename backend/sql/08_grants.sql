@@ -249,6 +249,8 @@ REVOKE ALL ON FUNCTION "velora_private"."award_cashback_on_sale"() FROM PUBLIC,a
 GRANT EXECUTE ON FUNCTION "velora_private"."award_cashback_on_sale"() TO "service_role";
 REVOKE ALL ON FUNCTION "velora_private"."calculate_tier"(p_store_id uuid, p_customer_id uuid) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION "velora_private"."calculate_tier"(p_store_id uuid, p_customer_id uuid) TO "service_role";
+REVOKE ALL ON FUNCTION velora_private.require_receipt_scope(uuid,uuid,uuid,text,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION velora_private.require_receipt_scope(uuid,uuid,uuid,text,text) TO service_role;
 REVOKE ALL ON FUNCTION "velora_private"."cashback_state"(p_store_id uuid, p_customer_id uuid) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION "velora_private"."cashback_state"(p_store_id uuid, p_customer_id uuid) TO "service_role";
 REVOKE ALL ON FUNCTION "velora_private"."record_sale_core"(p_store_id uuid, p_customer_id uuid, p_amount numeric, p_reference_number text, p_actor_id uuid, p_branch_id uuid) FROM PUBLIC,anon,authenticated,service_role;
