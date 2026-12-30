@@ -205,6 +205,11 @@
   await load('https://merchant.example.invalid/card.html#token='+qa.tokens.a,'QA Member One');
   assert(calls('cashier-get-customer').at(-1).body.store_id===qa.ids.storeA,'branded card origin cannot change tenant scope');
   checks.push('raw QR, legacy query and branded fragment URLs resolve scoped customer');
+  invoice('QA-٠۰۱','١٬٢٣٤٫٥٠');
+  assert(!q('#approve').disabled&&q('#invoiceNumber').value==='QA-001'&&q('#invoiceTotal').value==='1234.5','Arabic reference and decimal amount review');
+  set('invoiceTotal','١٢٬٣٤');q('#reviewReady').click();
+  assert(q('#approve').disabled&&writeCalls().length===0,'malformed grouping blocks checkout');
+  checks.push('Arabic and Persian invoice digits normalized before review');
   invoice('QA-INVALID','0');assert(q('#approve').disabled,'zero amount denied');set('invoiceTotal','1.234');q('#reviewReady').click();assert(q('#approve').disabled,'excess precision denied');set('invoiceTotal','125');set('invoiceNumber','');q('#reviewReady').click();assert(q('#approve').disabled,'missing reference denied');checks.push('manual invoice validation before approval');
   set('invoiceNumber','QA-FIRST');q('#reviewReady').click();assert(!q('#approve').disabled,'review unlocks');set('invoiceTotal','100');assert(q('#approve').disabled,'edit must invalidate review');q('#reviewReady').click();assert(!q('#approve').disabled,'review again');checks.push('edited totals require new review');
   window.confirm=()=>false;const writes=calls('record-sale-transaction').length;q('#approve').click();await tick();assert(calls('record-sale-transaction').length===writes,'confirmation canceled write');window.confirm=()=>true;checks.push('sale requires explicit confirmation');

@@ -125,7 +125,7 @@ label{display:block;color:#d0d2d7;font-size:13px}
         <div><label for="invoiceDate">تاريخ الفاتورة</label><input id="invoiceDate" placeholder="التاريخ"></div>
       </div>
       <label for="invoiceTotal">إجمالي الفاتورة <span id="currencyLabel"></span></label>
-      <input id="invoiceTotal" type="number" min="0.01" step="0.01" placeholder="0.00">
+      <input id="invoiceTotal" type="text" inputmode="decimal" dir="ltr" maxlength="24" placeholder="0.00">
       <label>النص المستخرج من الصورة</label>
       <div id="ocrText"></div>
       <p class="note">راجع الرقم والتاريخ والإجمالي يدويًا. قراءة OCR مساعدة وقد تخطئ، خصوصًا في الإيصالات الحرارية.</p>
@@ -337,14 +337,29 @@ $("readInvoice").onclick=async()=>{
   if(!currentCashier(epoch,employee))return;
   scanningInvoice=false; $("readInvoice").disabled=false; $("manualInvoice").disabled=false; $("resetInvoice").disabled=false; updateSummary();
 };
-["invoiceNumber","invoiceDate","invoiceTotal"].forEach(id=>$(id).addEventListener("input",()=>{if(!hasCashierContext())return;reviewed=false;approved=false;updateSummary();}));
+function receiptDigits(value){
+ return value.trim().replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15));
+}
+function manualAmount(value){
+ const digits=receiptDigits(value);
+ // Only the explicit Arabic thousands separator can delimit groups here.
+ if(!/^(?:\d+|\d{1,3}(?:٬\d{3})+)(?:[٫.,]\d{1,2})?$/.test(digits))return null;
+ const amount=Number(digits.replace(/٬/g,"").replace(/[٫,]/,"."));
+ return amount>0&&amount<=100000000?amount:null;
+}
+["invoiceNumber","invoiceDate","invoiceTotal"].forEach(id=>$(id).addEventListener("input",()=>{
+ if(!hasCashierContext())return;
+ reviewed=false;approved=false;$("reviewStatus").textContent="";updateSummary();
+}));
 $("reviewReady").onclick=()=>{
   if(!hasCashierContext()||busy||scanningInvoice)return;
-  const amount=Number($("invoiceTotal").value);
-  const reference=$("invoiceNumber").value.trim();
+  const amount=manualAmount($("invoiceTotal").value);
+  const reference=receiptDigits($("invoiceNumber").value);
   if(!reference||reference.length>100){setStatus("reviewStatus","رقم الفاتورة مطلوب (حتى 100 حرف).","bad");return;}
-  if(!Number.isFinite(amount)||amount<=0||amount>100000000||!/^\d+(?:\.\d{1,2})?$/.test($("invoiceTotal").value.trim())){setStatus("reviewStatus","اكتب إجمالي صحيح أكبر من صفر.","bad");return;}
-  invoiceData={...invoiceData,invoice_number:$("invoiceNumber").value.trim(),invoice_date:$("invoiceDate").value.trim(),total:amount};
+  if(amount===null){setStatus("reviewStatus","اكتب إجمالي أكبر من صفر، بحد أقصى منزلتين عشريتين.","bad");return;}
+  $("invoiceNumber").value=reference;
+  $("invoiceTotal").value=String(amount);
+  invoiceData={invoice_number:reference,invoice_date:$("invoiceDate").value.trim(),total:amount};
   reviewed=true;setStatus("reviewStatus","تم تأكيد المراجعة المبدئية للبيانات.","good");updateSummary();
 };
 function updateSummary(){
@@ -358,7 +373,7 @@ function updateSummary(){
     :pending?"طلب سابق: "+pending.reference_number+" · "+pending.amount+" — تحقق من حالته قبل تسجيل فاتورة جديدة.":"";
   $("checkSale").disabled=$("closeSale").disabled=busy||scanningInvoice||!accessible;
   $("retrySale").disabled=busy||scanningInvoice||!pending||selectedCustomer?.customer_id!==pending.customer_id||window.veloraEmployee?.branchReady===false||(window.veloraEmployee?.branch_id??null)!==pending.branch_id;
-  const v=Number($("invoiceTotal").value);
+  const v=manualAmount($("invoiceTotal").value);
   const stampOnly=stampState?.enabled&&stampState?.points_enabled===false&&stampState?.storeId===window.veloraEmployee?.store_id&&stampState?.customerId===selectedCustomer?.customer_id;
   $("pointsEstimate").textContent=approved?"":stampOnly
     ?"نظام الأختام: اعتماد الفاتورة لا يضيف ختمًا تلقائيًا. أضف ختم الزيارة من قسم الأختام بعد التحقق من الإيصال."

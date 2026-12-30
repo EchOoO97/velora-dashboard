@@ -409,7 +409,7 @@ DECLARE prev velora_private.sale_requests%ROWTYPE;result jsonb;ref text;
 BEGIN
  IF p_request_id IS NULL OR p_amount IS NULL OR p_amount='NaN'::numeric OR p_amount<=0 OR p_amount>100000000 OR p_amount<>round(p_amount,2) OR p_reference_number IS NULL OR length(btrim(p_reference_number)) NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'Invalid invoice request' USING ERRCODE='22023';END IF;
  IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
- ref:=upper(btrim(p_reference_number));
+ ref:=upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':sale:'||p_request_id::text,0));
  IF EXISTS(SELECT 1 FROM velora_private.abandoned_sale_requests WHERE store_id=p_store_id AND request_id=p_request_id) THEN RAISE EXCEPTION 'Invoice request closed' USING ERRCODE='22023';END IF;
  SELECT * INTO prev FROM velora_private.sale_requests WHERE store_id=p_store_id AND request_id=p_request_id;
@@ -492,7 +492,7 @@ DECLARE v_program velora_private.stamp_programs%ROWTYPE; v_prior velora_private.
 BEGIN
  IF p_request_id IS NULL OR p_event_type IS NULL OR p_event_type NOT IN ('earn','redeem') THEN RAISE EXCEPTION 'Invalid stamp request' USING ERRCODE='22023'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
- v_ref:=CASE WHEN p_event_type='earn' THEN upper(btrim(p_reference_number)) ELSE NULL END;
+ v_ref:=CASE WHEN p_event_type='earn' THEN upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')) ELSE NULL END;
  IF p_event_type='earn' AND (v_ref IS NULL OR length(v_ref) NOT BETWEEN 1 AND 100) THEN RAISE EXCEPTION 'Receipt reference required' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':stamp:'||p_request_id::text,0));
  PERFORM 1 FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active' FOR UPDATE;

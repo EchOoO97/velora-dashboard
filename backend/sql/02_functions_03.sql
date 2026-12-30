@@ -366,7 +366,7 @@ DECLARE bal numeric; prior velora_private.cashback_events%ROWTYPE; ref text; eve
 BEGIN
  IF p_request_id IS NULL OR p_amount IS NULL OR p_amount<=0 OR p_amount>100000000 OR p_amount<>round(p_amount,2) OR p_reference_number IS NULL OR length(btrim(p_reference_number)) NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'Invalid credit request' USING ERRCODE='22023';END IF;
  PERFORM public.get_cashback_state(p_store_id,p_actor_id,p_customer_id);
- ref:=upper(btrim(p_reference_number));
+ ref:=upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':cashback:'||p_request_id::text,0));
  PERFORM 1 FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active' FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Customer not found or blocked' USING ERRCODE='P0002';END IF;
@@ -593,7 +593,7 @@ BEGIN
     p_customer_id,
     p_amount,
     v_points,
-    upper(trim(p_reference_number)),
+    upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')),
     p_branch_id,
     'completed'
   )

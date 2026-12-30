@@ -30,6 +30,11 @@ for(const [name,input,invoice,total] of [
  ["no total","Tax 14\nCash 100","",""],
  ["European format","Total 1.234,56","","1234.56"]
 ])test("OCR text: "+name,()=>{const r=receipt(input);assert.equal(r.invoiceNumber,invoice);assert.equal(r.total,total)});
+const amountFromInput=new Function(extract('function receiptDigits(value){','["invoiceNumber","invoiceDate","invoiceTotal"].forEach')+'\nreturn manualAmount')();
+for(const [input,expected] of [
+ ['٠٫٠١',0.01],['۱٬۲۳۴٫۵۰',1234.50],['١٢,٥',12.5],['45.90',45.9],['100000000',1e8],
+ ['١٢٬٣٤',null],['1,234',null],['۱٫۲۳۴',null],['-١',null],['1e3',null],['0',null],['100000000.01',null]
+])test('manual receipt total '+input,()=>assert.equal(amountFromInput(input),expected));
 const snapshot={card_id:"aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa",issuance_id:"bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb",scan_token:"c".repeat(32),store_name:"Test Cafe",logo_url:"https://example.com/logo.png",branding:{program_title:"Coffee Club",background_color:"#742c35",layout:"cover",cover_url:"https://example.com/banner.jpg"},points_enabled:true,points_balance:250,stamps:{enabled:true,balance:3,stamps_required:10,reward_name:"Coffee"}};
 test("wallet hybrid models and generation identity",()=>{
  const a=applePassSource(snapshot,{passTypeIdentifier:"pass.com.example.loyalty",teamIdentifier:"ABCDEF1234"});
