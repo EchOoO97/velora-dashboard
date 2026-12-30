@@ -77,6 +77,30 @@ body.velora-member{background:#101010;color:#f4f0e9}
 #scanDialog #qrcode{box-sizing:border-box;min-height:0;background:white;padding:14%;border-radius:18px;width:min(100%,65dvh)}
 #scanDialog #closeScan{background:transparent;color:white;border:1px solid #547469;margin-top:8px}
 #scanDialog button{font:inherit;font-weight:700;border-radius:14px;width:100%;min-height:48px;cursor:pointer}
+body.velora-member{background:radial-gradient(ellipse at top,#20362f,#0c1413 55%);min-height:100vh}
+.velora-member .wrap{max-width:460px}
+.velora-member .top{font-size:11px;opacity:.78}
+.velora-member .card,.velora-member .card.v-custom-card{--card-bg:#123d35;--card-fg:#fffaf1;--card-accent:#edc785;--card-accent-fg:#102e26;border-radius:26px;box-shadow:0 20px 54px #0005}
+.velora-member .head{flex-direction:row-reverse;align-items:center;padding:18px;gap:10px;min-height:0}
+.velora-member .head-brand{flex-direction:row;gap:10px}
+.velora-member .head .logo,.velora-member .head .fallback{width:54px;height:54px;border-radius:16px;flex:none}
+.velora-member .head .logo{background:#fff;padding:5px}
+.velora-member .header-balance{max-width:39%;min-width:0;overflow-wrap:anywhere;align-items:center}
+.velora-member .header-balance span,.velora-member .wallet-summary-label{color:var(--card-fg);opacity:.85;font-size:10px}
+.velora-member .v-cover-fallback{height:94px;background:repeating-radial-gradient(ellipse 63% 170% at 88% 130%,transparent 0 13px,color-mix(in srgb,var(--card-accent) 42%,transparent) 14px 15px,transparent 16px 22px),linear-gradient(115deg,var(--card-bg),color-mix(in srgb,var(--card-accent) 26%,var(--card-bg)));color:var(--card-fg);font:800 46px/1.2 Cairo,Arial,sans-serif;overflow:hidden}
+.velora-member .member-identification{padding:15px 18px 5px;overflow-wrap:anywhere}
+.velora-member .member-identification .customer{min-width:0;font-size:15px}
+.velora-member .wallet-summary{padding:16px 18px;background:#8881}
+.velora-member #showMemberQR{display:block;width:calc(100% - 36px);margin:12px 18px 16px;min-height:48px;border:0;border-radius:15px;background:var(--card-accent);color:var(--card-accent-fg);font:800 15px Cairo,Arial,sans-serif;cursor:pointer}
+.velora-member #stampProgress{margin:12px 16px;border:1px solid #8886;border-radius:18px;padding:14px}
+.velora-member #stampProgress b,.velora-member #stampProgress .v-stamp{color:var(--card-fg)}
+.velora-member #stampProgress .v-stamp{border-radius:50%;border:1px dashed currentColor}
+.velora-member #stampProgress .earned{color:var(--card-accent-fg);background:var(--card-accent);border:0}
+.velora-member #stampBar{accent-color:var(--card-accent)}
+.velora-member .card .qr{margin:16px;padding:18px;border-radius:20px}
+.velora-member .meta strong{overflow-wrap:anywhere}
+#memberControls #refreshCard{background:#d2efdf;color:#14392d}
+#memberControls{margin-top:16px}
 </style></head>
 <body class="velora-ui velora-member"><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">V</div>VELORA</div><div class="powered">POWERED LOYALTY</div></header>
@@ -94,7 +118,7 @@ body.velora-member{background:#101010;color:#f4f0e9}
  <div class="head-brand"><div id="fallback" class="fallback">V</div><img id="logo" class="logo" alt="شعار النشاط" hidden><div class="head-brand-text"><div id="store" class="store"></div><div class="sub" id="programTitle">LOYALTY MEMBER CARD</div></div></div>
 </div>
 <img id="cardCover" class="v-card-cover" alt="غلاف برنامج الولاء" hidden>
-<div id="cardCoverFallback" class="v-cover-fallback" aria-hidden="true">✦</div>
+<div id="cardCoverFallback" class="v-cover-fallback" aria-hidden="true"></div>
 <div id="tierPanel" class="v-tier-panel" hidden><div class="v-tier-top"><span>مستوى العضوية</span><strong id="tierLevel" class="v-tier-badge"></strong></div><div id="tierNext" class="v-tier-next"></div></div>
 <section id="walletSummary" class="wallet-summary" aria-label="ملخص برنامج الولاء">
  <div class="wallet-summary-item"><span id="summaryProgressLabel" class="wallet-summary-label">PROGRESS</span><strong id="summaryProgress">—</strong></div>

@@ -58,7 +58,8 @@ $('scanRefresh').addEventListener('click',()=>{
 $('closeScan').addEventListener('click',closeScan);
 dialog.addEventListener('close',()=>{if(!dialog.open)restoreQR();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeScan();});
-controls.append(scan,refresh,copy,save,secret,savedLink,status);$('loading').before(controls);
+document.querySelector('.member-identification').after(scan);
+controls.append(refresh,copy,save,secret,savedLink,status);$('card').after(controls);
 $('error').setAttribute('role','alert');$('loading').setAttribute('role','status');
 function readToken(){
  const entries=[...new URLSearchParams(location.search).getAll('token'),...new URLSearchParams(location.hash.slice(1)).getAll('token')];
@@ -72,7 +73,7 @@ const money=v=>Number(v).toLocaleString('ar-EG',{minimumFractionDigits:2,maximum
 function current(ticket){return ticket===generation&&readyToken!==null&&readToken()===readyToken;}
 function clearCard(){
  closeScan();scan.hidden=true;
- readyToken=null;copy.hidden=true;save.hidden=true;secret.hidden=true;secret.value='';savedLink.hidden=true;savedLink.value='';status.textContent='';
+ text('cardCoverFallback','');readyToken=null;copy.hidden=true;save.hidden=true;secret.hidden=true;secret.value='';savedLink.hidden=true;savedLink.value='';status.textContent='';
  for(const id of ['card','qrPanel','notice','tierPanel','stampProgress','creditPanel','referralPanel','cardCover','logo','customRewardText','legacyPointsNotice'])$(id).hidden=true;
  for(const id of ['store','customer','points','serial','tierLevel','tierNext','stampCount','stampReward','creditBalance','creditHint','referralText','referralStatus','customRewardText','headerBalanceValue','summaryProgress','summaryValue','summaryReward','legacyPointsNotice'])text(id,'');
  $('memberPoints').hidden=false;$('fallback').hidden=false;text('fallback','V');text('programTitle','LOYALTY MEMBER CARD');
@@ -155,7 +156,7 @@ function render(d,ticket,token){
   if(b.reward_text){text('customRewardText',b.reward_text);$('customRewardText').hidden=false;if(d.points_enabled!==false)text('summaryReward',b.reward_text);}
   if(b.layout==='cover')image('cardCover',b.cover_url,ticket);
  }
- const initial=Array.from(String(d.store_name||'V').trim())[0]||'V';text('fallback',initial.toLocaleUpperCase());
+ const initial=Array.from(String(d.store_name||'V').trim())[0]||'V';text('fallback',initial.toLocaleUpperCase());text('cardCoverFallback',initial.toLocaleUpperCase());
  image('logo',b?.logo_url||d.store_logo,ticket);
  const ref=d.referral;
  if(ref&&/^[a-f0-9]{32}$/.test(ref.code||'')&&/^[a-z0-9][a-z0-9-]{0,99}$/.test(ref.store_slug||'')&&integer(ref.bonus_points)&&amount(ref.min_purchase)){

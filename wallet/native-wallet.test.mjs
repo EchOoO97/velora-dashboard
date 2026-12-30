@@ -136,3 +136,35 @@ test('wallet sync invalid configuration and lost leases fail safe',async()=>{
  await assert.rejects(()=>runWalletSync(db,'google',async()=>{},21),/Invalid wallet sync configuration/);
  await assert.rejects(()=>runWalletSync({rpc:async()=>({error:{message:'mock'}})},'google',async()=>{},1),/claim failed/);
 });
+
+import {packageApplePass} from './apple-package.mjs';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+test('offline Apple package: detached signature, brand, independent QR and no web token',()=>{
+ return testPackage();
+});
+async function testPackage(){
+ const cwd=mkdtempSync(join(tmpdir(),'pass-test-'));
+ const run=(bin,...args)=>execFileSync(bin,args,{cwd,stdio:['ignore','pipe','pipe']});
+ try{
+  run('openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=Test CA','-keyout','ca.key','-out','ca.pem');
+  run('openssl','req','-newkey','rsa:2048','-nodes','-subj','/CN=Test/UID=pass.invalid.qa/OU=ABCDEFGHIJ','-keyout','leaf.key','-out','leaf.csr');
+  run('openssl','x509','-req','-in','leaf.csr','-CA','ca.pem','-CAkey','ca.key','-CAcreateserial','-days','1','-out','leaf.pem');
+  const identity={teamIdentifier:'ABCDEFGHIJ',passTypeIdentifier:'pass.invalid.qa',certificate:join(cwd,'leaf.pem'),key:join(cwd,'leaf.key'),intermediate:join(cwd,'ca.pem')};
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR7kAAAAASUVORK5CYII=','base64');
+  const images={'icon.png':png,'icon@2x.png':png};
+  await assert.rejects(packageApplePass(snapshot(),identity,{}),/icons/);
+  await assert.rejects(packageApplePass(snapshot(),identity,{...images,'../key.png':png}),/asset/);
+  await assert.rejects(packageApplePass(snapshot(),{...identity,teamIdentifier:'AAAAAAAAAA'},images),/identity/);
+  writeFileSync(join(cwd,'test.pkpass'),await packageApplePass(snapshot(),identity,images));
+  run('unzip','-q','test.pkpass');
+  const verified=run('openssl','cms','-verify','-binary','-inform','DER','-in','signature','-content','manifest.json','-CAfile','ca.pem','-purpose','any');
+  assert.deepEqual(Object.keys(JSON.parse(verified)).sort(),['icon.png','icon@2x.png','pass.json']);
+  const body=run('unzip','-p','test.pkpass','pass.json').toString();
+  assert.ok(!body.includes(snapshot().web_token));
+  assert.equal(JSON.parse(body).barcodes[0].message,scan);
+  assert.equal(JSON.parse(body).organizationName,snapshot().store_name);
+ }finally{rmSync(cwd,{recursive:true,force:true});}
+}

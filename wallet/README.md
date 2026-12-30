@@ -8,8 +8,9 @@ Velora web cards continue to work without either provider. A native card has its
 - Before exposing an endpoint: add bounded request validation, abuse throttling, active card authorization, fixed origin configuration, integration tests with real demo issuer, and a durable synchronization/revocation worker. Existing provider objects must be updated on sale, redemption, cancellation, adjustments, mode changes, branding changes and disable/reissue. Do not enable issuance until sync and revocation have been tested.
 
 ## Apple Wallet
+- Offline packaging is implemented in apple-package.mjs for a private Linux worker with OpenSSL and zip. Use only pinned, operator-provisioned certificates and trusted, preprocessed PNG assets. The test uses a disposable fake CA and placeholder icons. No Apple trust, pass delivery or device acceptance is implied.
 - Register a Pass Type ID in an Apple Developer account and create the matching Pass Type ID certificate. Keep its private key and Apple intermediate certificate in protected server secrets.
-- `native-pass-model.mjs` generates the source pass JSON and image references only, not an installable .pkpass. Add safe asset processing (no arbitrary server URL fetching), icon/logo/strip images, manifest, CMS signing and ZIP packaging.
+- `native-pass-model.mjs` generates the source pass JSON and image references only, not an installable .pkpass. Production still needs safe artwork processing and approved signing assets.
 - Implement authenticated pass registration, update retrieval, unregister and APNs notification endpoints; test on actual iOS devices. Stable serials and separate Apple web-service authentication tokens are required.
 - Do not expose an unsigned pass or a misleading Add to Wallet button.
 

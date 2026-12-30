@@ -173,6 +173,14 @@
     assert(root.querySelector('.v-preview-qr-pattern').getBoundingClientRect().width>=180,'prominent QR placeholder');
     assert(!root.textContent.includes('token='),'preview may not reveal a real membership token');
     assert(root.querySelector('.v-preview-merchant strong').textContent==='Alpha Cafe','merchant-branded card');
+    const choices=document.querySelectorAll('.v-palette-grid button');
+    assert(choices.length===6,'six per-store palettes');
+    const prior=root.style.getPropertyValue('--preview-bg');
+    choices[3].click();
+    assert(root.style.getPropertyValue('--preview-bg')==='#fbe3ea'&&choices[3].getAttribute('aria-pressed')==='true','palette preview');
+    assert(root.querySelector('.v-preview-merchant strong').textContent==='Alpha Cafe','palette keeps store identity');
+    choices[3].parentElement.nextElementSibling.click();
+    assert(root.style.getPropertyValue('--preview-bg')===prior,'restore saved colors');
     const counter=root.querySelector('.v-preview-counter'),summary=root.querySelector('.v-preview-summary'),valueColumn=summary.querySelectorAll('.v-preview-summary-cell')[1];
     if(qa.mode==='wallet-designer-stamps'){
      assert(counter.textContent.includes('STAMPS')&&summary.textContent.includes('3 / 8 ختم'),'stamps-only counter and reward progress');

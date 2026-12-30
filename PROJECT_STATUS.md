@@ -1,5 +1,8 @@
 # PROJECT_STATUS.md — Velora handoff
 2026-12-30 Cairo. Web MVP release candidate, NOT approved production. Integration velora-full-source-handoff, draft PR #2 open/unmerged. Code snapshot 4679c4e4c502e0fd5637be99ad9cda5e0327e68f. Recheck HEAD/CI each task.
+## Brand and Wallet follow-up after 2fceecd
+Enrollment checks passed on the prior revision. Six palettes with restore in the merchant editor. Web member card prioritizes the merchant, branded stamps and scan action. Offline Apple CMS package test passed with disposable local CA (11 Wallet tests). No provider credentials, deployment, Wallet buttons or physical scans. Check PR 3 for CI.
+
 ## Enrollment UX after [28317b5](https://github.com/EchOoO97/velora-dashboard/commit/28317b54874ef989798462e2fd1a00f8f2312874)
 Previous smoke, Edge and full-stack cashier checks passed including scan at 320, 390 and 1440. Registration now handles missing and malformed fields inline, shows the active step and focuses the issued card. Clipboard retry clears the manual credential. Added browser regression coverage at three widths. Syntax checked, see PR 3 Actions for this revision. No hosted or physical device tests.
 
