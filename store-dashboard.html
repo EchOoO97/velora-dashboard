@@ -101,6 +101,19 @@
 .v-wallet-preview .v-preview-head{flex-direction:row-reverse}
 .v-wallet-preview .v-preview-merchant{flex-direction:row}
 .v-wallet-preview .v-preview-summary-cell span,.v-wallet-preview .v-preview-counter span{color:var(--preview-ink)}
+.stamp-demo{background:linear-gradient(130deg,#103b32,#152c2a);border:1px solid #45685c;border-radius:20px;color:#f7fcf8;padding:18px;margin:12px 0;min-width:0;overflow-wrap:anywhere}
+.stamp-demo [hidden],.stamp-demo[hidden]{display:none!important}
+.stamp-demo .demo-title{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#edce92}
+.stamp-demo .demo-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.stamp-demo button{cursor:pointer;padding:8px 4px;border-radius:12px;color:white;border:1px solid #ffffff55;background:#ffffff0a;font:inherit;min-height:44px;min-width:0}
+.stamp-demo button[aria-pressed=true],.stamp-demo .demo-add{color:#12362b;background:#abefc9;font-weight:700}
+.stamp-demo button:disabled{opacity:.5;cursor:default}
+.stamp-demo .demo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(32px,1fr));gap:6px;margin:16px 0}
+.stamp-demo .demo-grid span{display:grid;place-items:center;aspect-ratio:1;max-width:52px;width:100%;justify-self:center;border:1px dashed #b2c7bc;border-radius:50%}
+.stamp-demo .demo-grid .done{color:#13372b;background:#efce90;border-style:solid}
+.stamp-demo progress{display:block;width:100%;accent-color:#94e8c0;margin:14px 0}
+.stamp-demo .demo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.stamp-demo small{color:#d2e7db}
 </style></head>
 <body class="velora-ui velora-dashboard merchant">
 <div class="wrap">
@@ -161,6 +174,46 @@ function node(tag,props={},...children){
 }
 const notice=t=>node("div",{className:"notice",text:t});
 function button(t,fn,secondary=true){const b=node("button",{type:"button",className:secondary?"btn secondary":"btn",text:t});b.addEventListener("click",async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message||"حدث خطأ")}finally{b.disabled=false}});return b}
+// Preview only. The existing settings form owns the only persistence path.
+function stampPreview(target,reward,storeName){
+ const root=node("section",{className:"stamp-demo"});
+ const options=node("div",{className:"demo-options"});
+ const marks=node("div",{className:"demo-grid"});
+ marks.setAttribute("aria-hidden","true");
+ const progress=node("progress",{max:1,value:0});
+ progress.setAttribute("aria-label","تقدم الأختام التجريبي");
+ const status=node("div",{role:"status"});
+ const add=node("button",{type:"button",className:"demo-add",text:"جرّب ختم"});
+ const reset=node("button",{type:"button",text:"تصفير المعاينة"});
+ const actions=node("div",{className:"demo-actions"},add,reset);
+ let count=0;
+ function draw(){
+  const goal=Number(target.value);
+  const valid=Number.isInteger(goal)&&goal>=2&&goal<=100;
+  for(const b of options.children)b.setAttribute("aria-pressed",String(valid&&Number(b.value)===goal));
+  marks.replaceChildren();marks.hidden=!valid||goal>20;
+  progress.hidden=actions.hidden=!valid;
+  if(!valid){status.textContent="اختار عدد صحيح من ٢ إلى ١٠٠ ختم.";return}
+  count=Math.min(count,goal);
+  if(!marks.hidden)for(let i=1;i<=goal;i++)marks.append(node("span",{className:i<=count?"done":"",text:i<=count?"✓":i===goal?"★":String(i)}));
+  progress.max=goal;progress.value=count;
+  const gift=reward.value.trim()||"المكافأة";
+  status.textContent=count+" / "+goal+" · "+(count===goal?"جاهز للاستبدال: "+gift:"باقي "+(goal-count)+" للحصول على "+gift);
+  add.disabled=count>=goal;reset.disabled=count===0;
+ }
+ for(const goal of [5,6,8,10,12,20]){
+  const option=node("button",{type:"button",value:String(goal),text:String(goal)});
+  option.addEventListener("click",()=>{target.value=String(goal);count=0;draw()});
+  options.append(option);
+ }
+ target.addEventListener("input",()=>{count=0;draw()});
+ reward.addEventListener("input",draw);
+ add.addEventListener("click",()=>{count++;draw()});
+ reset.addEventListener("click",()=>{count=0;draw()});
+ root.append(node("div",{className:"demo-title"},node("strong",{text:storeName}),node("small",{text:"معاينة الأختام"})),
+  options,marks,progress,status,actions,node("small",{text:"التجربة مش بتغيّر رصيد أي عميل. لتطبيق العدد والمكافأة اضغط حفظ نظام الولاء."}));
+ draw();return root;
+}
 function field(label,input){return node("label",{className:"field"},node("span",{text:label}),input)}
 const input=(type="text",props={})=>node("input",{type, ...props});
 function select(options,selected){return node("select",{},options.map(([value,label])=>node("option",{value,text:label,selected:value===selected})))}
@@ -976,7 +1029,7 @@ const views={
   const modeOptions=[["points","Points · نقاط","مثال 5Roosters: نقاط حسب قيمة الفاتورة"],["stamps","Stamps · أختام","مثال سليم الحلاق: ختم لكل زيارة مؤهلة يسجلها الكاشير"],["hybrid","Hybrid · مختلط","اختياري: نقاط وأختام لنفس النشاط"]];
   const choices=modeOptions.map(([value,title,description])=>{const radio=input("radio",{name:"loyaltyMode",value,checked:value===selected});return {radio,card:node("label",{className:"v-mode-card"},radio,node("strong",{text:title}),node("small",{text:description}))}});
   const target=input("number",{required:true,min:2,max:100,step:1,value:String(stamp.stamps_required??10)}),reward=input("text",{required:true,minLength:2,maxLength:120,value:stamp.reward_name||""});
-  const stampFields=node("div",{},field("الأختام المطلوبة للمكافأة",target),field("اسم المكافأة",reward));
+  const stampFields=node("div",{},field("الأختام المطلوبة للمكافأة (٢–١٠٠)",target),field("اسم المكافأة",reward),stampPreview(target,reward,store.name));
   const modeInfo=notice("");
   let pointsSettings=null;
   function mode(){return choices.find(x=>x.radio.checked)?.radio.value||"points"}
@@ -994,7 +1047,8 @@ const views={
   }
   choices.forEach(x=>x.radio.addEventListener("change",sync));
   form(host,[node("div",{className:"v-mode-grid",role:"radiogroup","aria-label":"نوع برنامج الولاء"},choices.map(x=>x.card)),modeInfo,stampFields],"حفظ نظام الولاء",async()=>{
-    if(!confirm("تأكيد اختيار "+(mode()==="points"?"النقاط":mode()==="stamps"?"الأختام":"النقاط والأختام")+"؟ يسري التغيير على العمليات القادمة، وتظل الأرصدة القديمة محفوظة. الأختام تحتاج تسجيلًا منفصلًا من الكاشير."))return;
+    if(mode()!=="points"&&reward.value.trim().length<2)throw Error("اكتب اسم مكافأة من حرفين على الأقل.");
+    if(!confirm("تأكيد اختيار "+(mode()==="points"?"النقاط":mode()==="stamps"?"الأختام":"النقاط والأختام")+(mode()==="points"?"":" · "+target.value+" ختم مقابل "+reward.value.trim())+"؟ يسري التغيير على العمليات القادمة، وتظل الأرصدة القديمة محفوظة. الأختام تحتاج تسجيلًا منفصلًا من الكاشير."))return;
     await call("stamp-loyalty",{action:"mode",mode:mode(),stamps_required:Number(target.value),reward_name:reward.value});await reload();
   });
   pointsSettings=node("section",{className:"v-mode-points-settings"});

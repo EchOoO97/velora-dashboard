@@ -149,6 +149,22 @@
     assert(stampFields().disabled===(expected==='points'),'stamp inputs must be disabled in points-only');
     assert(document.querySelector('#sectionContent').textContent.includes('لا تمنح الفاتورة ختمًا تلقائيًا')||document.querySelector('#sectionContent').textContent.includes('يسجلها الكاشير'),'manual stamp accrual is explained');
 
+    const preview=document.querySelector('#sectionContent .stamp-demo');
+    assert(preview&&!!preview.getClientRects().length===(expected!=='points'),'preview follows selected program');
+    if(expected!=='points'){
+     const saved=stampFields().value;
+     const before=calls('stamp-loyalty').length;
+     preview.querySelector('button[value="5"]').click();
+     const add=preview.querySelector('.demo-add');
+     for(let i=0;i<5;i++)add.click();
+     assert(add.disabled&&preview.querySelectorAll('.done').length===5&&preview.textContent.includes('جاهز للاستبدال'),'demo reward threshold');
+     preview.querySelector('.demo-actions button:last-child').click();
+     assert(preview.querySelector('progress').value===0,'reset only preview');
+     stampFields().value='100';stampFields().dispatchEvent(new Event('input'));
+     assert(preview.querySelector('progress').max===100&&!preview.querySelector('.demo-grid').childElementCount,'large target uses progress');
+     stampFields().value=saved;stampFields().dispatchEvent(new Event('input'));
+     assert(calls('stamp-loyalty').length===before,'preview made no stamp requests');
+    }
     const target=expected==='points'?'stamps':expected==='stamps'?'points':'stamps';
     const next=radios.find(r=>r.value===target);
     next.checked=true;next.dispatchEvent(new Event('change',{bubbles:true}));

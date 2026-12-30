@@ -1,5 +1,8 @@
 # PROJECT_STATUS.md — Velora handoff
 2026-12-30 Cairo. Web MVP release candidate, NOT approved production. Integration velora-full-source-handoff, draft PR #2 open/unmerged. Code snapshot 4679c4e4c502e0fd5637be99ad9cda5e0327e68f. Recheck HEAD/CI each task.
+## Merchant stamp settings and registration print after 118c65b
+Added merchant-only preview, six quick goals, reward threshold, reset and explicit confirmation. No client balance writes. Local simulated DOM passed all integer goals 2 through 100, five invalid inputs and six presets. Public poster now supports A4 and A5 plus standalone PNG. QR tests decode the rendered canvas, exclude unrelated URL data and reject duplicate slugs. Prior three workflows passed. Check PR 3 for this run. Physical print, device and staging approval pending.
+
 ## Native delivery follow-up to fa99b81
 Prior CI passed after a synthetic scanner retry. Offline provider helpers now check issuance before and after delivery, validate sync job binding, and support Apple voided updates and Google branding changes. Tests use isolated transport, disposable credentials and mock RPCs. No routes, real accounts or hosted writes. See wallet/README.md for remaining activation gates.
 

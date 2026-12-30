@@ -8,7 +8,33 @@ const html = read('../../card.html')
  .replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'')
  .replace('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js','/qr.js')
  .replace('</body>', '<script defer src="/decode.js"></script><script defer src="/check.js"></script><script defer src="/scenario.js"></script></body>');
+const poster=read('../../registration-qr.html')
+ .replace('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js','/qr.js')
+ .replace('</body>','<script src="/decode.js"></script><script src="/poster-test.js"></script></body>');
+const posterTest=`(async()=>{
+ const q=id=>document.getElementById(id),result=document.createElement('pre');
+ result.id='qa-result';
+ try{
+  let success=false;
+  if(new URLSearchParams(location.search).getAll('store').length>1){
+   success=q('poster').hidden&&q('print').disabled&&q('download').hidden;
+  }else{
+   for(let i=0;i<100&&q('download').hidden;i++)await new Promise(r=>setTimeout(r,25));
+   const canvas=q('qr').querySelector('canvas');
+   const pixels=canvas.getContext('2d').getImageData(0,0,1600,1600);
+   const decoded=jsQR(pixels.data,1600,1600);
+   q('paper').value='A5';q('paper').dispatchEvent(new Event('change'));
+   success=document.body.classList.contains('compact')&&!q('print').disabled&&
+    !q('download').hidden&&q('download').download==='VELORA-qa-shop-QR.png'&&
+    decoded?.data===location.origin+'/register.html?store=qa-shop'&&q('url').href===decoded.data&&
+    document.documentElement.scrollWidth<=innerWidth+1;
+  }
+  result.textContent=JSON.stringify({success});
+ }catch{result.textContent='{"success":false}'}
+ document.body.append(result);
+})();`;
 const files = new Map([
+ ['/registration-qr.html',poster],['/poster-test.js',posterTest],
  ['/card.html',html], ['/assets/member-card.js',read('../../assets/member-card.js')],
  ['/velora-ui.css',read('../../velora-ui.css')],
  ['/qr.js',read('node_modules/qrcodejs/qrcode.min.js')],
@@ -16,7 +42,7 @@ const files = new Map([
  ['/check.js',read('check.js')], ['/scenario.js',read('scenario.js')]
 ]);
 const server = createServer((req,res)=>{
- const path = req.url;
+ const path = req.url.split('?')[0];
  if(!files.has(path)){res.writeHead(404).end();return;}
  for(const rule of sourceHeaderRules())if(new RegExp('^'+rule.source+'$').test(path))
   for(const h of rule.headers)res.setHeader(h.key,h.value);
@@ -33,4 +59,9 @@ try{
   assert.equal(result.actualWidth,width);
   console.log('PASS QR pixels, rotated token and revocation (mock API)',width);
  }
+ for(const query of ['store=QA-shop&name=QA&token=ignore#private','store=first&store=second']){
+  const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/registration-qr.html?'+query,{width:320,height:568});
+  assert.equal(result.success,true,'printable registration QR, slug isolation and A5');
+ }
+ console.log('PASS poster QR pixels, private parameter exclusion, compact print and ambiguous slug');
 }finally{server.close();}
