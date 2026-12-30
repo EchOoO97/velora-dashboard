@@ -686,14 +686,13 @@ END;
 $function$
 ;
 
--- Trusted server integration only, never a public RPC. The backend determines
--- the merchant from its POS connection, not from the shopper or scanned text.
 -- velora_private.issue_paid_receipt(p_store uuid, p_source text, p_total numeric)
 CREATE OR REPLACE FUNCTION velora_private.issue_paid_receipt(p_store uuid,p_source text,p_total numeric)
 RETURNS text
 LANGUAGE plpgsql
 SET search_path TO ''
 AS $function$
+-- Trusted server integration only: determine merchant from authenticated POS mapping.
 DECLARE code text; source_key text:=upper(translate(btrim(p_source),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
 BEGIN
  IF p_store IS NULL OR source_key IS NULL OR length(source_key) NOT BETWEEN 1 AND 120 OR p_total IS NULL OR p_total<=0 OR p_total>100000000 OR p_total<>round(p_total,2) THEN
@@ -712,7 +711,6 @@ BEGIN
 END; $function$;
 REVOKE ALL ON FUNCTION velora_private.issue_paid_receipt(uuid,text,numeric) FROM PUBLIC,anon,authenticated,service_role;
 
--- Trusted POS source cancellation; not a public RPC or an automatic loyalty reversal.
 -- velora_private.void_paid_receipt(p_store uuid, p_source text, p_total numeric)
 CREATE OR REPLACE FUNCTION velora_private.void_paid_receipt(p_store uuid,p_source text,p_total numeric)
 RETURNS jsonb
@@ -721,8 +719,9 @@ SET search_path TO ''
 AS $function$
 DECLARE receipt velora_private.issued_receipts%ROWTYPE;
  source_key text:=upper(translate(btrim(p_source),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
- replayed boolean;
+ replayed boolean; pending_sale boolean; pending_stamp boolean; pending_credit boolean;
 BEGIN
+ -- Private source cancellation, not an automatic loyalty reversal.
  IF p_store IS NULL OR source_key IS NULL OR length(source_key) NOT BETWEEN 1 AND 120 OR p_total IS NULL OR p_total<=0 OR p_total>100000000 OR p_total<>round(p_total,2) THEN
   RAISE EXCEPTION 'Invalid paid receipt' USING ERRCODE='22023';
  END IF;
@@ -738,7 +737,17 @@ BEGIN
   WHERE verification_code=receipt.verification_code
   RETURNING * INTO receipt;
  END IF;
+ -- The row lock blocks new verified claims until this void commits. Report
+ -- outstanding awards without exposing customer identities or modifying balances.
+ SELECT EXISTS(SELECT 1 FROM public.transactions WHERE store_id=p_store
+  AND reference_number=receipt.verification_code AND status='completed') INTO pending_sale;
+ SELECT EXISTS(SELECT 1 FROM velora_private.stamp_events WHERE store_id=p_store
+  AND reference_number=receipt.verification_code AND event_type='earn') INTO pending_stamp;
+ SELECT EXISTS(SELECT 1 FROM velora_private.cashback_events WHERE store_id=p_store
+  AND reference_number=receipt.verification_code AND kind='spend') INTO pending_credit;
  RETURN jsonb_build_object('success',true,'verification_code',receipt.verification_code,
-  'voided_at',receipt.voided_at,'replayed',replayed);
+  'voided_at',receipt.voided_at,'replayed',replayed,
+  'requires_reconciliation',pending_sale OR pending_stamp OR pending_credit,
+  'pending_sale',pending_sale,'linked_stamp',pending_stamp,'linked_credit_spend',pending_credit);
 END; $function$;
 REVOKE ALL ON FUNCTION velora_private.void_paid_receipt(uuid,text,numeric) FROM PUBLIC,anon,authenticated,service_role;

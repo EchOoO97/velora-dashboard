@@ -299,6 +299,7 @@ const voidSource=(id,store=alpha,total=45)=>{
 const firstVoid=voidSource('POS-101');
 const againVoid=voidSource('pos-101'.toUpperCase());
 check(firstVoid.success&&firstVoid.verification_code===cancelled&&firstVoid.replayed===false,'Trusted source void before claim');
+check(firstVoid.requires_reconciliation===false&&firstVoid.pending_sale===false&&firstVoid.linked_stamp===false&&firstVoid.linked_credit_spend===false,'Unclaimed void has nothing to reconcile');
 check(againVoid.replayed===true&&againVoid.voided_at===firstVoid.voided_at,'Repeated source void preserves original timestamp');
 assert.throws(()=>voidSource('POS-101',beta),/Command failed/,'Different merchant cannot void source receipt');
 assert.throws(()=>voidSource('POS-101',alpha,46),/Command failed/,'Changed total cannot void source receipt');
@@ -349,6 +350,7 @@ ok(await saleWith(refundCode),'Verified sale before source void');
 const refundTx=sql("SELECT id FROM public.transactions WHERE store_id="+qid(alpha)+" AND reference_number="+qreceipt(refundCode));
 const creditedVoid=voidSource('POS-REFUND');
 check(creditedVoid.verification_code===refundCode&&creditedVoid.replayed===false,'Trusted POS void after credit');
+check(creditedVoid.requires_reconciliation===true&&creditedVoid.pending_sale===true&&creditedVoid.linked_stamp===false,'Credited receipt reports outstanding sale without customer data');
 check(voidSource('POS-REFUND').replayed===true,'Credited source void is idempotent');
 expect(await earnWith(refundCode),400,'Source void blocks later stamp on paid sale');
 const verifiedRefundRequest={store_id:alpha,transaction_id:refundTx,reason:'QA trusted source void'};
@@ -358,4 +360,8 @@ ok(await edge('cancel-sale-transaction',verifiedRefundRequest),'Verified cancell
 check(auditBalances()===beforeRefund,'Verified cancellation replay cannot reverse twice');
 check(sql("SELECT status FROM public.transactions WHERE id="+qid(refundTx))==='cancelled','Verified sale remains cancelled');
 expect(await earnWith(refundCode),400,'Cancelled receipt cannot earn again');
+const reconciledVoid=voidSource('POS-REFUND');
+check(reconciledVoid.replayed===true&&reconciledVoid.voided_at===creditedVoid.voided_at&&reconciledVoid.requires_reconciliation===false,'Reconciled sale is no longer outstanding');
+const linkedVoid=voidSource('POS-100');
+check(linkedVoid.requires_reconciliation===true&&linkedVoid.pending_sale===true&&linkedVoid.linked_stamp===true,'Hybrid receipt reports both linked obligations');
 console.log('PASS VERIFIED RECEIPTS: scope, voids, amounts, cross-member, concurrent claims, credit scope and explicit cancellation');
