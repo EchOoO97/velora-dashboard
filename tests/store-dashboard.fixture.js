@@ -32,7 +32,7 @@
   if(name==='list-customers')return {data:{success:true,customers:[{id:'member-a',full_name:body.store_id==='store-a'?'Alpha Member':'Beta Member',phone:'01000000000',points_balance:50,status:'active'}],pagination:{page:1,total:1,total_pages:1}}};
   if(name==='list-rewards')return {data:{success:true,rewards:[]}};
   if(name==='list-wallet-cards')return qa.failWalletRefresh?{error:{message:'Fixture wallet list unavailable'}}:{data:{success:true,page:1,page_size:20,total:1,wallet_cards:[{id:'qa-card',serial_number:'QA-001',wallet_type:'web',status:qa.mode==='wallet-disable'?'disabled':'active',created_at:'2026-12-01T10:00:00Z'}]}};
-  if(name==='get-wallet-card-details')return {data:{success:true,wallet_card:{id:'qa-card',serial_number:'QA-001',wallet_type:'web',status:'active',customer_id:'qa-member',customers:{full_name:'Fixture Member',points_balance:300}}}};
+  if(name==='get-wallet-card-details')return {data:{success:true,wallet_card:{id:'qa-card',card_version:1,serial_number:'QA-001',wallet_type:'web',status:'active',customer_id:'qa-member',customers:{full_name:'Fixture Member',points_balance:300}}}};
   if(name==='manage-web-card')return {data:body.action==='reissue'?{success:true,status:'active',public_token:'a'.repeat(32)}:{success:true,status:'disabled'}};
   if(name==='store-analytics'){
    if(qa.reportFailure)return {error:{message:'Report unavailable'}};

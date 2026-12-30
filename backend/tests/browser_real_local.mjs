@@ -65,7 +65,8 @@ const cdn='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121
 assert.equal(html.split(cdn).length,2);
 html=html.replace(cdn,'<script src="/__qa/supabase.js"></script>');
 html=html.replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'');
-html=html.replace('</body>','<script defer src="/__qa/real-browser-scenario.js"></script></body>');
+html=html.replace('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','/__qa/delivery.js');
+html=html.replace('</body>','<script defer src="/__qa/decoder.js"></script><script defer src="/__qa/real-browser-scenario.js"></script></body>');
 const script=String.raw`(async()=>{
  const checks=[],errors=[];window.addEventListener('error',e=>errors.push(e.message));
  const $=id=>document.getElementById(id),wait=async fn=>{
@@ -103,6 +104,36 @@ const script=String.raw`(async()=>{
   document.querySelector('#nav [data-section="transactions"]').click();
   await wait(()=>$('sectionContent').textContent.includes('QA-BROWSER-001')&&$('sectionContent').getAttribute('aria-busy')==='false');
   checks.push('real completed invoice in transaction table');
+  const within=selector=>document.querySelector('#sectionContent '+selector);
+  const button=label=>[...document.querySelectorAll('#sectionContent button')].find(el=>el.textContent===label);
+  if(innerWidth===390){
+   document.querySelector('#nav [data-section="customers"]').click();
+   await wait(()=>button('عرض'));
+   button('عرض').click();
+   await wait(()=>button('عرض كروت العميل'));
+   button('عرض كروت العميل').click();
+   await wait(()=>$('sectionContent').textContent.includes('كروت العميل · QA Browser Member'));
+  }else document.querySelector('#nav [data-section="wallet"]').click();
+  await wait(()=>within('.wc-person')?.textContent.includes('QA Browser Member')&&$('sectionContent').getAttribute('aria-busy')==='false');
+  const by=within('.wc-search select');
+  by.value='phone';by.dispatchEvent(new Event('change'));
+  $('walletSearch').value='٠١٠٩٨٧٦٠٠٠٠';button('بحث').click();
+  await wait(()=>within('.wc-row button')&&!button('بحث').disabled);
+  within('.wc-row button').click();
+  await wait(()=>within('.wc-tools form'));
+  within('.wc-tools input').value='QA browser owner delivery';
+  within('.wc-tools form').requestSubmit();
+  await wait(()=>button('عرض QR للتسليم')&&!within('.wc-search').inert);
+  button('عرض QR للتسليم').click();
+  await wait(()=>within('.wc-qr canvas'));
+  const canvas=within('.wc-qr canvas'),pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+  const decoded=jsQR(pixels.data,canvas.width,canvas.height)?.data;
+  const link=within('.wc-tools a');
+  if(!decoded||decoded!==link.href||link.origin!==location.origin||link.pathname!=='/card.html'||link.search||!/^#token=[a-f0-9]{32}$/.test(link.hash)||within('.wc-qr').hasAttribute('title'))throw Error('Invalid private handoff');
+  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('Card handoff overflow');
+  button('تم التسليم وإخفاء الرابط').click();
+  if(within('.wc-qr')||within('a[href*="#token="]'))throw Error('Private delivery controls remained');
+  checks.push('owner phone search, card rotation, decoded private delivery QR and cleanup');
   $('storeTheme').click();
   if(document.documentElement.dataset.theme!=='dark'||$('storeTheme').getAttribute('aria-pressed')!=='true')throw Error('Theme toggle broken');
   checks.push('accessible dark mode toggles');
@@ -116,6 +147,8 @@ const script=String.raw`(async()=>{
 })();`;
 const files=new Map([
  ['/store-dashboard.html',['text/html',html]],['/velora-ui.css',['text/css',read('velora-ui.css')]],
+ ['/__qa/delivery.js',['application/javascript',read('tests/qr/node_modules/qrcodejs/qrcode.min.js')]],
+ ['/__qa/decoder.js',['application/javascript',read('tests/qr/node_modules/jsqr/dist/jsQR.js')]],
  ['/__qa/supabase.js',['application/javascript',umd]],
  ['/__qa/real-browser-scenario.js',['application/javascript',script]]
 ]);
@@ -132,10 +165,13 @@ try{
  for(const width of [1440,390]){
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/store-dashboard.html',
    {width,height:width===390?844:1000,timeout:70000,startupTimeout:35000,
+    expectedConfirmText:'تأكيد إصدار رابط جديد وإلغاء الرابط القديم؟',
     preloadScript:'window.__LOCAL_BROWSER_CREDENTIALS='+JSON.stringify({email,password})+';'});
   assert.equal(result.success,true,JSON.stringify(result).slice(0,700));
   assert.equal(result.actualWidth,width);
-  assert.equal(result.checks.length,8);
+  assert.equal(result.checks.length,9);
+  assert.equal(sql("SELECT count(*) FROM velora_private.card_actions WHERE store_id='"+store+"' AND action='reissue'"),width===1440?'1':'2','One rotation per handoff');
+  assert.equal(sql("SELECT points_balance FROM public.customers WHERE id='"+customer+"'"),'25','Owner handoff preserved points');
   console.log('PASS REAL AUTH BROWSER '+width+': '+result.checks.join('; '));
  }
 }finally{await new Promise(resolve=>server.close(resolve))}
