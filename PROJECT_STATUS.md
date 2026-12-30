@@ -139,3 +139,6 @@ Update status after each coherent batch with verified SHA, test links, outcome a
 ## Enrollment race follow-up
 - Added a per-store unique phone index matching the existing optional plus handling in referral and rate-limit logic. No country code inferred, no existing accounts merged. Review existing normalized phone collisions privately before any hosted rollout. Name validation requires a letter and rejects directional overrides. Email validation rejects invisible controls and empty dot segments.
 - Mock API enrollment checks passed 25 cases per viewport. Added real localhost Edge cases for simultaneous equivalent signups, error privacy, retry headers, tenant isolation and malformed identities. Await CI for this commit. No OTP, SMS, hosted writes or recovery changes.
+
+## 2026-12-30 — receipt follow-up
+Verified all three CI workflows passed on 4a53396ba0360ce2ef292ec9b546f03c6b222f51: smoke 52800958975, Edge 52800958989, cashier 52800958987. This subsequent change normalizes Arabic/Persian source invoice digits at issuance and adds regression coverage for a simultaneous claim by two customers. New CI must be checked; no current-run success claimed. No hosted changes or production deployment. Existing POS feed provisioning and migration remain open.

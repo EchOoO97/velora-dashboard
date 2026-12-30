@@ -19,3 +19,6 @@ card.html, assets/member-card.js, register.html, assets/enrollment.js, store-das
 
 ## Working rules for any AI
 Update PROJECT_STATUS.md and this file with actual commit links, changed files, test evidence, blockers and next task. Distinguish historical, mocked, disposable backend, staging and production tests. No secrets, member tokens, private customer data or real invoices in commits/logs. Never force push or merge main; inspect concurrent changes. No 100% claim until release gates pass. Report in Egyptian Arabic. 
+
+## 2026-12-30 — receipt follow-up
+Verified all three CI workflows passed on 4a53396ba0360ce2ef292ec9b546f03c6b222f51: smoke 52800958975, Edge 52800958989, cashier 52800958987. This subsequent change normalizes Arabic/Persian source invoice digits at issuance and adds regression coverage for a simultaneous claim by two customers. New CI must be checked; no current-run success claimed. No hosted changes or production deployment. Existing POS feed provisioning and migration remain open.

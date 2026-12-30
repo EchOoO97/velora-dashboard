@@ -288,6 +288,7 @@ const issue=(id,store=alpha)=>sql(`SELECT velora_private.issue_paid_receipt('${s
 const issued=issue('POS-100'),cancelled=issue('POS-101');
 check(/^VL-[A-F0-9]{32}$/.test(issued)&&issue('pos-100')===issued,'Stable POS issuance');
 check(issue('POS-100',beta)!==issued,'Same display number at other merchant is independent');
+check(issue('POS-١٠٠')===issued&&issue('POS-۱۰۰')===issued,'Arabic and Persian source digits reuse issuance');
 sql(`UPDATE velora_private.issued_receipts SET voided_at=now() WHERE verification_code='${cancelled}'`);
 check(sql("SELECT has_table_privilege('authenticated','velora_private.issued_receipts','INSERT') OR has_table_privilege('anon','velora_private.issued_receipts','SELECT')")==='f','Private receipt register');
 async function testMember(slug,phone){
@@ -317,4 +318,9 @@ expect(await earnWith(issued,otherMember),403,'Sale cannot finance a different m
 ok(await earnWith(issued),'Same member may explicitly earn one stamp in hybrid mode');
 expect(await earnWith(issued),409,'No second stamp');
 check(sql("SELECT points_balance FROM public.customers WHERE id="+qid(foreignMember))==='0','Other brand stayed at zero');
+const raceCode=issue('POS-CONCURRENT');
+const race=await Promise.all([saleWith(raceCode,45,customer),saleWith(raceCode,45,otherMember)]);
+check(race.filter(r=>[200,201].includes(r.status)).length===1,'Concurrent verified receipt has exactly one successful claim');
+check(race.filter(r=>[403,409].includes(r.status)).length===1,'Concurrent other member is rejected');
+check(sql("SELECT count(*) FROM public.transactions WHERE store_id="+qid(alpha)+" AND reference_number="+qid(raceCode))==='1','Exactly one transaction for concurrent verified receipt');
 console.log('PASS VERIFIED RECEIPTS: scope, voids, amounts, cross-member and duplicate actions');

@@ -692,7 +692,7 @@ RETURNS text
 LANGUAGE plpgsql
 SET search_path TO ''
 AS $function$
-DECLARE code text; source_key text:=upper(btrim(p_source));
+DECLARE code text; source_key text:=upper(translate(btrim(p_source),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.stores WHERE id=p_store AND status='active' AND require_verified_receipts) THEN
   RAISE EXCEPTION 'Receipt verification not configured' USING ERRCODE='22023';

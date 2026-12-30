@@ -7,3 +7,5 @@ Use a protected backend connection dedicated to a trusted POS. Map its authentic
 Print the returned VL- code on its own line. The cashier reviews the amount and membership. Hybrid allows a separately confirmed stamp for the same member. Reprinting must reuse the same ID. A cancellation must set voided_at through the trusted feed and reconcile any existing awards separately. Protect the code like a one-use voucher, since first use does not prove who bought the item.
 
 Before moving a hosted database, review a separate migration, backfill and reconciliation procedure. This patch is for clean installs. Do not run the export over existing data. Check printed code OCR on actual devices before rollout. On failure, enter the full verification code manually. No manual receipt exemption for verified stores.
+
+Source invoice IDs normalize Arabic and Persian decimal digits to ASCII, trim outer whitespace and uppercase before issuance. For existing installations, review collisions before migrating; this is a clean-install change, not a hosted migration.
