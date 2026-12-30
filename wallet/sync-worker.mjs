@@ -9,7 +9,10 @@ export async function runWalletSync(db,provider,adapter,limit=10){
   if(!Array.isArray(data)||!data.length)break;
   const job=data[0];result.processed++;
   let success=false;
-  try{await adapter(job.snapshot);success=true}catch(_){/* Never log snapshot, barcode or credentials. */}
+  try{
+   if(!job.issuance_id||job.snapshot?.issuance_id!==job.issuance_id||typeof job.snapshot.active!=="boolean")throw Error("Mismatched wallet job");
+   await adapter(job.snapshot);success=true;
+  }catch(_){/* Never log snapshot, barcode or credentials. */}
   const ack=await db.rpc("finish_wallet_sync",{p_issuance_id:job.issuance_id,p_provider:provider,p_lease_id:job.lease_id,p_digest:job.digest,p_success:success});
   if(ack.error)throw Error("Wallet sync acknowledgement failed");
   if(ack.data!==true)result.leaseLost++;

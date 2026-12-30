@@ -1,5 +1,8 @@
 # PROJECT_STATUS.md — Velora handoff
 2026-12-30 Cairo. Web MVP release candidate, NOT approved production. Integration velora-full-source-handoff, draft PR #2 open/unmerged. Code snapshot 4679c4e4c502e0fd5637be99ad9cda5e0327e68f. Recheck HEAD/CI each task.
+## Native delivery follow-up to fa99b81
+Prior CI passed after a synthetic scanner retry. Offline provider helpers now check issuance before and after delivery, validate sync job binding, and support Apple voided updates and Google branding changes. Tests use isolated transport, disposable credentials and mock RPCs. No routes, real accounts or hosted writes. See wallet/README.md for remaining activation gates.
+
 ## Brand and Wallet follow-up after 2fceecd
 Enrollment checks passed on the prior revision. Six palettes with restore in the merchant editor. Web member card prioritizes the merchant, branded stamps and scan action. Offline Apple CMS package test passed with disposable local CA (11 Wallet tests). No provider credentials, deployment, Wallet buttons or physical scans. Check PR 3 for CI.
 

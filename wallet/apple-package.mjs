@@ -8,8 +8,28 @@ import {join,isAbsolute} from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 const run=promisify(execFile);
-export async function packageApplePass(snapshot,identity,images){
- const {pass}=applePassSource(snapshot,identity);
+// Only trusted persisted issuance records may supply update credentials.
+// A revoked snapshot can be minimal. Do not copy a replacement barcode or balance.
+export function appleUpdate(snapshot,identity,record){
+ if(!record||record.serial!==snapshot?.issuance_id||typeof snapshot?.active!=='boolean'||
+    !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(record.serial)||
+    record.passTypeIdentifier!==identity?.passTypeIdentifier||
+    !/^pass\.[A-Za-z0-9.-]+$/.test(identity?.passTypeIdentifier||'')||
+    !/^[A-Z0-9]{10}$/.test(identity?.teamIdentifier||''))throw Error('Invalid Apple issuance');
+ const token=record.authenticationToken;
+ if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43,128}$/.test(token)||
+    token===snapshot.scan_token||token===snapshot.web_token)throw Error('Invalid Apple credential');
+ const url=new URL(identity.webServiceURL);
+ if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('Invalid update service');
+ const pass=snapshot.active?applePassSource(snapshot,identity).pass:{
+  formatVersion:1,passTypeIdentifier:identity.passTypeIdentifier,teamIdentifier:identity.teamIdentifier,
+  serialNumber:record.serial,organizationName:'Velora',description:'عضوية غير نشطة',voided:true,
+  storeCard:{primaryFields:[{key:'status',label:'حالة الكارت',value:'غير نشط'}]}
+ };
+ return {...pass,webServiceURL:url.href,authenticationToken:token};
+}
+export async function packageApplePass(snapshot,identity,images,record){
+ const pass=record?appleUpdate(snapshot,identity,record):applePassSource(snapshot,identity).pass;
  const {certificate,key,intermediate}=identity;
  if(![certificate,key,intermediate].every(p=>typeof p==='string'&&isAbsolute(p)))throw Error('Missing Apple signing files');
  const cert=new X509Certificate(await readFile(certificate));
@@ -22,7 +42,7 @@ export async function packageApplePass(snapshot,identity,images){
  for(const [name,data] of Object.entries(images||{})){
   if(!/^(icon|logo|strip)(@[23]x)?\.png$/.test(name)||!Buffer.isBuffer(data)||data.length<33||
      data.length>1048576||data.toString('hex',0,8)!=='89504e470d0a1a0a')throw Error('Invalid pass asset');
-  files.set(name,data);
+  if(!pass.voided||name.startsWith('icon'))files.set(name,data);
  }
  if(!files.has('icon.png')||!files.has('icon@2x.png'))throw Error('Missing pass icons');
  const cwd=await mkdtemp(join(tmpdir(),'velora-'));

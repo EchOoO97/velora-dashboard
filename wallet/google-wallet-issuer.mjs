@@ -9,6 +9,8 @@ async function sign(payload,account){
  const unsigned=json64({alg:"RS256",typ:"JWT"})+"."+json64(payload);
  return unsigned+"."+b64url(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned))));
 }
+// Bound each request well inside the database lease. Never forward credentials to redirects.
+const bounded=send=>(url,options)=>send(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
 const api="https://walletobjects.googleapis.com/walletobjects/v1";
 async function accessToken(account,fetcher){
  const now=Math.floor(Date.now()/1000),endpoint="https://oauth2.googleapis.com/token";
@@ -31,6 +33,8 @@ export async function upsertGoogleObject(object,bearer,fetcher=fetch){
 }
 export async function issueGoogleWallet(snapshot,config,fetcher=fetch){
  if(config?.enabled!==true)throw Error("Google Wallet not enabled");
+ if(snapshot?.active!==true)throw Error("Active membership required");
+ fetcher=bounded(fetcher);
  const object=googlePassObject(snapshot,config),account=config.serviceAccount;
  const bearer=await accessToken(account,fetcher);
  await upsertGoogleObject(object,bearer,fetcher);
@@ -43,9 +47,11 @@ export async function syncGoogleWallet(snapshot,config,fetcher=fetch){
  if(config?.enabled!==true)throw Error("Google Wallet not enabled");
  const issuer=String(config.issuerId||""),classId=String(config.classId||"");
  if(!/^\d+$/.test(issuer)||!classId.startsWith(issuer+".")||!/^[A-Za-z0-9_.-]+$/.test(classId)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(snapshot?.issuance_id||""))throw Error("Invalid issuer or issuance");
+ if(typeof snapshot.active!=="boolean")throw Error("Invalid sync state");
+ const object=snapshot.active?googlePassObject(snapshot,config):null;
+ fetcher=bounded(fetcher);
  const bearer=await accessToken(config.serviceAccount,fetcher);
- if(snapshot.active===true)return upsertGoogleObject(googlePassObject(snapshot,config),bearer,fetcher);
- if(snapshot.active!==false)throw Error("Invalid sync state");
+ if(object)return upsertGoogleObject(object,bearer,fetcher);
  return deactivateGoogleObject(issuer+"."+snapshot.issuance_id,classId,bearer,fetcher);
 }
 export async function deactivateGoogleObject(id,classId,bearer,fetcher=fetch){

@@ -168,3 +168,100 @@ async function testPackage(){
   assert.equal(JSON.parse(body).organizationName,snapshot().store_name);
  }finally{rmSync(cwd,{recursive:true,force:true});}
 }
+
+import {appleUpdate} from './apple-package.mjs';
+import {issueGoogleWallet} from './google-wallet-issuer.mjs';
+import {generateKeyPairSync,verify} from 'node:crypto';
+
+test('both providers prefer card artwork and fall back to merchant artwork',()=>{
+ const s=snapshot();
+ s.branding.logo_url='https://cdn.example.invalid/brand.png';
+ assert.equal(applePassSource(s,{passTypeIdentifier:'pass.invalid.qa',teamIdentifier:'ABCDEFGHIJ'}).assets.logo,s.branding.logo_url);
+ assert.equal(googlePassObject(s,{issuerId:'123',classId:'123.shop'}).logo.sourceUri.uri,s.branding.logo_url);
+ s.branding.logo_url='https://cdn.example.invalid/logo#private';
+ assert.equal(walletView(s).logo,s.logo_url);
+ assert.throws(()=>walletView({...s,web_token:scan}));
+ assert.throws(()=>walletView({...s,active:false}));
+});
+test('Apple updates retain identity and remove credentials and balances from revoked display',()=>{
+ const config={passTypeIdentifier:'pass.invalid.qa',teamIdentifier:'ABCDEFGHIJ',webServiceURL:'https://passes.example.invalid/'};
+ const record={serial:issuance,passTypeIdentifier:config.passTypeIdentifier,authenticationToken:'x'.repeat(48)};
+ const s={...snapshot(),active:true,points_balance:51};
+ const updated=appleUpdate(s,config,record);
+ assert.equal(updated.storeCard.primaryFields[0].value,'51');
+ assert.equal(updated.barcodes[0].message,scan);
+ const revoked=appleUpdate({...s,active:false},config,record);
+ assert.equal(revoked.voided,true);
+ assert.equal(revoked.serialNumber,updated.serialNumber);
+ assert.equal(revoked.authenticationToken,updated.authenticationToken);
+ assert.ok(!revoked.barcodes&&!JSON.stringify(revoked).includes(scan)&&!JSON.stringify(revoked).includes('points'));
+ assert.throws(()=>appleUpdate(s,config,{...record,serial:'other'}));
+ assert.throws(()=>appleUpdate(s,{...config,webServiceURL:'http://example.invalid'},record));
+ assert.throws(()=>appleUpdate(s,config,{...record,authenticationToken:scan}));
+});
+test('Google save link, rebrand and revoke use isolated mock transport and one issuance',async()=>{
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const config={enabled:true,issuerId:'123',classId:'123.shop',serviceAccount:{
+  client_email:'test@qa.invalid.gserviceaccount.com',private_key:privateKey.export({type:'pkcs8',format:'pem'})}};
+ const writes=[];
+ const mock=async(url,opts)=>{
+  assert.equal(opts.redirect,'error');assert.ok(opts.signal instanceof AbortSignal);
+  if(url==='https://oauth2.googleapis.com/token')return ok({access_token:'test-only'});
+  assert.ok(url.endsWith('/genericObject/123.'+issuance));
+  if(!opts.method)return ok({classId:config.classId});
+  writes.push(JSON.parse(opts.body));return ok({});
+ };
+ const s={...snapshot(),active:true};
+ const link=await issueGoogleWallet(s,config,mock);
+ const [header,body,sig]=new URL(link).pathname.split('/').pop().split('.');
+ assert.ok(verify('RSA-SHA256',Buffer.from(header+'.'+body),publicKey,Buffer.from(sig,'base64url')));
+ const payload=JSON.parse(Buffer.from(body,'base64url'));
+ assert.deepEqual(payload.payload.genericObjects,[{id:'123.'+issuance}]);
+ assert.ok(!JSON.stringify(payload).includes(scan));
+ s.branding.background_color='#321abc';s.points_balance=87;
+ await syncGoogleWallet(s,config,mock);
+ assert.equal(writes[1].hexBackgroundColor,'#321abc');
+ assert.equal(writes[1].textModulesData[0].body,'87');
+ await syncGoogleWallet({active:false,issuance_id:issuance},config,mock);
+ assert.deepEqual(writes[2],{state:'INACTIVE'});
+ await assert.rejects(issueGoogleWallet({...s,active:false},config,mock),/Active membership/);
+ assert.equal(writes.length,3);
+});
+test('wrong-generation job cannot dispatch a replacement scan token',async()=>{
+ const db={rpc:async(name,args)=>{
+  if(name==='claim_wallet_sync')return {data:[{issuance_id:issuance,lease_id:'test',digest:'test',snapshot:{...snapshot(),active:true,issuance_id:'replacement'}}]};
+  assert.equal(args.p_success,false);return {data:true};
+ }};
+ let dispatched=false;
+ const result=await runWalletSync(db,'apple',async()=>{dispatched=true},1);
+ assert.equal(dispatched,false);assert.equal(result.failed,1);
+});
+
+import {deliverWalletCard} from './issuance.mjs';
+test('delivery binds a private web registration to a fresh active generation and tracks it before issuing',async()=>{
+ const webToken='b'.repeat(32),card_id='22222222-2222-4222-8222-222222222222';
+ const state={...snapshot(),card_id,active:true};delete state.web_token;delete state.phone;
+ let revoked=false,registered=false,calls=0;
+ const db={rpc:async(name,args)=>{
+  calls++;
+  if(name==='prepare_native_wallet_card'){
+   assert.equal(args.p_public_token,webToken);
+   return {data:{issuance_id:issuance,card_id,scan_token:scan}};
+  }
+  if(name==='register_wallet_sync'){registered=true;return {data:true}}
+  assert.equal(name,'get_wallet_sync_snapshot');
+  return {data:revoked?{active:false,issuance_id:issuance}:state};
+ }};
+ const link='https://pay.google.com/gp/v/save/mock.body.sig';
+ const options={provider:'google',webToken,db,issue:async s=>{
+  assert.ok(registered);assert.equal(s.scan_token,scan);assert.ok(!JSON.stringify(s).includes(webToken));return link;
+ }};
+ await assert.rejects(deliverWalletCard(options),/unavailable/);assert.equal(calls,0);
+ options.enabled=true;
+ assert.equal(await deliverWalletCard(options),link);assert.equal(calls,4);
+ await assert.rejects(deliverWalletCard({...options,issue:async()=> 'https://example.invalid/'}),/unavailable/);
+ await assert.rejects(deliverWalletCard({...options,issue:async()=>{revoked=true;return link}}),/unavailable/);
+ let attempted=false;
+ await assert.rejects(deliverWalletCard({...options,issue:async()=>{attempted=true}}),/unavailable/);
+ assert.equal(attempted,false);
+});
