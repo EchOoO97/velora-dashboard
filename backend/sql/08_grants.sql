@@ -105,6 +105,8 @@ GRANT SELECT ("created_at","customer_id","id","serial_number","status","store_id
 
 -- Explicit least-privilege routine permissions. The defaults grant PUBLIC EXECUTE;
 -- revoke that default for exported application functions, then restore observed effective grants.
+REVOKE ALL ON FUNCTION public.require_pos_access(uuid,uuid,boolean) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.require_pos_access(uuid,uuid,boolean) TO service_role;
 REVOKE ALL ON FUNCTION "public"."adjust_customer_points"(p_store_id uuid, p_customer_id uuid, p_points integer, p_reason text, p_actor_id uuid) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION "public"."adjust_customer_points"(p_store_id uuid, p_customer_id uuid, p_points integer, p_reason text, p_actor_id uuid) TO "service_role";
 REVOKE ALL ON FUNCTION "public"."approve_invoice_and_award_points"(p_store_id uuid, p_customer_id uuid, p_amount numeric, p_invoice_number text) FROM PUBLIC,anon,authenticated,service_role;

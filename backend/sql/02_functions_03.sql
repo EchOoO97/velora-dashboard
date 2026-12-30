@@ -8,15 +8,16 @@ CREATE OR REPLACE FUNCTION public.redeem_reward_once(p_store_id uuid, p_customer
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE v_prior record; v_result jsonb; v_balance bigint;
+DECLARE access_ctx jsonb; v_prior record; v_result jsonb; v_balance bigint;
 BEGIN
  IF p_request_id IS NULL THEN RAISE EXCEPTION 'Request ID required' USING ERRCODE='22023'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_members sm JOIN public.stores s ON s.id=sm.store_id WHERE sm.store_id=p_store_id AND sm.user_id=p_actor_id AND sm.status='active' AND sm.role IN ('owner','admin','cashier') AND s.status='active') THEN
-  RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';
- END IF;
+ access_ctx:=public.require_pos_access(p_store_id,p_actor_id,true);
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_store_id::text||':'||p_request_id::text,0));
- SELECT id,customer_id,reward_id,requested_by,points_spent,status INTO v_prior FROM public.redemptions WHERE store_id=p_store_id AND request_id=p_request_id;
+ SELECT id,assigned_branch_id,customer_id,reward_id,requested_by,points_spent,status INTO v_prior FROM public.redemptions WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
+  IF access_ctx->>'role'='cashier' AND v_prior.assigned_branch_id IS DISTINCT FROM (access_ctx->>'assigned_branch_id')::uuid THEN
+   RAISE EXCEPTION 'Access denied: branch changed' USING ERRCODE='42501';
+  END IF;
   IF v_prior.customer_id IS DISTINCT FROM p_customer_id OR v_prior.reward_id IS DISTINCT FROM p_reward_id OR v_prior.requested_by IS DISTINCT FROM p_actor_id THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023'; END IF;
   IF v_prior.status<>'completed' THEN RAISE EXCEPTION 'Original redemption no longer completed' USING ERRCODE='22023'; END IF;
   SELECT points_balance INTO v_balance FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id;
@@ -362,9 +363,10 @@ CREATE OR REPLACE FUNCTION public.spend_cashback(p_store_id uuid, p_actor_id uui
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE bal numeric; prior velora_private.cashback_events%ROWTYPE; ref text; eventid uuid;
+DECLARE access_ctx jsonb; bal numeric; prior velora_private.cashback_events%ROWTYPE; ref text; eventid uuid;
 BEGIN
  IF p_request_id IS NULL OR p_amount IS NULL OR p_amount<=0 OR p_amount>100000000 OR p_amount<>round(p_amount,2) OR p_reference_number IS NULL OR length(btrim(p_reference_number)) NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'Invalid credit request' USING ERRCODE='22023';END IF;
+ access_ctx:=public.require_pos_access(p_store_id,p_actor_id,true);
  PERFORM public.get_cashback_state(p_store_id,p_actor_id,p_customer_id);
  ref:=upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':cashback:'||p_request_id::text,0));
@@ -373,12 +375,15 @@ BEGIN
  SELECT coalesce(sum(delta),0) INTO bal FROM velora_private.cashback_events WHERE store_id=p_store_id AND customer_id=p_customer_id;
  SELECT * INTO prior FROM velora_private.cashback_events WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
+  IF access_ctx->>'role'='cashier' AND prior.assigned_branch_id IS DISTINCT FROM (access_ctx->>'assigned_branch_id')::uuid THEN
+   RAISE EXCEPTION 'Access denied: branch changed' USING ERRCODE='42501';
+  END IF;
  IF prior.actor_id IS DISTINCT FROM p_actor_id OR prior.customer_id IS DISTINCT FROM p_customer_id OR prior.delta IS DISTINCT FROM -p_amount OR prior.reference_number IS DISTINCT FROM ref THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023';END IF;
  RETURN jsonb_build_object('success',true,'balance',bal,'amount',p_amount,'event_id',prior.id,'replayed',true);
  END IF;
  IF EXISTS(SELECT 1 FROM public.transactions WHERE store_id=p_store_id AND upper(btrim(reference_number))=ref AND status='cancelled') THEN RAISE EXCEPTION 'Receipt cancelled' USING ERRCODE='22023';END IF;
  IF p_amount>bal THEN RAISE EXCEPTION 'Insufficient credit' USING ERRCODE='22023';END IF;
- INSERT INTO velora_private.cashback_events(store_id,customer_id,actor_id,request_id,delta,kind,reference_number) VALUES(p_store_id,p_customer_id,p_actor_id,p_request_id,-p_amount,'spend',ref) RETURNING id INTO eventid;
+ INSERT INTO velora_private.cashback_events(store_id,customer_id,actor_id,request_id,delta,kind,reference_number,assigned_branch_id) VALUES(p_store_id,p_customer_id,p_actor_id,p_request_id,-p_amount,'spend',ref,(access_ctx->>'assigned_branch_id')::uuid) RETURNING id INTO eventid;
  RETURN jsonb_build_object('success',true,'balance',bal-p_amount,'amount',p_amount,'event_id',eventid,'replayed',false);
 END; $function$
 ;

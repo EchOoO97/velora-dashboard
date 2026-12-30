@@ -145,6 +145,9 @@ ALTER TABLE "public"."store_members" ADD CONSTRAINT "store_members_store_id_fkey
 ALTER TABLE "public"."store_members" ADD CONSTRAINT "store_members_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
 ALTER TABLE "public"."subscriptions" ADD CONSTRAINT "subscriptions_plan_id_fkey" FOREIGN KEY (plan_id) REFERENCES subscription_plans(id);
 ALTER TABLE "public"."subscriptions" ADD CONSTRAINT "subscriptions_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE;
+ALTER TABLE public.redemptions ADD CONSTRAINT redemptions_assigned_branch_fkey FOREIGN KEY (assigned_branch_id, store_id) REFERENCES public.store_branches(id, store_id);
+ALTER TABLE velora_private.stamp_events ADD CONSTRAINT stamp_events_assigned_branch_fkey FOREIGN KEY (assigned_branch_id, store_id) REFERENCES public.store_branches(id, store_id);
+ALTER TABLE velora_private.cashback_events ADD CONSTRAINT cashback_events_assigned_branch_fkey FOREIGN KEY (assigned_branch_id, store_id) REFERENCES public.store_branches(id, store_id);
 ALTER TABLE "public"."transactions" ADD CONSTRAINT "transactions_branch_store_fkey" FOREIGN KEY (branch_id, store_id) REFERENCES store_branches(id, store_id);
 ALTER TABLE "public"."transactions" ADD CONSTRAINT "transactions_customer_id_store_id_fkey" FOREIGN KEY (customer_id, store_id) REFERENCES customers(id, store_id);
 ALTER TABLE "public"."transactions" ADD CONSTRAINT "transactions_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE;

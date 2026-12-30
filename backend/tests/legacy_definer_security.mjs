@@ -59,6 +59,9 @@ check(sql("SELECT points_balance FROM public.customers WHERE id='"+cb+"'")==='0'
 const anonymous=await rpc('approve_invoice_and_award_points',
  {p_store_id:A,p_customer_id:ca,p_amount:5,p_invoice_number:'QA-SECDEF-ANON-003'},anon,null);
 check([401,403,404].includes(anonymous.status),'Anon cannot invoke privileged legacy sale RPC');
+const posArgs={p_store_id:A,p_actor_id:uid,p_lock:false};
+check([401,403,404].includes((await rpc('require_pos_access',posArgs)).status),'Signed-in browser cannot supply a POS actor');
+check([401,403,404].includes((await rpc('require_pos_access',posArgs,anon,null)).status),'Anon cannot query POS assignments');
 const privateSale=await rpc('record_sale_transaction',
  {p_store_id:A,p_customer_id:ca,p_amount:5,p_reference_number:'QA-SECDEF-PRIVILEGED-004',p_actor_id:uid});
 check([401,403,404].includes(privateSale.status),'Signed-in browser cannot invoke service-only core sale RPC');

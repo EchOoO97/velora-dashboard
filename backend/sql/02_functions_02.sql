@@ -488,10 +488,10 @@ CREATE OR REPLACE FUNCTION public.record_stamp_event(p_store_id uuid, p_actor_id
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE v_program velora_private.stamp_programs%ROWTYPE; v_prior velora_private.stamp_events%ROWTYPE; v_balance bigint; v_delta integer; v_ref text; v_reward text; v_id uuid;
+DECLARE access_ctx jsonb; v_program velora_private.stamp_programs%ROWTYPE; v_prior velora_private.stamp_events%ROWTYPE; v_balance bigint; v_delta integer; v_ref text; v_reward text; v_id uuid;
 BEGIN
  IF p_request_id IS NULL OR p_event_type IS NULL OR p_event_type NOT IN ('earn','redeem') THEN RAISE EXCEPTION 'Invalid stamp request' USING ERRCODE='22023'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ access_ctx:=public.require_pos_access(p_store_id,p_actor_id,true);
  v_ref:=CASE WHEN p_event_type='earn' THEN upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')) ELSE NULL END;
  IF p_event_type='earn' AND (v_ref IS NULL OR length(v_ref) NOT BETWEEN 1 AND 100) THEN RAISE EXCEPTION 'Receipt reference required' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':stamp:'||p_request_id::text,0));
@@ -500,6 +500,9 @@ BEGIN
  SELECT coalesce(sum(delta),0) INTO v_balance FROM velora_private.stamp_events WHERE store_id=p_store_id AND customer_id=p_customer_id;
  SELECT * INTO v_prior FROM velora_private.stamp_events WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
+  IF access_ctx->>'role'='cashier' AND v_prior.assigned_branch_id IS DISTINCT FROM (access_ctx->>'assigned_branch_id')::uuid THEN
+   RAISE EXCEPTION 'Access denied: branch changed' USING ERRCODE='42501';
+  END IF;
  IF v_prior.actor_id IS DISTINCT FROM p_actor_id OR v_prior.customer_id IS DISTINCT FROM p_customer_id OR v_prior.event_type IS DISTINCT FROM p_event_type OR v_prior.reference_number IS DISTINCT FROM v_ref THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023'; END IF;
  RETURN jsonb_build_object('success',true,'event_id',v_prior.id,'delta',v_prior.delta,'balance',v_balance,'reward_name',v_prior.reward_name,'replayed',true);
  END IF;
@@ -510,8 +513,8 @@ BEGIN
  ELSE v_delta:=-v_program.stamps_required;v_reward:=v_program.reward_name;
  IF v_balance+v_delta<0 THEN RAISE EXCEPTION 'Insufficient stamps' USING ERRCODE='22023'; END IF;
  END IF;
- INSERT INTO velora_private.stamp_events(store_id,customer_id,actor_id,request_id,event_type,delta,reference_number,reward_name)
- VALUES(p_store_id,p_customer_id,p_actor_id,p_request_id,p_event_type,v_delta,v_ref,v_reward) RETURNING id INTO v_id;
+ INSERT INTO velora_private.stamp_events(store_id,customer_id,actor_id,request_id,event_type,delta,reference_number,reward_name,assigned_branch_id)
+ VALUES(p_store_id,p_customer_id,p_actor_id,p_request_id,p_event_type,v_delta,v_ref,v_reward,(access_ctx->>'assigned_branch_id')::uuid) RETURNING id INTO v_id;
  RETURN jsonb_build_object('success',true,'event_id',v_id,'delta',v_delta,'balance',v_balance+v_delta,'reward_name',v_reward,'replayed',false);
 END; $function$
 ;
@@ -552,31 +555,13 @@ CREATE OR REPLACE FUNCTION public.redeem_reward(p_store_id uuid, p_customer_id u
  SET search_path TO ''
 AS $function$
 DECLARE
+  access_ctx jsonb;
   v_balance bigint;
   v_required bigint;
   v_redemption_id uuid;
   v_new_balance bigint;
 BEGIN
-  -- التحقق من أن عضوية الموظف نشطة
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.store_members sm
-    WHERE sm.store_id = p_store_id
-      AND sm.user_id = p_actor_id
-      AND sm.role IN ('owner', 'admin', 'cashier')
-      AND sm.status = 'active'
-  ) THEN
-    RAISE EXCEPTION 'Access denied: inactive or unauthorized membership';
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.stores s
-    WHERE s.id = p_store_id
-      AND s.status = 'active'
-  ) THEN
-    RAISE EXCEPTION 'Store not found or inactive';
-  END IF;
+  access_ctx:=public.require_pos_access(p_store_id,p_actor_id,true);
 
   -- Hold the active program through the debit, serializing with set_loyalty_mode.
   -- redeem_reward_once returns completed retries before reaching this new-write guard.
@@ -626,6 +611,7 @@ BEGIN
   RETURNING points_balance INTO v_new_balance;
 
   INSERT INTO public.redemptions (
+    assigned_branch_id, requested_by,
     store_id,
     customer_id,
     reward_id,
@@ -633,6 +619,7 @@ BEGIN
     status
   )
   VALUES (
+    (access_ctx->>'assigned_branch_id')::uuid, p_actor_id,
     p_store_id,
     p_customer_id,
     p_reward_id,

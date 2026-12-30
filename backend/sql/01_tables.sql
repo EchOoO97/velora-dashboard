@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
 
 CREATE TABLE IF NOT EXISTS "public"."redemptions" (
   "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "assigned_branch_id" uuid,
   "store_id" uuid NOT NULL,
   "customer_id" uuid NOT NULL,
   "reward_id" uuid NOT NULL,
@@ -203,6 +204,7 @@ CREATE TABLE IF NOT EXISTS "velora_private"."card_recovery_history" (
 
 CREATE TABLE IF NOT EXISTS "velora_private"."cashback_events" (
   "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "assigned_branch_id" uuid,
   "store_id" uuid NOT NULL,
   "customer_id" uuid NOT NULL,
   "transaction_id" uuid,
@@ -302,6 +304,7 @@ CREATE TABLE IF NOT EXISTS "velora_private"."sale_requests" (
 
 CREATE TABLE IF NOT EXISTS "velora_private"."stamp_events" (
   "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "assigned_branch_id" uuid,
   "store_id" uuid NOT NULL,
   "customer_id" uuid NOT NULL,
   "actor_id" uuid NOT NULL,

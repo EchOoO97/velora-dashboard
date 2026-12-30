@@ -2,6 +2,41 @@
 -- Generated from current deployed app database on 2026-12-28.
 -- Apply AFTER creating app tables and before triggers/security; may require manual dependency ordering.
 
+-- public.require_pos_access(p_store_id uuid, p_actor_id uuid, p_lock boolean)
+CREATE OR REPLACE FUNCTION public.require_pos_access(p_store_id uuid, p_actor_id uuid, p_lock boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE actor_role text; location_id uuid; merchant_name text;
+BEGIN
+ -- Only service-side callers supply an Auth-verified actor. Write paths hold
+ -- the same membership row as set_cashier_branch, then the active branch.
+ IF p_lock THEN
+  PERFORM 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id
+   WHERE m.store_id=p_store_id AND m.user_id=p_actor_id FOR SHARE OF m,s;
+ END IF;
+ SELECT m.role,s.name INTO actor_role,merchant_name
+ FROM public.store_members m JOIN public.stores s ON s.id=m.store_id
+ WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active'
+   AND s.status='active' AND m.role IN ('owner','admin','cashier');
+ IF NOT FOUND THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ IF actor_role='cashier' THEN
+  SELECT branch_id INTO location_id FROM public.store_cashier_branches
+   WHERE store_id=p_store_id AND user_id=p_actor_id;
+  IF location_id IS NOT NULL THEN
+   IF p_lock THEN
+    PERFORM 1 FROM public.store_branches WHERE store_id=p_store_id AND id=location_id AND is_active FOR SHARE;
+   ELSE
+    PERFORM 1 FROM public.store_branches WHERE store_id=p_store_id AND id=location_id AND is_active;
+   END IF;
+   IF NOT FOUND THEN RAISE EXCEPTION 'Access denied: branch unavailable' USING ERRCODE='42501'; END IF;
+  END IF;
+ END IF;
+ RETURN jsonb_build_object('role',actor_role,'store_name',merchant_name,'assigned_branch_id',location_id);
+END; $function$
+;
+
 -- public.adjust_customer_points(p_store_id uuid, p_customer_id uuid, p_points integer, p_reason text, p_actor_id uuid)
 CREATE OR REPLACE FUNCTION public.adjust_customer_points(p_store_id uuid, p_customer_id uuid, p_points integer, p_reason text, p_actor_id uuid)
  RETURNS jsonb
@@ -108,29 +143,18 @@ CREATE OR REPLACE FUNCTION public.cancel_redemption(p_store_id uuid, p_redemptio
 AS $function$
 DECLARE
   v_redemption record;
+  access_ctx jsonb;
   v_new_balance bigint;
 BEGIN
-  -- التحقق من عضوية الموظف النشطة
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.store_members sm
-    WHERE sm.store_id = p_store_id
-      AND sm.user_id = p_actor_id
-      AND sm.role IN ('owner', 'admin', 'cashier')
-      AND sm.status = 'active'
-  ) THEN
-    RAISE EXCEPTION 'Access denied: inactive or unauthorized membership';
-  END IF;
-
-  IF NOT EXISTS (SELECT 1 FROM public.stores WHERE id=p_store_id AND status='active') THEN
-    RAISE EXCEPTION 'Store not found or inactive';
-  END IF;
+  access_ctx:=public.require_pos_access(p_store_id,p_actor_id,true);
 
   SELECT r.id, r.customer_id, r.points_spent, r.status
   INTO v_redemption
   FROM public.redemptions r
   WHERE r.id = p_redemption_id
     AND r.store_id = p_store_id
+    AND (access_ctx->>'role'<>'cashier' OR
+      (r.requested_by=p_actor_id AND r.assigned_branch_id IS NOT DISTINCT FROM (access_ctx->>'assigned_branch_id')::uuid))
   FOR UPDATE;
 
   IF NOT FOUND THEN
@@ -384,7 +408,7 @@ CREATE OR REPLACE FUNCTION public.get_cashback_state(p_store_id uuid, p_actor_id
  SET search_path TO ''
 AS $function$
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
+ PERFORM public.require_pos_access(p_store_id,p_actor_id,false);
  IF p_customer_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active') THEN RAISE EXCEPTION 'Customer not found or blocked' USING ERRCODE='P0002';END IF;
  RETURN velora_private.cashback_state(p_store_id,p_customer_id);
 END; $function$
@@ -474,7 +498,7 @@ CREATE OR REPLACE FUNCTION public.get_customer_tier(p_store_id uuid, p_actor_id 
  SET search_path TO ''
 AS $function$
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ PERFORM public.require_pos_access(p_store_id,p_actor_id,false);
  IF NOT EXISTS(SELECT 1 FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active') THEN RAISE EXCEPTION 'Customer not found or blocked' USING ERRCODE='P0002';END IF;
  RETURN jsonb_build_object('success',true,'tier',velora_private.calculate_tier(p_store_id,p_customer_id));
 END; $function$
@@ -616,8 +640,7 @@ CREATE OR REPLACE FUNCTION public.get_stamp_state(p_store_id uuid, p_actor_id uu
 AS $function$
 DECLARE v_program velora_private.stamp_programs%ROWTYPE; v_balance bigint:=0;
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN
- RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ PERFORM public.require_pos_access(p_store_id,p_actor_id,false);
  SELECT * INTO v_program FROM velora_private.stamp_programs WHERE store_id=p_store_id;
  IF p_customer_id IS NOT NULL THEN
  IF NOT EXISTS(SELECT 1 FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active') THEN RAISE EXCEPTION 'Customer not found or blocked' USING ERRCODE='P0002'; END IF;

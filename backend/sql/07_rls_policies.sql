@@ -3,8 +3,8 @@
 
 CREATE POLICY "Store admins delete customers" ON "public"."customers" AS PERMISSIVE FOR DELETE TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(customers.store_id) AS is_store_admin)));
 CREATE POLICY "Store admins update customers" ON "public"."customers" AS PERMISSIVE FOR UPDATE TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(customers.store_id) AS is_store_admin))) WITH CHECK ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(customers.store_id) AS is_store_admin)));
-CREATE POLICY "Store members insert customers" ON "public"."customers" AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_member(customers.store_id) AS is_store_member)));
-CREATE POLICY "Store members read customers" ON "public"."customers" AS PERMISSIVE FOR SELECT TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_member(customers.store_id) AS is_store_member)));
+CREATE POLICY "Store admins insert customers" ON "public"."customers" AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(customers.store_id) AS is_store_admin)));
+CREATE POLICY "Store admins read customers" ON "public"."customers" AS PERMISSIVE FOR SELECT TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(customers.store_id) AS is_store_admin)));
 CREATE POLICY "Admins manage loyalty programs" ON "public"."loyalty_programs" AS PERMISSIVE FOR ALL TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(loyalty_programs.store_id) AS is_store_admin))) WITH CHECK ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(loyalty_programs.store_id) AS is_store_admin)));
 CREATE POLICY "Members read loyalty programs" ON "public"."loyalty_programs" AS PERMISSIVE FOR SELECT TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_member(loyalty_programs.store_id) AS is_store_member)));
 -- A sale reference in the ledger is subject to the transaction's branch scope.
@@ -12,7 +12,7 @@ CREATE POLICY "Members read points history" ON public.points_ledger FOR SELECT T
 USING (
   (SELECT public.is_super_admin()) OR public.is_store_admin(store_id)
   OR (public.is_store_member(store_id) AND (
-    transaction_id IS NULL OR EXISTS (
+    transaction_id IS NOT NULL AND EXISTS (
       SELECT 1 FROM public.transactions t
       WHERE t.store_id=points_ledger.store_id AND t.id=points_ledger.transaction_id
     )
@@ -20,7 +20,7 @@ USING (
 );
 CREATE POLICY "Users read own profile" ON "public"."profiles" AS PERMISSIVE FOR SELECT TO PUBLIC USING (((id = ( SELECT auth.uid() AS uid)) OR ( SELECT is_super_admin() AS is_super_admin)));
 CREATE POLICY "Users update own profile" ON "public"."profiles" AS PERMISSIVE FOR UPDATE TO PUBLIC USING ((id = ( SELECT auth.uid() AS uid))) WITH CHECK (((id = ( SELECT auth.uid() AS uid)) AND (platform_role = 'user'::text)));
-CREATE POLICY "Members read redemptions" ON "public"."redemptions" AS PERMISSIVE FOR SELECT TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_member(redemptions.store_id) AS is_store_member)));
+CREATE POLICY "Admins read redemptions" ON "public"."redemptions" AS PERMISSIVE FOR SELECT TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(redemptions.store_id) AS is_store_admin)));
 CREATE POLICY "Admins manage rewards" ON "public"."rewards" AS PERMISSIVE FOR ALL TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(rewards.store_id) AS is_store_admin))) WITH CHECK ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(rewards.store_id) AS is_store_admin)));
 CREATE POLICY "Members read rewards" ON "public"."rewards" AS PERMISSIVE FOR SELECT TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_member(rewards.store_id) AS is_store_member)));
 CREATE POLICY "Active members read branch directory" ON public.store_branches FOR SELECT TO authenticated
@@ -58,4 +58,4 @@ USING (
     ))
   ))
 );
-CREATE POLICY "Members read wallet cards" ON "public"."wallet_cards" AS PERMISSIVE FOR SELECT TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_member(wallet_cards.store_id) AS is_store_member)));
+CREATE POLICY "Admins read wallet cards" ON "public"."wallet_cards" AS PERMISSIVE FOR SELECT TO PUBLIC USING ((( SELECT is_super_admin() AS is_super_admin) OR ( SELECT is_store_admin(wallet_cards.store_id) AS is_store_admin)));

@@ -154,6 +154,53 @@ const visibleSale=()=>visibleIds('transactions','id=eq.'+txId);
 const visibleLedger=()=>visibleIds('points_ledger','transaction_id=eq.'+txId);
 assert.deepEqual(await visibleSale(),[txId]);
 assert.equal((await visibleLedger()).length,1,'Current branch ledger visible');
+// Cashiers use scoped QR access. They do not need the tenant-wide contacts or card directory.
+for(const table of ['customers','wallet_cards']){
+ const rows=await visibleIds(table,'limit=10');
+ check(rows.length===0,'No direct cashier '+table+' directory');
+ check((await visibleIds(table,'limit=10',A.token)).length>0,'Owner retains '+table+' directory');
+}
+const deniedInsert=await post('/rest/v1/customers',{store_id:alpha,full_name:'Synthetic direct insert',phone:'01099995543'},anon,cashier.token);
+expect(deniedInsert,403,'Cashier cannot bypass public enrollment controls');
+const cardLookup={store_id:alpha,public_token:cardToken};
+const staffCall=(name,body)=>edge(name,body,cashier.token);
+const seen=ok(await staffCall('cashier-get-customer',cardLookup),'Assigned cashier can scan');
+check(seen.card?.customer_id===customer&&!['phone','email','birthday','public_token'].some(k=>k in seen.card),'Scan returns no contact data or token');
+ok(await edge('stamp-loyalty',{store_id:alpha,action:'mode',mode:'hybrid',stamps_required:2,reward_name:'QA Tea'}),'Enable hybrid for staff checks');
+const reward=ok(await edge('create-reward',{store_id:alpha,name:'QA staff reward',points_required:2}),'Create staff reward').reward;
+const common={store_id:alpha,customer_id:customer};
+const loyalty=[
+ ['redeem-reward',{...common,request_id:randomUUID(),reward_id:reward.id}],
+ ['stamp-loyalty',{...common,action:'earn',request_id:randomUUID(),reference_number:'QA-STAFF-STAMP'}],
+ ['cashback-loyalty',{...common,action:'spend',request_id:randomUUID(),amount:1,reference_number:'QA-STAFF-SPEND'}]
+];
+const events=[];
+for(const [route,body] of loyalty){
+ const created=ok(await staffCall(route,body),'Assigned cashier '+route);
+ check(created.replayed===false,'Initial '+route+' committed');
+ events.push(created);
+}
+const cancel={store_id:alpha,redemption_id:events[0].redemption_id};
+const auditBalances=()=>sql(`SELECT c.points_balance,
+ (SELECT count(*) FROM public.redemptions WHERE customer_id=c.id AND status='completed'),
+ (SELECT coalesce(sum(delta),0) FROM velora_private.stamp_events WHERE customer_id=c.id),
+ (SELECT coalesce(sum(delta),0) FROM velora_private.cashback_events WHERE customer_id=c.id)
+ FROM public.customers c WHERE c.id='${customer}'`);
+const snapshot=auditBalances();
+const colleague=await testIdentity();
+sql("INSERT INTO public.profiles(id,platform_role) VALUES ("+qid(colleague.id)+",'user') ON CONFLICT(id) DO NOTHING;"+
+    "INSERT INTO public.store_members(store_id,user_id,role,status) VALUES ('"+alpha+"',"+qid(colleague.id)+",'cashier','active');"+
+    "SELECT public.set_cashier_branch("+[alpha,A.id,colleague.id,branch].map(qid).join(',')+")");
+ok(await edge('cashier-get-customer',cardLookup,colleague.token),'Second cashier has valid branch access');
+expect(await edge('cancel-redemption',cancel,colleague.token),404,'Cashier cannot cancel a colleague’s redemption in same branch');
+check(auditBalances()===snapshot,'No refund from another cashier');
+check((await visibleIds('redemptions','limit=10')).length===0,'No cashier redemption directory');
+check((await visibleIds('points_ledger','transaction_id=is.null')).length===0,'Store-wide ledger rows are private');
+check((await visibleIds('points_ledger','transaction_id=is.null',A.token)).length>0,'Owner retains store-wide ledger history');
+check((await visibleIds('redemptions','limit=10',A.token)).length>0,'Owner retains redemption history');
+for(const table of ['public.redemptions','velora_private.stamp_events','velora_private.cashback_events']){
+ check(sql(`SELECT count(*) FROM ${table} WHERE store_id='${alpha}' AND assigned_branch_id='${branch}'`)==='1','Recorded assignment in '+table);
+}
 assign(other);
 assert.deepEqual(await directory(),[other]);
 assert.deepEqual(await visibleSale(),[],'Reassigned cashier cannot read former branch receipt');
@@ -162,14 +209,39 @@ assert.deepEqual(await visibleIds('transactions','id=eq.'+txId,A.token),[txId],'
 expect(await submit({}),403,'Old branch replay denied after reassignment');
 expect(await resolve('status'),403,'Old branch status denied after reassignment');
 expect(await resolve('close'),403,'Old branch close denied after reassignment');
+for(const [route,body] of loyalty)expect(await staffCall(route,body),403,'Reassigned cashier cannot replay '+route);
+expect(await staffCall('cancel-redemption',cancel),404,'Former branch redemption not visible for cancellation');
+check(auditBalances()===snapshot,'Reassignment preserves every balance');
 assign(branch);
 ok(await edge('store-branches',{...branchData,branch_id:branch,is_active:false}),'Deactivate assigned branch');
 assert.deepEqual(await directory(),[],'No fallback branch');
 assert.deepEqual(await visibleSale(),[],'Inactive branch receipt hidden');
 expect(await submit({}),403,'Inactive branch replay denied');
 expect(await resolve('status'),403,'Inactive branch status denied');
+for(const [route,body] of [
+ ['cashier-get-customer',cardLookup],['membership-tiers',{...common,action:'customer'}],
+ ['stamp-loyalty',{...common,action:'state'}],['cashback-loyalty',{...common,action:'state'}],
+ ['cancel-redemption',cancel],...loyalty
+])expect(await staffCall(route,body),403,'Inactive assignment blocks '+route);
+for(const [route,body] of loyalty){
+ const fresh={...body,request_id:randomUUID(),reference_number:'QA-BLOCKED-'+route};
+ expect(await staffCall(route,fresh),403,'Inactive assignment blocks new '+route);
+}
+check(auditBalances()===snapshot,'No balance changes under inactive assignment');
+ok(await edge('cashier-get-customer',cardLookup),'Owner retains scan while cashier branch inactive');
 ok(await edge('store-branches',{...branchData,branch_id:branch,is_active:true}),'Restore assigned branch');
 check(ok(await submit({}),'Authorized again').transaction_id===receipt.transaction_id,'Original receipt restored');
 check(sql("SELECT count(*) FROM public.transactions WHERE store_id='"+alpha+"' AND reference_number='QA-CASHIER-001'")==='1','Only one cashier invoice');
+for(const [route,body] of loyalty){
+ const retries=await Promise.all([staffCall(route,body),staffCall(route,body)]);
+ for(const retry of retries)check(ok(retry,'Restored retry '+route).replayed===true,'Confirmed prior '+route);
+}
+check(auditBalances()===snapshot,'Restored retries never double debit or credit');
+const refund=ok(await staffCall('cancel-redemption',cancel),'Cashier can cancel own redemption after restoration');
+check(refund.points_refunded===2&&refund.new_balance===events[0].new_balance+2,'Refund exactly the original points');
+expect(await staffCall('cancel-redemption',cancel),409,'Duplicate cancellation cannot credit twice');
+const restored=ok(await staffCall('cashier-get-customer',cardLookup),'Scan restored');
+check(restored.card.points_balance===refund.new_balance,'Scan reflects a single refund');
+console.log('PASS POS ACCESS: restricted directory, inactive assignment, branch-bound retries, balances and cancellation');
 console.log('PASS CASHIER BRANCH: real local identity, reassignment, replay and status permissions');
 console.log('PASS ADVANCED LOCAL LEDGER: '+checks+' checks; two real local Auth owners, branch scope, cashback, VIP, retries, cancellation and spent-credit protection. No production data.');

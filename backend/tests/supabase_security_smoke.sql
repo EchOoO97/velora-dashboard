@@ -12,7 +12,7 @@ BEGIN
  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname IN ('public','velora_private') AND p.prokind='f'
  AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e');
- IF v_funcs<>73 THEN RAISE EXCEPTION 'Expected 73 application functions, got %',v_funcs;END IF;
+ IF v_funcs<>74 THEN RAISE EXCEPTION 'Expected 74 application functions, got %',v_funcs;END IF;
  SELECT count(*) INTO v_policies
  FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','velora_private');
@@ -39,5 +39,9 @@ BEGIN
  THEN RAISE EXCEPTION 'Direct browser sale function exposed';END IF;
  IF EXISTS(SELECT 1 FROM public.customers) OR EXISTS(SELECT 1 FROM public.transactions)
  THEN RAISE EXCEPTION 'Unexpected customer records in clean local environment';END IF;
- RAISE NOTICE 'PASS local Supabase: 33 tables, 73 functions, 27 RLS policies, 0 exposed private tables, no unsafe sale grants, no user data';
+ IF has_function_privilege('authenticated','public.require_pos_access(uuid,uuid,boolean)','EXECUTE')
+    OR has_function_privilege('anon','public.require_pos_access(uuid,uuid,boolean)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.require_pos_access(uuid,uuid,boolean)','EXECUTE')
+ THEN RAISE EXCEPTION 'Unexpected POS access guard privileges'; END IF;
+ RAISE NOTICE 'PASS local Supabase: 33 tables, 74 functions, 27 RLS policies, 0 exposed private tables, no unsafe sale grants, no user data';
 END $audit$;

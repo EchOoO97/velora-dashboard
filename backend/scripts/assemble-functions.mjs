@@ -1,5 +1,5 @@
 // Assemble PostgreSQL function definitions into fresh-install dependency order.
-// Source is the exact deployed snapshot; no data or network access required.
+// Source includes local changes to the exported snapshot; no data or network access required.
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -22,7 +22,7 @@ for(const file of files){
   parts.push({id:schema+'.'+name+'('+args+')',name:schema+'.'+name,lang,source:chunk});
  }
 }
-if(parts.length!==73)throw Error('Function snapshot changed: expected 73 definitions, got '+parts.length);
+if(parts.length!==74)throw Error('Function snapshot changed: expected 74 definitions, got '+parts.length);
 if(new Set(parts.map(p=>p.id)).size!==parts.length)throw Error('Duplicate function signature');
 const procedural=parts.filter(p=>p.lang==='plpgsql');
 const pending=parts.filter(p=>p.lang==='sql');
@@ -39,5 +39,5 @@ while(pending.length){
  }
  if(!changed)throw Error('Cyclic or unresolvable SQL-language function dependencies: '+pending.map(p=>p.id).join(','));
 }
-process.stdout.write('-- Ordered, generated from 73 exported function definitions; no modifications to function bodies.\n\n');
+process.stdout.write('-- Ordered, generated from 74 exported function definitions; no modifications to function bodies.\n\n');
 for(const p of ordered)process.stdout.write(p.source.trimEnd()+'\n\n');
