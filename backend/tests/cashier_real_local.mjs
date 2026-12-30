@@ -87,7 +87,7 @@ files.set('/card.html',['text/html',cardHtml]);
 files.set('/assets/member-card.js',['application/javascript',cardJs]);
 files.set('/velora-ui.css',['text/css',readFileSync(new URL('../../velora-ui.css',import.meta.url),'utf8')]);
 // No fake card API; only the external QR renderer is disabled. Physical scanning remains separate.
-files.set('/__qa/card-qr.js',['application/javascript','/* QR library unavailable in isolated browser test. */']]);
+files.set('/__qa/card-qr.js',['application/javascript','/* QR library unavailable in isolated browser test. */']);
 files.set('/__qa/real-card.js',['application/javascript',`
 (async()=>{
  const checks=[];
