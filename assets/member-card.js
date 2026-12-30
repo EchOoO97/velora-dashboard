@@ -148,6 +148,7 @@ function render(d,ticket,token){
  $('card').hidden=false;$('qrPanel').hidden=false;$('notice').hidden=false;copy.hidden=false;save.hidden=false;
  try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:270,height:270,colorDark:'#111',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});}
  catch{$('qrcode').replaceChildren();text('qrcode',TEXT.qr);}
+ finally{$('qrcode').removeAttribute('title');} // QRCode.js adds the bearer token as a tooltip.
  status.textContent=TEXT.updated+new Date().toLocaleTimeString('ar-EG');
 }
 async function load(){

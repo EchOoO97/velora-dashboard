@@ -17,3 +17,8 @@
 6. Review security advisors: 5 SECURITY DEFINER warnings, leaked-password protection disabled, 19 private-schema RLS informational notices; OTP/CAPTCHA absent; aggregate upload limits/dependency pins; privacy and official contact/invitation delivery. Do not arbitrarily change grants or settings.
 7. First ten stores after verified pilot and approval. Private negotiated deals only. Apple/Google Wallet later with credentials/signing/approval.
 Update status after each coherent batch with verified SHA, test links, outcome and next task. Never expose credentials/PII/private contract amounts. No automatic main merge or production deployment. Pause old scheduled writer before Codex takes over.
+
+## P0 card and sale follow-up
+- Reviewed integration 7384fdd and draft #2. [Smoke including private link](https://github.com/EchOoO97/velora-dashboard/actions/runs/52650925292) and [prior cashier](https://github.com/EchOoO97/velora-dashboard/actions/runs/52650925297) passed before these changes.
+- Removed QRCode.js bearer tooltip. Chromium decoded actual QR pixels (locked qrcodejs and jsQR) at 390/1440 with mock card API, including token switch and revocation. Member and enrollment mock suites passed both widths. Run npm ci --prefix tests/qr --ignore-scripts then node tests/qr/browser.mjs.
+- Local-stack workflow now requires browser registration, one 201, private link, matching QR before/after refresh and checkout. Pending new stack run and physical camera/OCR.

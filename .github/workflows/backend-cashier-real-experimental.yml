@@ -5,6 +5,10 @@ on:
     paths:
       - 'velora-cashier-pos.html'
       - 'card.html'
+      - 'register.html'
+      - 'assets/enrollment.js'
+      - 'backend/tests/enroll_real_local.scenario.js'
+      - 'tests/qr/**'
       - 'assets/member-card.js'
       - 'velora-ui.css'
       - 'backend/sql/**'
@@ -16,10 +20,14 @@ on:
       - 'tests/chrome-driver.mjs'
       - '.github/workflows/backend-cashier-real-experimental.yml'
   pull_request:
-    branches: [main]
+    branches: [main, velora-full-source-handoff]
     paths:
       - 'velora-cashier-pos.html'
       - 'card.html'
+      - 'register.html'
+      - 'assets/enrollment.js'
+      - 'backend/tests/enroll_real_local.scenario.js'
+      - 'tests/qr/**'
       - 'assets/member-card.js'
       - 'velora-ui.css'
       - 'backend/sql/**'
@@ -46,6 +54,10 @@ jobs:
         uses: supabase/setup-cli@v3
         with:
           version: 2.122.0
+      - name: Install locked QR test libraries and decode rendered pixels
+        run: |
+          npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund
+          node tests/qr/browser.mjs
       - name: Start disposable localhost Supabase
         working-directory: backend
         run: |

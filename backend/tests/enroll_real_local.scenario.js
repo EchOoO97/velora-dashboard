@@ -1,0 +1,36 @@
+(async()=>{
+ const $=id=>document.getElementById(id);
+ const wait=async predicate=>{
+  for(let n=0;n<340;n++){
+   if(predicate())return;
+   await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  throw Error('Enrollment timeout');
+ };
+ const out=document.createElement('pre');
+ out.id='qa-result';
+ out.hidden=true;
+ try{
+  await wait(()=>!$('submit').disabled && !$('form').hidden);
+  if($('storeName').textContent!=='QA Real POS Store')throw Error('Store mismatch');
+  $('fullName').value='QA Real Cashier Member';
+  $('phone').value=innerWidth===390?'٠١٠٩٨٨٨٠٠٠٢':'01098880001';
+  $('consent').checked=true;
+  const send=window.fetch.bind(window);
+  const statuses=[];
+  window.fetch=async (...args)=>{
+   const response=await send(...args);
+   if(String(args[0]).endsWith('/register-customer'))statuses.push(response.status);
+   return response;
+  };
+  $('submit').click();
+  await wait(()=>$('openCard').hasAttribute('href'));
+  if(statuses.length!==1||statuses[0]!==201)throw Error('Expected one registration');
+  const link=new URL($('openCard').href);
+  if(link.origin!==location.origin || link.pathname!=='/card.html' || link.search ||
+     !/^#token=[a-f0-9]{32}$/.test(link.hash) || $('phone').value || $('fullName').value)
+   throw Error('Invalid handoff');
+  out.textContent=JSON.stringify({success:true,token:link.hash.slice(7)});
+ }catch{out.textContent=JSON.stringify({success:false});}
+ document.body.append(out);
+})();
