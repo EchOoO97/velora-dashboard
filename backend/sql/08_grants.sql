@@ -179,8 +179,8 @@ REVOKE ALL ON FUNCTION "public"."list_stamp_events"(p_store_id uuid, p_actor_id 
 GRANT EXECUTE ON FUNCTION "public"."list_stamp_events"(p_store_id uuid, p_actor_id uuid, p_page integer, p_page_size integer) TO "service_role";
 REVOKE ALL ON FUNCTION "public"."manage_points_adjustment"(p_store_id uuid, p_actor_id uuid, p_request_id uuid, p_action text, p_customer_id uuid, p_points integer, p_reason text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION "public"."manage_points_adjustment"(p_store_id uuid, p_actor_id uuid, p_request_id uuid, p_action text, p_customer_id uuid, p_points integer, p_reason text) TO "service_role";
-REVOKE ALL ON FUNCTION "public"."manage_web_card"(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text) FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION "public"."manage_web_card"(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."manage_web_card"(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text, p_expected_version integer) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION "public"."manage_web_card"(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text, p_expected_version integer) TO "service_role";
 REVOKE ALL ON FUNCTION "public"."platform_assign_plan"(p_store_id uuid, p_plan_id uuid, p_status text, p_starts_at timestamp with time zone, p_ends_at timestamp with time zone) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION "public"."platform_assign_plan"(p_store_id uuid, p_plan_id uuid, p_status text, p_starts_at timestamp with time zone, p_ends_at timestamp with time zone) TO "service_role";
 REVOKE ALL ON FUNCTION "public"."platform_create_store"(p_name text, p_slug text, p_owner_id uuid, p_currency text, p_points_rate numeric) FROM PUBLIC,anon,authenticated,service_role;

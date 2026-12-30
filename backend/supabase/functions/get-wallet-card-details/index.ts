@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
   const respond = (data: unknown, status = 200) =>
     new Response(JSON.stringify(data), {
       status,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
 
   if (req.method !== "POST") {
@@ -94,6 +94,7 @@ Deno.serve(async (req) => {
         store_id,
         customer_id,
         serial_number,
+        card_version,
         wallet_type,
         status,
         created_at,

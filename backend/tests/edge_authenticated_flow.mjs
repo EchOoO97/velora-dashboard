@@ -154,8 +154,32 @@ expect(cashierBefore,200,'Cashier can read active web card');
 assert.equal(cashierBefore.body.card?.customer_id,customer,'cashier matched wrong member');checks++;
 const cardId=sql('SELECT id FROM public.wallet_cards WHERE customer_id='+q(customer));
 assert.match(cardId,uuid);checks++;
-const reissueData={store_id:a,card_id:cardId,request_id:randomUUID(),action:'reissue',reason:'QA Local Card Reissue'};
-const reissued=await req('/functions/v1/manage-web-card',reissueData,anon,token);
+const lookup=(route,body)=>req('/functions/v1/'+route,{store_id:a,...body},anon,token);
+const getDetail=()=>lookup('get-wallet-card-details',{card_id:cardId});
+const detail=await getDetail();
+expect(detail,200,'Read mutable card version');
+const version=detail.body.wallet_card.card_version;
+assert.ok(Number.isInteger(version)&&version>0&&!('public_token' in detail.body.wallet_card));checks++;
+for(const [search_by,search] of [['phone','٩۸٨٨٨'],['name','Synthetic Member'],['serial',detail.body.wallet_card.serial_number]]){
+ const found=await lookup('list-wallet-cards',{search_by,search,status:'active'});
+ expect(found,200,'Manager finds active card by '+search_by);
+ const match=found.body.wallet_cards.find(c=>c.id===cardId);
+ assert.ok(match?.customers?.full_name==='QA Synthetic Member'&&!('phone' in match.customers)&&!('public_token' in match));checks++;
+}
+const reissueData={store_id:a,card_id:cardId,expected_version:version,request_id:randomUUID(),action:'reissue',reason:'QA Local Card Reissue'};
+const manage=data=>lookup('manage-web-card',data);
+expect(await manage({...reissueData,expected_version:undefined}),400,'Missing card version rejected');
+const secondId=randomUUID();
+const rotationRace=await Promise.all([reissueData,{...reissueData,request_id:secondId}].map(manage));
+const rotationWinner=rotationRace.findIndex(r=>r.status===200);
+assert.ok(rotationWinner>=0,'One card rotation must succeed');
+const reissued=rotationRace[rotationWinner];
+expect(rotationRace[1-rotationWinner],409,'Another manager view cannot replace the just-issued card');
+assert.ok(!rotationRace[1-rotationWinner].body.public_token);checks++;
+// Both commands are identical except for the idempotency key.
+if(rotationWinner===1)reissueData.request_id=secondId;
+expect(await manage({...reissueData,reason:'Different reason'}),409,'Cannot alter the audited reason on replay');
+expect(await manage({...reissueData,action:'disable',request_id:randomUUID()}),409,'A stale editor cannot disable the new card');
 expect(reissued,200,'Manager reissues web card');
 assert.equal(reissued.body.success,true);
 const newToken=reissued.body.public_token;
@@ -176,9 +200,18 @@ assert.equal(Number(activeAgain.body.card?.stamps?.balance),0,'Reissue must pres
 await checkActivity(true,true,true,true);
 const cashierAfter=await req('/functions/v1/cashier-get-customer',{store_id:a,public_token:newToken},anon,token);
 expect(cashierAfter,200,'Cashier reads new QR');
-const disabled=await req('/functions/v1/manage-web-card',
- {store_id:a,card_id:cardId,request_id:randomUUID(),action:'disable',reason:'QA Local Disable Card'},anon,token);
+const disableData={store_id:a,card_id:cardId,request_id:randomUUID(),action:'disable',reason:'QA Local Disable Card',expected_version:version+1};
+const disabled=await manage(disableData);
 expect(disabled,200,'Manager disables web card');
+const retryDisable=await manage(disableData);
+expect(retryDisable,200,'Safe disable replay');
+assert.ok(retryDisable.body.replayed&&!retryDisable.body.public_token);checks++;
+expect(await manage(reissueData),409,'Superseded request cannot retrieve the token');
+const off=await lookup('list-wallet-cards',{status:'disabled',search_by:'name',search:'Synthetic Member'});
+expect(off,200,'Filter disabled cards');
+assert.equal(off.body.wallet_cards[0]?.id,cardId);checks++;
+assert.equal((await getDetail()).body.wallet_card.card_version,version+2);checks++;
+assert.equal(sql('SELECT count(*) FROM velora_private.card_actions WHERE card_id='+q(cardId)),'2');checks++;
 const blockedCard=await req('/functions/v1/get-customer-card',{public_token:newToken},anon);
 expect(blockedCard,404,'Disabled web card unavailable');
 const blockedCashier=await req('/functions/v1/cashier-get-customer',{store_id:a,public_token:newToken},anon,token);

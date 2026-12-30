@@ -15,8 +15,13 @@ Deno.serve(async(req)=>{
  if(ae||!auth.user)return send({error:"Unauthorized"},401);
  let b;try{b=await req.json()}catch(_){return send({error:"Invalid JSON"},400)}
  if(!b||!uuid(b.store_id)||!uuid(b.card_id)||!uuid(b.request_id)||!["disable","reissue"].includes(b.action)||typeof b.reason!=="string"||b.reason.trim().length<3||b.reason.trim().length>200)return send({error:"بيانات الطلب غير صحيحة"},400);
- const {data,error}=await db.rpc("manage_web_card",{p_store_id:b.store_id,p_actor_id:auth.user.id,p_card_id:b.card_id,p_request_id:b.request_id,p_action:b.action,p_reason:b.reason});
- if(error){const e=error;if(e.code==="42501")return send({error:"Access denied"},403);if(e.code==="P0002")return send({error:"Web card not found"},404);if(e.code==="22023")return send({error:e.message},409);return send({error:"Unable to confirm card action"},500);}
+ if(!Number.isSafeInteger(b.expected_version)||b.expected_version<1||b.expected_version>2147483647)
+  return send({error:"حدّث بيانات الكارت قبل تأكيد الإجراء."},400);
+ const {data,error}=await db.rpc("manage_web_card",{p_store_id:b.store_id,p_actor_id:auth.user.id,p_card_id:b.card_id,p_request_id:b.request_id,p_action:b.action,p_reason:b.reason,p_expected_version:b.expected_version});
+ if(error){const e=error;if(e.code==="42501")return send({error:"Access denied"},403);if(e.code==="P0002")return send({error:"Web card not found"},404);if(e.code==="22023"){
+  const message=e.message==="Card changed since original request"?"اتعدّل الكارت من جلسة تانية. افتح بياناته تاني وراجع حالته قبل أي إجراء.":e.message==="Customer blocked"?"العضوية موقوفة. راجع حالة العميل أولًا.":"تعذر تأكيد الطلب. افتح بيانات الكارت من جديد.";
+  return send({error:message,code:"card_conflict"},409);
+ }return send({error:"Unable to confirm card action"},500);}
  return send(data);
  }catch(_){return send({error:"Internal server error"},500)}
 });

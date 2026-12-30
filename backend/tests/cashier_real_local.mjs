@@ -209,7 +209,10 @@ try{
   // Sign in afresh after cashier logout. Never print the bearer in assertion output.
   const manager=await post('/auth/v1/token?grant_type=password',{email,password},anon);
   assert.equal(manager.status,200);
+  const details=await post('/functions/v1/get-wallet-card-details',{store_id:store,card_id:cardId},anon,manager.data.access_token);
+  assert.equal(details.status,200);
   const reissued=await post('/functions/v1/manage-web-card',{
+   expected_version:details.data.wallet_card.card_version,
    action:'reissue',store_id:store,card_id:cardId,request_id:randomUUID(),reason:'QA lost membership'
   },anon,manager.data.access_token);
   assert.equal(reissued.status,200);

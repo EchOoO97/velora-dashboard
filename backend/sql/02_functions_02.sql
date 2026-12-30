@@ -220,36 +220,46 @@ BEGIN
 END; $function$
 ;
 
--- public.manage_web_card(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text)
-CREATE OR REPLACE FUNCTION public.manage_web_card(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text)
+-- public.manage_web_card(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text, p_expected_version integer)
+CREATE OR REPLACE FUNCTION public.manage_web_card(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text, p_expected_version integer)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
 DECLARE c public.wallet_cards%ROWTYPE; prior velora_private.card_actions%ROWTYPE; v_token text;v_hash text;
 BEGIN
- IF p_request_id IS NULL OR p_action IS NULL OR p_action NOT IN ('disable','reissue') OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 200 THEN RAISE EXCEPTION 'Invalid card request' USING ERRCODE='22023';END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
+ IF p_expected_version IS NULL OR p_expected_version<1 OR p_request_id IS NULL OR p_action IS NULL OR p_action NOT IN ('disable','reissue') OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 200 THEN RAISE EXCEPTION 'Invalid card request' USING ERRCODE='22023';END IF;
+ PERFORM 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id
+ WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active'
+   AND m.role IN ('owner','admin') AND s.status='active' FOR SHARE OF m,s;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':card:'||p_request_id::text,0));
  SELECT * INTO c FROM public.wallet_cards WHERE id=p_card_id AND store_id=p_store_id AND wallet_type='web' FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Web card not found' USING ERRCODE='P0002';END IF;
  SELECT * INTO prior FROM velora_private.card_actions WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
- IF prior.card_id<>p_card_id OR prior.actor_id<>p_actor_id OR prior.action<>p_action THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023';END IF;
+ IF prior.card_id<>p_card_id OR prior.actor_id<>p_actor_id OR prior.action<>p_action
+    OR prior.reason IS DISTINCT FROM btrim(p_reason) OR prior.expected_version<>p_expected_version THEN
+  RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023';
+ END IF;
+ -- A lost response can be retried only while its result is still current.
+ IF c.card_version<>prior.expected_version+1 THEN RAISE EXCEPTION 'Card changed since original request' USING ERRCODE='22023'; END IF;
  IF p_action='reissue' THEN
+ IF NOT EXISTS(SELECT 1 FROM public.customers WHERE id=c.customer_id AND store_id=p_store_id AND status='active') THEN RAISE EXCEPTION 'Customer blocked' USING ERRCODE='22023';END IF;
  IF c.status<>'active' OR prior.token_hash IS DISTINCT FROM encode(sha256(convert_to(c.public_token,'UTF8')),'hex') THEN RAISE EXCEPTION 'Card changed since original request' USING ERRCODE='22023';END IF;
  v_token:=c.public_token;
  END IF;
  RETURN jsonb_build_object('success',true,'status',c.status,'public_token',v_token,'replayed',true);
  END IF;
+ IF c.card_version<>p_expected_version THEN RAISE EXCEPTION 'Card changed since original request' USING ERRCODE='22023'; END IF;
  IF p_action='reissue' THEN
  IF NOT EXISTS(SELECT 1 FROM public.customers WHERE id=c.customer_id AND store_id=p_store_id AND status='active') THEN RAISE EXCEPTION 'Customer blocked' USING ERRCODE='22023';END IF;
  v_token:=replace(gen_random_uuid()::text,'-','');v_hash:=encode(sha256(convert_to(v_token,'UTF8')),'hex');
- UPDATE public.wallet_cards SET public_token=v_token,status='active' WHERE id=c.id;
+ UPDATE public.wallet_cards SET public_token=v_token,status='active',card_version=card_version+1 WHERE id=c.id;
  ELSE
- UPDATE public.wallet_cards SET status='disabled' WHERE id=c.id;
+ UPDATE public.wallet_cards SET status='disabled',card_version=card_version+1 WHERE id=c.id;
  END IF;
- INSERT INTO velora_private.card_actions(store_id,card_id,actor_id,request_id,action,reason,token_hash) VALUES(p_store_id,c.id,p_actor_id,p_request_id,p_action,btrim(p_reason),v_hash);
+ INSERT INTO velora_private.card_actions(store_id,card_id,actor_id,request_id,action,reason,token_hash,expected_version) VALUES(p_store_id,c.id,p_actor_id,p_request_id,p_action,btrim(p_reason),v_hash,p_expected_version);
  RETURN jsonb_build_object('success',true,'status',CASE WHEN p_action='reissue' THEN 'active' ELSE 'disabled' END,'public_token',v_token,'replayed',false);
 END; $function$
 ;
@@ -544,7 +554,7 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.customers WHERE id=w.customer_id AND store_id=s AND status='active') THEN RETURN NULL;END IF;
  new_token:=replace(gen_random_uuid()::text,'-','');
  new_code:=replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-','');
- UPDATE public.wallet_cards SET public_token=new_token WHERE id=w.id;
+ UPDATE public.wallet_cards SET public_token=new_token,card_version=card_version+1 WHERE id=w.id;
  UPDATE velora_private.card_recovery_codes SET code_hash=encode(sha256(convert_to(new_code,'UTF8')),'hex'),web_token_hash=encode(sha256(convert_to(new_token,'UTF8')),'hex'),created_at=now() WHERE card_id=w.id;
  INSERT INTO velora_private.card_recovery_history(card_id) VALUES(w.id);
  RETURN jsonb_build_object('success',true,'public_token',new_token,'recovery_code',new_code);

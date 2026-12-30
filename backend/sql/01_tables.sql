@@ -146,6 +146,7 @@ CREATE TABLE IF NOT EXISTS "public"."transactions" (
 );
 
 CREATE TABLE IF NOT EXISTS "public"."wallet_cards" (
+  "card_version" integer DEFAULT 1 NOT NULL CHECK (card_version>0),
   "id" uuid DEFAULT gen_random_uuid() NOT NULL,
   "store_id" uuid NOT NULL,
   "customer_id" uuid NOT NULL,
@@ -164,6 +165,7 @@ CREATE TABLE IF NOT EXISTS "velora_private"."abandoned_sale_requests" (
 );
 
 CREATE TABLE IF NOT EXISTS "velora_private"."card_actions" (
+  "expected_version" integer NOT NULL CHECK (expected_version>0),
   "id" uuid DEFAULT gen_random_uuid() NOT NULL,
   "store_id" uuid NOT NULL,
   "card_id" uuid NOT NULL,
