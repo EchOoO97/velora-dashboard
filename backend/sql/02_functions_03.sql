@@ -125,14 +125,28 @@ CREATE OR REPLACE FUNCTION public.resolve_pending_sale(p_store_id uuid, p_actor_
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE prev velora_private.sale_requests%ROWTYPE; t public.transactions%ROWTYPE; closed_actor uuid; bal bigint;
+DECLARE prev velora_private.sale_requests%ROWTYPE; t public.transactions%ROWTYPE; closed_actor uuid; bal bigint; actor_role text;
 BEGIN
  IF p_request_id IS NULL OR p_close IS NULL THEN RAISE EXCEPTION 'Invalid request' USING ERRCODE='22023';END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
+ SELECT m.role INTO actor_role FROM public.store_members m JOIN public.stores s ON s.id=m.store_id
+ WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active'
+   AND m.role IN ('owner','admin','cashier') AND s.status='active' FOR SHARE OF m;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':sale:'||p_request_id::text,0));
  SELECT * INTO prev FROM velora_private.sale_requests WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
  IF prev.actor_id IS DISTINCT FROM p_actor_id THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
+ -- set_cashier_branch locks the same membership before updating the assignment.
+ IF actor_role='cashier' THEN
+   IF EXISTS (SELECT 1 FROM public.store_cashier_branches
+              WHERE store_id=p_store_id AND user_id=p_actor_id AND branch_id IS DISTINCT FROM prev.branch_id)
+   THEN RAISE EXCEPTION 'Access denied: assigned branch required' USING ERRCODE='42501'; END IF;
+   IF prev.branch_id IS NOT NULL THEN
+     PERFORM 1 FROM public.store_branches
+     WHERE id=prev.branch_id AND store_id=p_store_id AND is_active FOR SHARE;
+     IF NOT FOUND THEN RAISE EXCEPTION 'Access denied: branch unavailable' USING ERRCODE='42501'; END IF;
+   END IF;
+ END IF;
  SELECT * INTO STRICT t FROM public.transactions WHERE id=prev.transaction_id AND store_id=p_store_id;
  SELECT points_balance INTO bal FROM public.customers WHERE id=prev.customer_id AND store_id=p_store_id AND status='active';
  RETURN jsonb_build_object('success',true,'state','recorded','transaction_id',t.id,'status',t.status,'reference_number',t.reference_number,'amount',t.amount,'points_earned',t.points_earned,'customer_id',t.customer_id,'new_balance',bal);
@@ -516,7 +530,7 @@ BEGIN
   SELECT sm.role INTO v_role FROM public.store_members sm WHERE sm.store_id=p_store_id AND sm.user_id=p_actor_id AND sm.status='active' AND sm.role IN ('owner','admin','cashier') FOR SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Access denied: inactive or unauthorized membership'; END IF;
   SELECT branch_id INTO v_assigned FROM public.store_cashier_branches WHERE store_id=p_store_id AND user_id=p_actor_id;
-  IF v_role='cashier' AND v_assigned IS NOT NULL AND p_branch_id IS DISTINCT FROM v_assigned THEN RAISE EXCEPTION 'Access denied: assigned branch required';END IF;
+  IF v_role='cashier' AND v_assigned IS NOT NULL AND p_branch_id IS DISTINCT FROM v_assigned THEN RAISE EXCEPTION 'Access denied: assigned branch required' USING ERRCODE='42501';END IF;
   IF p_branch_id IS NOT NULL THEN
    PERFORM 1 FROM public.store_branches WHERE store_id=p_store_id AND id=p_branch_id AND is_active FOR SHARE;
    IF NOT FOUND THEN RAISE EXCEPTION 'Branch not found or inactive' USING ERRCODE='22023';END IF;

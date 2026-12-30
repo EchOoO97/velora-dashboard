@@ -22,6 +22,7 @@ on:
       - 'backend/supabase/**'
       - 'backend/sql/**'
       - 'backend/tests/edge_*.mjs'
+      - 'backend/tests/advanced_merchant_ledger.mjs'
       - '.github/workflows/backend-edge-local.yml'
   workflow_dispatch:
 permissions:

@@ -39,3 +39,11 @@ Update status after each coherent batch with verified SHA, test links, outcome a
 ## P0 hybrid browser acceptance
 - Cashier mock regression passed all 32 scenarios including locked historical points at 390/1440 after f48a19b changes.
 - Extended isolated cashier workflow to check branded registration and card, 45 points with zero automatic stamps, 20-point reward, two separately confirmed stamps, manager reissue with both old lookup paths rejected, new QR with both balances intact, then stamp redemption leaving 25 points. New browser test requires ordered, exact native confirmations. Await CI evidence before counting as verified. Physical scanner and OCR remain separate.
+
+## Verified hybrid and Edge runs on [191b99f](https://github.com/EchOoO97/velora-dashboard/commit/191b99f)
+[Chrome and local stack](https://github.com/EchOoO97/velora-dashboard/actions/runs/52653913985) passed the hybrid sequence above at 390 and 1440, using an owner login in the POS and programmatic credential input. [Edge](https://github.com/EchOoO97/velora-dashboard/actions/runs/52653913860) passed 33 read-only HTTP checks including birthday validation, 63 authenticated checks including paused points and replay, 93 advanced ledger checks, 26 concurrency invariants and 147 negative authentication checks. [Smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52653913738) passed.
+
+## Cashier branch follow-up
+- Require UUID request IDs and string references for record-sale-transaction. Existing POS already supplies both. Retain the SQL compatibility functions. Restrict cashier replay and status to the current assignment and an active branch. Guard pending details and review controls while the selected branch is unavailable or mismatched.
+- Limit branch directory, transaction and sale-linked ledger reads under RLS. Unassigned cashiers retain store-wide active branch selection. Managers retain history. Changes apply to the disposable install source only, with no hosted changes.
+- 169 Node tests passed locally. Added real local cashier Auth and REST checks for reassignment, inactive branch, one persisted receipt and separate owner access. Verify the new commit's CI before release. Physical camera/OCR, staging and hosted migration review remain outstanding.

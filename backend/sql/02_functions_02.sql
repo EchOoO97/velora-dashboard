@@ -405,7 +405,7 @@ CREATE OR REPLACE FUNCTION public.record_branch_sale_once(p_store_id uuid, p_cus
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE prev velora_private.sale_requests%ROWTYPE;t public.transactions%ROWTYPE;result jsonb;bal bigint;ref text;
+DECLARE prev velora_private.sale_requests%ROWTYPE;result jsonb;ref text;
 BEGIN
  IF p_request_id IS NULL OR p_amount IS NULL OR p_amount='NaN'::numeric OR p_amount<=0 OR p_amount>100000000 OR p_amount<>round(p_amount,2) OR p_reference_number IS NULL OR length(btrim(p_reference_number)) NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'Invalid invoice request' USING ERRCODE='22023';END IF;
  IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
@@ -415,10 +415,10 @@ BEGIN
  SELECT * INTO prev FROM velora_private.sale_requests WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
  IF prev.actor_id IS DISTINCT FROM p_actor_id OR prev.customer_id IS DISTINCT FROM p_customer_id OR prev.branch_id IS DISTINCT FROM p_branch_id OR prev.amount IS DISTINCT FROM p_amount OR prev.reference_number IS DISTINCT FROM ref THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023';END IF;
- SELECT * INTO t FROM public.transactions WHERE id=prev.transaction_id AND store_id=p_store_id;
- SELECT points_balance INTO bal FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active';
- IF NOT FOUND THEN RAISE EXCEPTION 'Customer not found or inactive' USING ERRCODE='P0002';END IF;
- RETURN jsonb_build_object('success',true,'replayed',true,'transaction_id',t.id,'status',t.status,'points_earned',t.points_earned,'new_balance',bal,'amount',t.amount,'branch_id',t.branch_id);
+ -- Use the same current branch authorization as a pending-sale status lookup.
+ result:=public.resolve_pending_sale(p_store_id,p_actor_id,p_request_id,false);
+ IF result->>'new_balance' IS NULL THEN RAISE EXCEPTION 'Customer not found or inactive' USING ERRCODE='P0002';END IF;
+ RETURN (result - 'state' - 'reference_number' - 'customer_id') || jsonb_build_object('replayed',true,'branch_id',prev.branch_id);
  END IF;
  result:=public.record_branch_sale(p_store_id,p_customer_id,p_amount,ref,p_actor_id,p_branch_id);
  INSERT INTO velora_private.sale_requests(store_id,request_id,actor_id,transaction_id,customer_id,branch_id,amount,reference_number) VALUES(p_store_id,p_request_id,p_actor_id,(result->>'transaction_id')::uuid,p_customer_id,p_branch_id,p_amount,ref);

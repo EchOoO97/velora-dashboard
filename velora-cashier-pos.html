@@ -352,8 +352,11 @@ function updateSummary(){
   const pending=readSalePending();$("approve").disabled=!ready||!!pending;
   $("retrySale").classList.toggle("hidden",!pending);
   $("saleResolution").classList.toggle("hidden",!pending);
-  $("pendingSaleInfo").textContent=pending?"طلب سابق: "+pending.reference_number+" · "+pending.amount+" — تحقق من حالته قبل تسجيل فاتورة جديدة.":"";
-  $("checkSale").disabled=$("closeSale").disabled=busy||scanningInvoice||!pending;
+  const accessible=canReviewSale(pending);
+  $("pendingSaleInfo").textContent=pending&&!accessible
+    ?"فيه طلب معلّق لفرع غير متاح حاليًا. راجع مسؤول المتجر قبل تسجيل فاتورة جديدة."
+    :pending?"طلب سابق: "+pending.reference_number+" · "+pending.amount+" — تحقق من حالته قبل تسجيل فاتورة جديدة.":"";
+  $("checkSale").disabled=$("closeSale").disabled=busy||scanningInvoice||!accessible;
   $("retrySale").disabled=busy||scanningInvoice||!pending||selectedCustomer?.customer_id!==pending.customer_id||window.veloraEmployee?.branchReady===false||(window.veloraEmployee?.branch_id??null)!==pending.branch_id;
   const v=Number($("invoiceTotal").value);
   const stampOnly=stampState?.enabled&&stampState?.points_enabled===false&&stampState?.storeId===window.veloraEmployee?.store_id&&stampState?.customerId===selectedCustomer?.customer_id;
@@ -385,6 +388,11 @@ $("manualInvoice").onclick=()=>{
   $("resetInvoice").click();invoiceData={};$("review").classList.remove("hidden");
   $("reviewReady").disabled=false;setStatus("ocrStatus","أدخل رقم الفاتورة والإجمالي يدويًا.");updateSummary();
 };
+function canReviewSale(request){
+ const employee=window.veloraEmployee;
+ return !!request&&hasCashierContext()&&(employee.role!=="cashier"||
+   (employee.branchReady===true&&(employee.branch_id??null)===request.branch_id));
+}
 function saleKey(){const e=window.veloraEmployee;return e?"velora-sale:"+e.user_id+":"+e.store_id:null}
 function readSalePending(){try{const key=saleKey();return key?JSON.parse(sessionStorage.getItem(key)||"null"):null}catch(_){return null}}
 async function submitSale(request){
@@ -422,7 +430,7 @@ $("approve").onclick=async()=>{
 $("retrySale").onclick=async()=>{if(!hasCashierContext())return;const p=readSalePending();if(!p||$("retrySale").disabled)return;if(confirm("استكمال طلب الفاتورة "+p.reference_number+" بقيمة "+p.amount+"؟"))await submitSale(p)};
 async function resolveSale(action){
  const e=window.veloraEmployee,epoch=cashierEpoch,p=readSalePending();
- if(!hasCashierContext()||!p||busy||scanningInvoice)return;
+ if(!canReviewSale(p)||busy||scanningInvoice)return;
  if(action==="close"&&!confirm("لو الطلب السابق غير مسجل، سيتم إغلاقه نهائيًا ومنع أي طلب متأخر بنفس المعرف. لو كان مسجلًا، لن يتم إلغاء الفاتورة أو خصم نقاطها. متابعة؟"))return;
  const key=saleKey();busy=true;updateSummary();
  const locked=["invoiceNumber","invoiceDate","invoiceTotal","reviewReady","tokenInput","loadCustomer","startScan","invoiceFile","cameraButton","chooseButton","manualInvoice","resetInvoice","readInvoice","cashierStore","cashierBranch"];

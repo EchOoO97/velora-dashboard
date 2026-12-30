@@ -28,18 +28,18 @@ function sql(statement){
   '-d','postgres','-X','-v','ON_ERROR_STOP=1','-At'],{input:statement,encoding:'utf8',
   timeout:15000,stdio:['pipe','pipe','pipe']}).trim();
 }
-async function owner(){
+async function testIdentity(){
  const email='velora-test-'+randomUUID()+'@example.invalid',password=randomBytes(26).toString('hex');
  const created=await post('/auth/v1/admin/users',{email,password,email_confirm:true},service,service);
  check([200,201].includes(created.status),'Local Auth test creation');
  const id=created.data.id||created.data.user?.id;
- check(uuid.test(id),'Local owner ID');
+ check(uuid.test(id),'Local user ID');
  const login=await post('/auth/v1/token?grant_type=password',{email,password},anon);
- expect(login,200,'Local Auth owner sign-in');
+ expect(login,200,'Local Auth sign-in');
  check(typeof login.data.access_token==='string'&&login.data.access_token.length>50,'Local JWT present');
  return {id,token:login.data.access_token};
 }
-const A=await owner(),B=await owner();
+const A=await testIdentity(),B=await testIdentity();
 sql("INSERT INTO public.profiles(id,platform_role) VALUES ("+qid(A.id)+",'user'),("+qid(B.id)+",'user') ON CONFLICT (id) DO NOTHING;\n"
  +"INSERT INTO public.stores(id,name,slug,status) VALUES ('"+alpha+"','QA Merchant Alpha','qa-advanced-alpha','active'),('"+beta+"','QA Merchant Beta','qa-advanced-beta','active');\n"
  +"INSERT INTO public.store_members(store_id,user_id,role,status) VALUES ('"+alpha+"',"+qid(A.id)+",'owner','active'),('"+beta+"',"+qid(B.id)+",'owner','active');\n"
@@ -118,4 +118,57 @@ check([400,404,409].includes((await edge('record-sale-transaction',{store_id:alp
 check(sql("SELECT count(*) FROM public.transactions WHERE reference_number='QA-INACTIVE-001'")==='0','No inactive-branch transaction inserted');
 ok(await edge('store-branches',{...branchData,branch_id:branch,is_active:true}),'Reactivate branch');
 
+// A cashier may only resolve their own sale while they retain the relevant scope.
+const cashier=await testIdentity();
+sql("INSERT INTO public.profiles(id,platform_role) VALUES ("+qid(cashier.id)+",'user') ON CONFLICT(id) DO NOTHING;"+
+    "INSERT INTO public.store_members(store_id,user_id,role,status) VALUES ('"+alpha+"',"+qid(cashier.id)+",'cashier','active');");
+ok(await edge('store-branches',{...branchData,code:'other-qa',name:'Other QA Branch'}),'Second active branch');
+const other=sql("SELECT id FROM public.store_branches WHERE store_id='"+alpha+"' AND code='other-qa'");
+const assign=id=>sql("SELECT public.set_cashier_branch("+[alpha,A.id,cashier.id,id].map(qid).join(',')+")");
+assign(branch);
+async function visibleIds(table,filter,token=cashier.token){
+ const url=api+'/rest/v1/'+table+'?select=id&store_id=eq.'+alpha+'&'+filter;
+ const response=await fetch(url,{headers:{apikey:anon,Authorization:'Bearer '+token},
+  redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
+ check(response.status===200,'Local RLS read '+table+' status '+response.status);
+ return (await response.json()).map(row=>row.id);
+}
+const directory=()=>visibleIds('store_branches','order=code');
+assert.deepEqual(await directory(),[branch],'Only assigned branch visible');
+assert.deepEqual(await visibleIds('store_branches','order=code',A.token),[branch,other],'Owner sees both branches');
+assert.deepEqual(await visibleIds('store_branches','order=code',B.token),[],'Foreign tenant excluded');
+const invoice={...saleData,reference_number:'QA-CASHIER-001',request_id:randomUUID(),amount:5};
+const submit=changes=>edge('record-sale-transaction',{...invoice,...changes},cashier.token);
+const resolve=action=>edge('resolve-pending-sale',{store_id:alpha,request_id:invoice.request_id,action},cashier.token);
+expect(await submit({request_id:null}),400,'Missing sale request ID rejected');
+expect(await submit({reference_number:['QA-INVALID']}),400,'Non-text invoice reference rejected');
+expect(await submit({branch_id:other}),403,'Wrong branch denied');
+expect(await submit({branch_id:null}),403,'Missing assigned branch denied');
+const receipt=ok(await submit({}),'Cashier sale at assigned branch');
+check(ok(await resolve('status'),'Cashier status').transaction_id===receipt.transaction_id,'Same recorded invoice');
+check(ok(await submit({}),'Authorized cashier retry').replayed===true,'Retry recognized');
+const txId=receipt.transaction_id;
+check(uuid.test(txId),'Verified cashier transaction ID');
+const visibleSale=()=>visibleIds('transactions','id=eq.'+txId);
+const visibleLedger=()=>visibleIds('points_ledger','transaction_id=eq.'+txId);
+assert.deepEqual(await visibleSale(),[txId]);
+assert.equal((await visibleLedger()).length,1,'Current branch ledger visible');
+assign(other);
+assert.deepEqual(await directory(),[other]);
+assert.deepEqual(await visibleSale(),[],'Reassigned cashier cannot read former branch receipt');
+assert.deepEqual(await visibleLedger(),[],'Former branch receipt not disclosed in points history');
+assert.deepEqual(await visibleIds('transactions','id=eq.'+txId,A.token),[txId],'Manager retains receipt access');
+expect(await submit({}),403,'Old branch replay denied after reassignment');
+expect(await resolve('status'),403,'Old branch status denied after reassignment');
+expect(await resolve('close'),403,'Old branch close denied after reassignment');
+assign(branch);
+ok(await edge('store-branches',{...branchData,branch_id:branch,is_active:false}),'Deactivate assigned branch');
+assert.deepEqual(await directory(),[],'No fallback branch');
+assert.deepEqual(await visibleSale(),[],'Inactive branch receipt hidden');
+expect(await submit({}),403,'Inactive branch replay denied');
+expect(await resolve('status'),403,'Inactive branch status denied');
+ok(await edge('store-branches',{...branchData,branch_id:branch,is_active:true}),'Restore assigned branch');
+check(ok(await submit({}),'Authorized again').transaction_id===receipt.transaction_id,'Original receipt restored');
+check(sql("SELECT count(*) FROM public.transactions WHERE store_id='"+alpha+"' AND reference_number='QA-CASHIER-001'")==='1','Only one cashier invoice');
+console.log('PASS CASHIER BRANCH: real local identity, reassignment, replay and status permissions');
 console.log('PASS ADVANCED LOCAL LEDGER: '+checks+' checks; two real local Auth owners, branch scope, cashback, VIP, retries, cancellation and spent-credit protection. No production data.');

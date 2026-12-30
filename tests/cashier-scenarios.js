@@ -34,7 +34,10 @@
    const previous={customer_id:qa.ids.a,amount:10,reference_number:'QA-PREVIOUS-BRANCH',branch_id:qa.ids.branch,request_id:crypto.randomUUID()};
    sessionStorage.setItem(saleKey(),JSON.stringify(previous));q('#reviewReady').click();
    assert(!q('#retrySale').classList.contains('hidden')&&q('#retrySale').disabled,'existing sale retry must stay blocked while assignment is unavailable');
-   q('#retrySale').click();await tick();noWrites();
+   assert(!q('#pendingSaleInfo').textContent.includes(previous.reference_number),'unavailable branch must not display receipt details');
+   assert(q('#checkSale').disabled&&q('#closeSale').disabled,'branch required to resolve pending invoice');
+   q('#checkSale').click();q('#closeSale').click();q('#retrySale').click();await tick();noWrites();
+   assert(calls('resolve-pending-sale').length===0,'no unavailable branch lookups');
    assert(JSON.stringify(pending())===JSON.stringify(previous),'blocked retry must retain the exact pending request');
    checks.push(scenario==='missing-assigned-branch'?'missing assigned branch blocks approval and retry without fallback':'inactive assigned branch blocks approval and retry without fallback');
   }else{
