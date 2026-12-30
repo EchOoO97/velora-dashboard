@@ -13,9 +13,13 @@
   const canvas=document.createElement('canvas');
   canvas.width=640;canvas.height=640;
   const ctx=canvas.getContext('2d');
+  // Avoid replaying one identical sample for the whole stream. A few pixels
+  // of camera movement vary the resize grid without changing or bypassing the QR.
+  let frame=0;
   const paint=()=>{
    ctx.fillStyle='#fff';ctx.fillRect(0,0,640,640);
-   ctx.drawImage(host.querySelector('canvas'),185,185);
+   const offset=[0,2,-2,1,-1][Math.floor(frame++/5)%5];
+   ctx.drawImage(host.querySelector('canvas'),185+offset,185-offset);
   };
   paint();
   stream=canvas.captureStream(12);

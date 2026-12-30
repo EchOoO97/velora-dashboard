@@ -35,7 +35,9 @@
   }else assert(window.veloraEmployee.role==='owner','owner POS login');
   stage('qr_ready');
   if(fixture.phase==='ocr'){
+   stage('video_stream_start');
    await window.qaScan(fixture.token);
+   stage('video_decoded');
    assert(!$('tokenInput').value,'synthetic video read by actual QR scanner without echoing the token');
   }else{
    $('tokenInput').value='https://any-brand.example.invalid/card.html#token='+fixture.token;
@@ -121,6 +123,7 @@
   document.body.append(result);
   console.log('VELORA_QA_RESULT:'+result.textContent);
  }catch(error){
+  if(error.message.startsWith('Synthetic video scan failed:'))stage(error.message.includes('live')?'video_no_decode':'video_no_member');
   stage('scenario_failed');
   const result=document.createElement('pre');
   result.id='qa-result';result.textContent=JSON.stringify({success:false,checks,error:error.message,errors});
