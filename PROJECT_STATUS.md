@@ -1,6 +1,10 @@
 # PROJECT_STATUS.md — Velora handoff
 2026-12-30 Cairo. Web MVP release candidate, NOT approved production. Integration velora-full-source-handoff, draft PR #2 open/unmerged. Code snapshot 4679c4e4c502e0fd5637be99ad9cda5e0327e68f. Recheck HEAD/CI each task.
 
+## Latest development evidence — [draft PR #3](https://github.com/EchOoO97/velora-dashboard/pull/3)
+[ee5c73b](https://github.com/EchOoO97/velora-dashboard/commit/ee5c73b) against integration 7384fdd passed [smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52651971008) and [disposable Supabase checkout](https://github.com/EchOoO97/velora-dashboard/actions/runs/52651971086). Browser enrollment at 1440 and 390 (Arabic digits on mobile), real Auth, Edge and SQL, matching QR pixels before and after refresh, two independent 45 EGP invoices and 90 points total. Cashier input supplied programmatically. Separate Chromium poster decode passed both widths. No physical camera or hosted staging evidence.
+Next verify the new negative registration HTTP cases with local Edge and extend the real browser journey to branding, reward, stamp and reissue. Earlier checklist below reflects the handoff snapshot.
+
 ## Verified
 - [Real cashier + customer card Chrome run 52649064196](https://github.com/EchOoO97/velora-dashboard/actions/runs/52649064196) PASS on snapshot. Logs: actual disposable Auth+Edge+SQL, two widths 1440/390; correct store/customer, 0 points before and 45 after confirmed EGP 45 checkout, refresh, no horizontal overflow, persisted ledger and logout. Two independent sales and 90 points. QR renderer disabled in real-backend harness; not physical camera evidence.
 - [Local Edge run 52647636580](https://github.com/EchOoO97/velora-dashboard/actions/runs/52647636580) PASS at f78a4f36e5313b75e75e0fb390c8030966ace5c7: registration validation, points, stamps, rewards, QR reissue/disable, isolation, concurrency. Arabic digits supported in code; twelve new malformed cases.
@@ -21,7 +25,7 @@ Update status after each coherent batch with verified SHA, test links, outcome a
 ## P0 card and sale follow-up
 - Reviewed integration 7384fdd and draft #2. [Smoke including private link](https://github.com/EchOoO97/velora-dashboard/actions/runs/52650925292) and [prior cashier](https://github.com/EchOoO97/velora-dashboard/actions/runs/52650925297) passed before these changes.
 - Removed QRCode.js bearer tooltip. Chromium decoded actual QR pixels (locked qrcodejs and jsQR) at 390/1440 with mock card API, including token switch and revocation. Member and enrollment mock suites passed both widths. Run npm ci --prefix tests/qr --ignore-scripts then node tests/qr/browser.mjs.
-- Local-stack workflow now requires browser registration, one 201, private link, matching QR before/after refresh and checkout. Pending new stack run and physical camera/OCR.
+- Local-stack workflow now requires browser registration, one 201, private link, matching QR before/after refresh and checkout. Stack result below. Physical camera/OCR still pending.
 
 ## P0 enrollment validation
 - [Card change c075784](https://github.com/EchOoO97/velora-dashboard/commit/c075784). Cashier mock browser suite passed 32 scenarios across both widths. Local synthetic staging build validated 20 public files.
