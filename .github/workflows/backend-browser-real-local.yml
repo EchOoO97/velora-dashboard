@@ -11,6 +11,7 @@ on:
       - 'assets/platform-admin.js'
       - 'assets/platform-admin.css'
       - 'tests/chrome-driver.mjs'
+      - 'tests/qr/**'
       - 'backend/scripts/install-local-sql.sh'
       - 'scripts/store-session-hardening.mjs'
       - 'scripts/store-points-adjustment.mjs'
@@ -48,6 +49,8 @@ jobs:
           node tests/write_local_edge_env.mjs /tmp/velora-browser-edge.env
           supabase functions serve --env-file /tmp/velora-browser-edge.env > "$RUNNER_TEMP/velora-browser-edge.log" 2>&1 &
           bash scripts/wait-for-local-edge.sh "$!"
+      - name: Load locked libraries for merchant QR delivery
+        run: npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund
       - name: Install exact browser SDK version (only in temporary runner folder)
         run: |
           set -euo pipefail

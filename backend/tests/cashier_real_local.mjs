@@ -211,6 +211,11 @@ try{
   assert.equal(manager.status,200);
   const details=await post('/functions/v1/get-wallet-card-details',{store_id:store,card_id:cardId},anon,manager.data.access_token);
   assert.equal(details.status,200);
+  assert.ok(!('phone' in details.data.wallet_card.customers)&&/^\d{4}$/.test(details.data.wallet_card.customers.phone_suffix));
+  assert.equal(details.data.benefits.stamps.balance,2,'Merchant sees both explicit stamps');
+  assert.equal(details.data.benefits.stamps.required,2);
+  assert.equal(details.data.benefits.stamps.reward,'QA Tea');
+  assert.equal(details.data.benefits.points_enabled,true);
   const reissued=await post('/functions/v1/manage-web-card',{
    expected_version:details.data.wallet_card.card_version,
    action:'reissue',store_id:store,card_id:cardId,request_id:randomUUID(),reason:'QA lost membership'

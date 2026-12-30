@@ -36,6 +36,11 @@
 .wc-detail{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin:8px 0 20px;scroll-margin:20px}
 .wc-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start;margin-top:14px}
 .wc-member{background:radial-gradient(ellipse at 0 0,#357761,transparent 72%),#112f29;color:#fff;border-radius:18px;padding:20px;overflow-wrap:anywhere;box-shadow:0 10px 24px #0c38251c}
+.wc-benefits{display:grid;gap:7px;margin-top:14px;color:#f0f7ee;font-size:13px;line-height:1.6}
+.wc-benefits progress{appearance:none;display:block;height:7px;background:#ffffff2e;border:0;border-radius:8px;overflow:hidden;accent-color:#efc778;width:100%}
+.wc-benefits progress::-webkit-progress-bar{background:#ffffff2e}
+.wc-benefits progress::-webkit-progress-value{background:#efc778;border-radius:8px}
+.wc-benefits progress::-moz-progress-bar{background:#efc778}
 .wc-member small{color:#dfedd9;font-weight:700;letter-spacing:1px}
 .wc-member>strong{display:block;font-size:20px;margin-top:26px}
 .wc-member .wc-heading:last-child{margin-top:24px;border-top:1px solid #ffffff35;padding-top:14px}
@@ -334,12 +339,28 @@ const views={
    if(selected!==selection||v!==revision||writing)return;
    const item=x.wallet_card;
    if(!item||item.id!==r.id){detail.replaceChildren(notice("الكارت غير متاح."));return}
-   const member=item.customers;
+   const member=item.customers,benefits=x.benefits||{};
+   const points=fmt(member?.points_balance)+(benefits.points_enabled===false?" نقطة محفوظة":" نقطة");
    const summary=node("div",{className:"wc-member"},
     node("div",{className:"wc-heading"},node("small",{text:store.name}),node("small",{text:"VELORA"})),
     node("strong",{text:member?.full_name||"عضوية"}),serial(item.serial_number),
-    node("div",{className:"wc-heading"},node("strong",{text:fmt(member?.points_balance)+" نقطة"}),badge(item.status)));
+    node("div",{className:"wc-heading"},node("strong",{text:points}),badge(item.status)));
    const panel=node("div",{className:"wc-tools"});
+   const extras=node("div",{className:"wc-benefits"});
+   if(benefits.level)extras.append(node("span",{text:"المستوى · "+benefits.level}));
+   const stamps=benefits.stamps;
+   if(stamps&&Number(stamps.required)>0){
+    const ready=Number(stamps.balance)>=Number(stamps.required);
+    const progress=node("progress",{max:Number(stamps.required),value:Number(stamps.balance)});
+    progress.setAttribute("aria-label","تقدّم الأختام");
+    extras.append(node("span",{text:"الأختام · "+fmt(stamps.balance)+" من "+fmt(stamps.required)}),progress,
+      node("strong",{text:(ready?"مكافأة متاحة · ":"المكافأة · ")+stamps.reward}));
+   }
+   const credit=benefits.credit;
+   if(credit)extras.append(node("span",{text:"رصيد الكاش باك · "+fmt(credit.balance)+" "+(credit.currency||"")}));
+   if(benefits.incomplete)extras.append(node("span",{text:"تعذر تحميل بعض المزايا. افتح الكارت من جديد."}));
+   if(extras.childElementCount)summary.append(extras);
+   if(member?.phone_suffix)panel.append(notice("آخر ٤ أرقام من الهاتف · "+member.phone_suffix));
    if(item.created_at)summary.append(node("small",{text:"تاريخ الإصدار · "+date(item.created_at)}));
    const close=button("إغلاق",()=>{if(!writing)closeDetail()});
    detail.replaceChildren(node("div",{className:"wc-heading"},node("strong",{text:"تفاصيل الكارت"}),close),node("div",{className:"wc-columns"},summary,panel));
