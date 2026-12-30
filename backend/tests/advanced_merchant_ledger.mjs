@@ -12,6 +12,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let checks=0;
 function check(value,stage){assert.ok(value,stage);checks++}
 function qid(x){check(uuid.test(x),'valid local UUID');return "'"+x+"'";}
+function qreceipt(x){check(typeof x==='string'&&/^VL-[A-F0-9]{32}$/.test(x),'valid local receipt code');return "'"+x+"'";}
 async function post(route,body,apikey,token){
  const url=api+route,headers={apikey,'Content-Type':'application/json',Accept:'application/json'};
  if(token)headers.Authorization='Bearer '+token;
@@ -287,7 +288,8 @@ sql(`UPDATE public.stores SET require_verified_receipts=true WHERE id IN ('${alp
 const issue=(id,store=alpha)=>sql(`SELECT velora_private.issue_paid_receipt('${store}','${id}',45)`);
 const issued=issue('POS-100'),cancelled=issue('POS-101');
 check(/^VL-[A-F0-9]{32}$/.test(issued)&&issue('pos-100')===issued,'Stable POS issuance');
-check(issue('POS-100',beta)!==issued,'Same display number at other merchant is independent');
+const foreignIssued=issue('POS-100',beta);
+check(foreignIssued!==issued,'Same display number at other merchant is independent');
 check(issue('POS-١٠٠')===issued&&issue('POS-۱۰۰')===issued,'Arabic and Persian source digits reuse issuance');
 sql(`UPDATE velora_private.issued_receipts SET voided_at=now() WHERE verification_code='${cancelled}'`);
 check(sql("SELECT has_table_privilege('authenticated','velora_private.issued_receipts','INSERT') OR has_table_privilege('anon','velora_private.issued_receipts','SELECT')")==='f','Private receipt register');
@@ -311,6 +313,11 @@ expect(await earnWith(cancelled),400,'Voided stamp rejected');
 expect(await earnWith('POS-100'),400,'No manually invented stamp');
 expect(await saleWith(issued,45,foreignMember,beta),400,'Foreign merchant cannot use invoice even first');
 expect(await earnWith(issued,foreignMember,beta),400,'Foreign merchant cannot stamp receipt');
+const spendWith=ref=>edge('cashback-loyalty',{store_id:alpha,customer_id:customer,action:'spend',amount:1,reference_number:ref,request_id:randomUUID()});
+for(const badRef of [foreignIssued,cancelled]){
+ const result=expect(await spendWith(badRef),400,'Foreign or voided verification code cannot finance a credit spend');
+ check(result.error.includes('تعذر التحقق من الفاتورة'),'Credit spend rejected specifically by the receipt guard');
+}
 assert.equal(auditBalances(),beforeRejected,'Rejected receipts preserve balances');
 ok(await saleWith(issued.toLowerCase()),'Verified receipt accepted');
 expect(await saleWith(issued),409,'Same sale cannot be credited twice');
@@ -322,5 +329,20 @@ const raceCode=issue('POS-CONCURRENT');
 const race=await Promise.all([saleWith(raceCode,45,customer),saleWith(raceCode,45,otherMember)]);
 check(race.filter(r=>[200,201].includes(r.status)).length===1,'Concurrent verified receipt has exactly one successful claim');
 check(race.filter(r=>[403,409].includes(r.status)).length===1,'Concurrent other member is rejected');
-check(sql("SELECT count(*) FROM public.transactions WHERE store_id="+qid(alpha)+" AND reference_number="+qid(raceCode))==='1','Exactly one transaction for concurrent verified receipt');
-console.log('PASS VERIFIED RECEIPTS: scope, voids, amounts, cross-member and duplicate actions');
+check(sql("SELECT count(*) FROM public.transactions WHERE store_id="+qid(alpha)+" AND reference_number="+qreceipt(raceCode))==='1','Exactly one transaction for concurrent verified receipt');
+// A trusted source void blocks further earning. Existing sale reversal remains explicit
+// and auditable; never silently undo spent points or linked stamp/credit events.
+const refundCode=issue('POS-REFUND');
+const beforeRefund=auditBalances();
+ok(await saleWith(refundCode),'Verified sale before source void');
+const refundTx=sql("SELECT id FROM public.transactions WHERE store_id="+qid(alpha)+" AND reference_number="+qreceipt(refundCode));
+sql("UPDATE velora_private.issued_receipts SET voided_at=now() WHERE verification_code="+qreceipt(refundCode));
+expect(await earnWith(refundCode),400,'Source void blocks later stamp on paid sale');
+const refund={store_id:alpha,transaction_id:refundTx,reason:'QA trusted source void'};
+ok(await edge('cancel-sale-transaction',refund),'Manager reverses unlinked verified sale');
+check(auditBalances()===beforeRefund,'Verified cancellation restores original balances');
+ok(await edge('cancel-sale-transaction',refund),'Verified cancellation replay');
+check(auditBalances()===beforeRefund,'Verified cancellation replay cannot reverse twice');
+check(sql("SELECT status FROM public.transactions WHERE id="+qid(refundTx))==='cancelled','Verified sale remains cancelled');
+expect(await earnWith(refundCode),400,'Cancelled receipt cannot earn again');
+console.log('PASS VERIFIED RECEIPTS: scope, voids, amounts, cross-member, concurrent claims, credit scope and explicit cancellation');

@@ -9,3 +9,5 @@ Print the returned VL- code on its own line. The cashier reviews the amount and 
 Before moving a hosted database, review a separate migration, backfill and reconciliation procedure. This patch is for clean installs. Do not run the export over existing data. Check printed code OCR on actual devices before rollout. On failure, enter the full verification code manually. No manual receipt exemption for verified stores.
 
 Source invoice IDs normalize Arabic and Persian decimal digits to ASCII, trim outer whitespace and uppercase before issuance. For existing installations, review collisions before migrating; this is a clean-install change, not a hosted migration.
+
+All VL- references now require matching active paid receipt scope even when used for cashback spending. Ordinary standalone cashback references remain supported. The source void blocks new accrual; a store manager must explicitly reverse an eligible existing sale. Linked stamps, used credit or other dependent rewards require reconciliation; no automatic negative balances or silent reversals have been added.

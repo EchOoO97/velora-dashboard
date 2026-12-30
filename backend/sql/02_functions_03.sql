@@ -516,8 +516,9 @@ BEGIN
  -- All callers already hold their customer row. Serialize the normalized receipt
  -- across different customers too, even if a standalone stamp or spend arrives first.
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':receipt:'||p_reference,0));
- -- Reserve VL- across merchants, including stores still using legacy receipt numbers.
- IF p_kind IN ('sale','stamp') AND (p_reference LIKE 'VL-%' OR
+ -- A VL- code always denotes a trusted receipt, even for credit spends or legacy stores.
+ -- Ordinary standalone cashback references remain supported.
+ IF p_reference LIKE 'VL-%' OR (p_kind IN ('sale','stamp') AND
     (SELECT require_verified_receipts FROM public.stores WHERE id=p_store_id FOR SHARE)) THEN
   PERFORM 1 FROM velora_private.issued_receipts
    WHERE verification_code=p_reference AND store_id=p_store_id AND voided_at IS NULL AND issued_at<=now()
