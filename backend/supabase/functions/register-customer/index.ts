@@ -1,3 +1,4 @@
+import { validBirthday } from "./birthday.js";
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -87,7 +88,7 @@ Deno.serve(async (req) => {
       return response({ error: "البريد الإلكتروني غير صحيح" }, 400);
     }
 
-    if (birthday && !/^\d{4}-\d{2}-\d{2}$/.test(birthday)) {
+    if (birthday && !validBirthday(birthday)) {
       return response({ error: "تاريخ الميلاد غير صحيح" }, 400);
     }
 

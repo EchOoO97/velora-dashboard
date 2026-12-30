@@ -56,6 +56,9 @@ for(const [label,override] of [
  ['array email',{email:['qa@example.invalid']}],
  ['boolean email',{email:false}],
  ['array birthday',{birthday:['2000-01-01']}],
+ ['impossible birthday',{birthday:'2025-02-29'}],
+ ['future birthday',{birthday:'9999-12-31'}],
+ ['zero year',{birthday:'0000-01-01'}],
  ['invalid referral',{referral_code:'invalid'}],
  ['numeric referral',{referral_code:123}]
 ]){

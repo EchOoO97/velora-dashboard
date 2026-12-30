@@ -22,3 +22,7 @@ Update status after each coherent batch with verified SHA, test links, outcome a
 - Reviewed integration 7384fdd and draft #2. [Smoke including private link](https://github.com/EchOoO97/velora-dashboard/actions/runs/52650925292) and [prior cashier](https://github.com/EchOoO97/velora-dashboard/actions/runs/52650925297) passed before these changes.
 - Removed QRCode.js bearer tooltip. Chromium decoded actual QR pixels (locked qrcodejs and jsQR) at 390/1440 with mock card API, including token switch and revocation. Member and enrollment mock suites passed both widths. Run npm ci --prefix tests/qr --ignore-scripts then node tests/qr/browser.mjs.
 - Local-stack workflow now requires browser registration, one 201, private link, matching QR before/after refresh and checkout. Pending new stack run and physical camera/OCR.
+
+## P0 enrollment validation
+- [Card change c075784](https://github.com/EchOoO97/velora-dashboard/commit/c075784). Cashier mock browser suite passed 32 scenarios across both widths. Local synthetic staging build validated 20 public files.
+- Registration now checks optional birthdays as Gregorian dates through the current UTC day before calling rate-limit or enrollment RPCs. Calendar unit checks and Edge inventory/manifest passed. Added HTTP cases for invalid days, year zero and future dates. These HTTP cases still need the disposable Edge runtime.
