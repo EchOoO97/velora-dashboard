@@ -3,6 +3,7 @@ on:
   push:
     branches: [velora-full-source-handoff]
     paths:
+      - 'backend/scripts/wait-for-local-edge.sh'
       - 'backend/tests/browser_real_local.mjs'
       - 'backend/tests/platform_browser_real_local.mjs'
       - 'backend/tests/platform_browser.scenario.js'
@@ -46,17 +47,7 @@ jobs:
           set -euo pipefail
           node tests/write_local_edge_env.mjs /tmp/velora-browser-edge.env
           supabase functions serve --env-file /tmp/velora-browser-edge.env > "$RUNNER_TEMP/velora-browser-edge.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/velora-browser-edge.pid"
-          for attempt in $(seq 1 45); do
-            if curl -sS --max-time 3 -o /dev/null http://127.0.0.1:54321/functions/v1/record-sale-transaction; then exit 0; fi
-            if ! kill -0 "$(cat "$RUNNER_TEMP/velora-browser-edge.pid")" 2>/dev/null; then
-              echo "Local Edge stopped" >&2; tail -n 30 "$RUNNER_TEMP/velora-browser-edge.log" >&2; exit 1
-            fi
-            sleep 2
-          done
-          echo "Local Edge startup failed" >&2
-          tail -n 30 "$RUNNER_TEMP/velora-browser-edge.log" >&2
-          exit 1
+          bash scripts/wait-for-local-edge.sh "$!"
       - name: Install exact browser SDK version (only in temporary runner folder)
         run: |
           set -euo pipefail
