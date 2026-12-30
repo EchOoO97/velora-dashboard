@@ -291,7 +291,18 @@ check(/^VL-[A-F0-9]{32}$/.test(issued)&&issue('pos-100')===issued,'Stable POS is
 const foreignIssued=issue('POS-100',beta);
 check(foreignIssued!==issued,'Same display number at other merchant is independent');
 check(issue('POS-١٠٠')===issued&&issue('POS-۱۰۰')===issued,'Arabic and Persian source digits reuse issuance');
-sql(`UPDATE velora_private.issued_receipts SET voided_at=now() WHERE verification_code='${cancelled}'`);
+const voidSource=(id,store=alpha,total=45)=>{
+ check(typeof id==='string'&&/^POS-[A-Za-z0-9٠-٩۰-۹-]+$/.test(id),'valid synthetic POS source ID');
+ check(typeof total==='number'&&Number.isFinite(total),'valid synthetic POS total');
+ return JSON.parse(sql("SELECT velora_private.void_paid_receipt("+qid(store)+",'"+id+"',"+total+")"));
+};
+const firstVoid=voidSource('POS-101');
+const againVoid=voidSource('pos-101'.toUpperCase());
+check(firstVoid.success&&firstVoid.verification_code===cancelled&&firstVoid.replayed===false,'Trusted source void before claim');
+check(againVoid.replayed===true&&againVoid.voided_at===firstVoid.voided_at,'Repeated source void preserves original timestamp');
+assert.throws(()=>voidSource('POS-101',beta),/Command failed/,'Different merchant cannot void source receipt');
+assert.throws(()=>voidSource('POS-101',alpha,46),/Command failed/,'Changed total cannot void source receipt');
+assert.throws(()=>issue('POS-101'),/Command failed/,'Voided source cannot issue a new code');
 check(sql("SELECT has_table_privilege('authenticated','velora_private.issued_receipts','INSERT') OR has_table_privilege('anon','velora_private.issued_receipts','SELECT')")==='f','Private receipt register');
 async function testMember(slug,phone){
  const r=expect(await post('/functions/v1/register-customer',{store_slug:slug,full_name:'Receipt QA',phone},anon),201,'Receipt test enrollment');
@@ -336,12 +347,14 @@ const refundCode=issue('POS-REFUND');
 const beforeRefund=auditBalances();
 ok(await saleWith(refundCode),'Verified sale before source void');
 const refundTx=sql("SELECT id FROM public.transactions WHERE store_id="+qid(alpha)+" AND reference_number="+qreceipt(refundCode));
-sql("UPDATE velora_private.issued_receipts SET voided_at=now() WHERE verification_code="+qreceipt(refundCode));
+const creditedVoid=voidSource('POS-REFUND');
+check(creditedVoid.verification_code===refundCode&&creditedVoid.replayed===false,'Trusted POS void after credit');
+check(voidSource('POS-REFUND').replayed===true,'Credited source void is idempotent');
 expect(await earnWith(refundCode),400,'Source void blocks later stamp on paid sale');
-const refund={store_id:alpha,transaction_id:refundTx,reason:'QA trusted source void'};
-ok(await edge('cancel-sale-transaction',refund),'Manager reverses unlinked verified sale');
+const verifiedRefundRequest={store_id:alpha,transaction_id:refundTx,reason:'QA trusted source void'};
+ok(await edge('cancel-sale-transaction',verifiedRefundRequest),'Manager reverses unlinked verified sale');
 check(auditBalances()===beforeRefund,'Verified cancellation restores original balances');
-ok(await edge('cancel-sale-transaction',refund),'Verified cancellation replay');
+ok(await edge('cancel-sale-transaction',verifiedRefundRequest),'Verified cancellation replay');
 check(auditBalances()===beforeRefund,'Verified cancellation replay cannot reverse twice');
 check(sql("SELECT status FROM public.transactions WHERE id="+qid(refundTx))==='cancelled','Verified sale remains cancelled');
 expect(await earnWith(refundCode),400,'Cancelled receipt cannot earn again');

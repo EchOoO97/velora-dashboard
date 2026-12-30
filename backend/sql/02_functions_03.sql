@@ -688,6 +688,7 @@ $function$
 
 -- Trusted server integration only, never a public RPC. The backend determines
 -- the merchant from its POS connection, not from the shopper or scanned text.
+-- velora_private.issue_paid_receipt(p_store uuid, p_source text, p_total numeric)
 CREATE OR REPLACE FUNCTION velora_private.issue_paid_receipt(p_store uuid,p_source text,p_total numeric)
 RETURNS text
 LANGUAGE plpgsql
@@ -695,6 +696,9 @@ SET search_path TO ''
 AS $function$
 DECLARE code text; source_key text:=upper(translate(btrim(p_source),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
 BEGIN
+ IF p_store IS NULL OR source_key IS NULL OR length(source_key) NOT BETWEEN 1 AND 120 OR p_total IS NULL OR p_total<=0 OR p_total>100000000 OR p_total<>round(p_total,2) THEN
+  RAISE EXCEPTION 'Invalid paid receipt' USING ERRCODE='22023';
+ END IF;
  IF NOT EXISTS(SELECT 1 FROM public.stores WHERE id=p_store AND status='active' AND require_verified_receipts) THEN
   RAISE EXCEPTION 'Receipt verification not configured' USING ERRCODE='22023';
  END IF;
@@ -707,3 +711,34 @@ BEGIN
  RETURN code;
 END; $function$;
 REVOKE ALL ON FUNCTION velora_private.issue_paid_receipt(uuid,text,numeric) FROM PUBLIC,anon,authenticated,service_role;
+
+-- Trusted POS source cancellation; not a public RPC or an automatic loyalty reversal.
+-- velora_private.void_paid_receipt(p_store uuid, p_source text, p_total numeric)
+CREATE OR REPLACE FUNCTION velora_private.void_paid_receipt(p_store uuid,p_source text,p_total numeric)
+RETURNS jsonb
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+DECLARE receipt velora_private.issued_receipts%ROWTYPE;
+ source_key text:=upper(translate(btrim(p_source),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
+ replayed boolean;
+BEGIN
+ IF p_store IS NULL OR source_key IS NULL OR length(source_key) NOT BETWEEN 1 AND 120 OR p_total IS NULL OR p_total<=0 OR p_total>100000000 OR p_total<>round(p_total,2) THEN
+  RAISE EXCEPTION 'Invalid paid receipt' USING ERRCODE='22023';
+ END IF;
+ -- Row lock serializes source cancellation with the share lock taken by loyalty claims.
+ -- Existing receipts can be voided even after a merchant has been suspended.
+ SELECT * INTO receipt FROM velora_private.issued_receipts
+ WHERE store_id=p_store AND source_invoice_id=source_key AND amount=p_total
+ FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Receipt unavailable' USING ERRCODE='22023';END IF;
+ replayed:=receipt.voided_at IS NOT NULL;
+ IF NOT replayed THEN
+  UPDATE velora_private.issued_receipts SET voided_at=clock_timestamp()
+  WHERE verification_code=receipt.verification_code
+  RETURNING * INTO receipt;
+ END IF;
+ RETURN jsonb_build_object('success',true,'verification_code',receipt.verification_code,
+  'voided_at',receipt.voided_at,'replayed',replayed);
+END; $function$;
+REVOKE ALL ON FUNCTION velora_private.void_paid_receipt(uuid,text,numeric) FROM PUBLIC,anon,authenticated,service_role;

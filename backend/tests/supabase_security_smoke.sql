@@ -12,7 +12,7 @@ BEGIN
  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname IN ('public','velora_private') AND p.prokind='f'
  AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e');
- IF v_funcs<>76 THEN RAISE EXCEPTION 'Expected 76 application functions, got %',v_funcs;END IF;
+ IF v_funcs<>77 THEN RAISE EXCEPTION 'Expected 77 application functions, got %',v_funcs;END IF;
  SELECT count(*) INTO v_policies
  FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','velora_private');
@@ -55,6 +55,10 @@ BEGIN
     OR has_function_privilege('authenticated','velora_private.issue_paid_receipt(uuid,text,numeric)','EXECUTE')
     OR has_function_privilege('service_role','velora_private.issue_paid_receipt(uuid,text,numeric)','EXECUTE')
  THEN RAISE EXCEPTION 'Receipt issuance exposed outside trusted integration'; END IF;
+ IF has_function_privilege('anon','velora_private.void_paid_receipt(uuid,text,numeric)','EXECUTE')
+    OR has_function_privilege('authenticated','velora_private.void_paid_receipt(uuid,text,numeric)','EXECUTE')
+    OR has_function_privilege('service_role','velora_private.void_paid_receipt(uuid,text,numeric)','EXECUTE')
+ THEN RAISE EXCEPTION 'Receipt void exposed outside trusted integration'; END IF;
  IF has_table_privilege('anon','velora_private.issued_receipts','INSERT,SELECT,UPDATE,DELETE')
     OR has_table_privilege('authenticated','velora_private.issued_receipts','INSERT,SELECT,UPDATE,DELETE')
     OR has_table_privilege('service_role','velora_private.issued_receipts','INSERT,DELETE,UPDATE')
@@ -62,5 +66,5 @@ BEGIN
     OR NOT has_column_privilege('service_role','velora_private.issued_receipts','voided_at','UPDATE')
     OR has_column_privilege('service_role','velora_private.issued_receipts','amount','UPDATE')
  THEN RAISE EXCEPTION 'Unexpected issued receipt privileges'; END IF;
- RAISE NOTICE 'PASS local Supabase: 35 tables, 76 functions, 28 RLS policies, 0 exposed private tables, no unsafe sale grants, no user data';
+ RAISE NOTICE 'PASS local Supabase: 35 tables, 77 functions, 28 RLS policies, 0 exposed private tables, no unsafe sale grants, no user data';
 END $audit$;
