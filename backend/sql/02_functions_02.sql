@@ -578,6 +578,15 @@ BEGIN
     RAISE EXCEPTION 'Store not found or inactive';
   END IF;
 
+  -- Hold the active program through the debit, serializing with set_loyalty_mode.
+  -- redeem_reward_once returns completed retries before reaching this new-write guard.
+  PERFORM 1 FROM public.loyalty_programs
+  WHERE store_id = p_store_id AND is_active
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Points redemption paused' USING ERRCODE = '22023';
+  END IF;
+
   SELECT c.points_balance
   INTO v_balance
   FROM public.customers c

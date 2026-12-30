@@ -30,3 +30,8 @@ Update status after each coherent batch with verified SHA, test links, outcome a
 ## P0 enrollment validation
 - [Card change c075784](https://github.com/EchOoO97/velora-dashboard/commit/c075784). Cashier mock browser suite passed 32 scenarios across both widths. Local synthetic staging build validated 20 public files.
 - Registration now checks optional birthdays as Gregorian dates through the current UTC day before calling rate-limit or enrollment RPCs. Calendar unit checks and Edge inventory/manifest passed. Added HTTP cases for invalid days, year zero and future dates. These HTTP cases still need the disposable Edge runtime.
+
+## P0 reward protection
+- PR #3 base for this round 52a5bda passed [smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52652439919) and [checkout](https://github.com/EchOoO97/velora-dashboard/actions/runs/52652439953).
+- New redemption requests require a request UUID and an active points program. The SQL source now locks the program during a debit, while a completed request can resolve without spending again after a mode change. The POS keeps historical points visible and disables new redemptions when points are paused or unverified.
+- These are source changes only. No hosted schema or function update. External callers of redeem-reward must supply a stable request_id. Local function assembly and Edge inventory passed. Added disposable Edge checks for missing IDs, paused redemption and successful replay. Run the Edge workflow on integration PRs to verify those checks and calendar validation.

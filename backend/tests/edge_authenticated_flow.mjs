@@ -82,8 +82,11 @@ const reward=await req('/functions/v1/create-reward',
  {store_id:a,name:'QA Synthetic Free Dessert',points_required:20},anon,token);
 expect(reward,201,'Owner reward creation');
 const rewardId=reward.body.reward?.id;assert.match(rewardId||'',uuid);checks++;
-const redeem=await req('/functions/v1/redeem-reward',
- {store_id:a,customer_id:customer,reward_id:rewardId,request_id:randomUUID()},anon,token);
+const rewardBody={store_id:a,customer_id:customer,reward_id:rewardId};
+const redeemPoints=body=>req('/functions/v1/redeem-reward',body,anon,token);
+expect(await redeemPoints(rewardBody),400,'Reject missing redemption request ID');
+const redemption={...rewardBody,request_id:randomUUID()};
+const redeem=await redeemPoints(redemption);
 expect(redeem,201,'Authorized redemption');
 assert.equal(sql('SELECT points_balance FROM public.customers WHERE id='+q(customer)),'30');checks++;
 const deniedSale=await req('/functions/v1/record-sale-transaction',
@@ -94,6 +97,14 @@ assert.equal(sql('SELECT count(*) FROM public.transactions WHERE store_id='+q(b)
 const switched=await req('/functions/v1/stamp-loyalty',
  {action:'mode',store_id:a,mode:'stamps',stamps_required:3,reward_name:'QA Free Haircut'},anon,token);
 expect(switched,200,'Switch to stamps-only');
+const paused=await redeemPoints({...rewardBody,request_id:randomUUID()});
+expect(paused,409,'Stamps-only mode must protect historical points');
+assert.equal(paused.body.code,'points_paused');
+const prior=await redeemPoints(redemption);
+expect(prior,201,'Existing redemption still resolves after mode change');
+assert.equal(prior.body.replayed,true);
+assert.equal(prior.body.redemption_id,redeem.body.redemption_id);
+assert.equal(sql('SELECT count(*) FROM public.redemptions WHERE customer_id='+q(customer)),'1');
 const stampCard=await req('/functions/v1/get-customer-card',{public_token:publicToken},anon);
 expect(stampCard,200,'Stamp card with historical points');
 assert.equal(stampCard.body.card?.points_enabled,false,'points must be paused');

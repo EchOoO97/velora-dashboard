@@ -16,11 +16,18 @@ on:
       - 'backend/tests/edge_all_routes_denial.mjs'
       - 'backend/tests/write_local_edge_env.mjs'
       - '.github/workflows/backend-edge-local.yml'
+  pull_request:
+    branches: [velora-full-source-handoff]
+    paths:
+      - 'backend/supabase/**'
+      - 'backend/sql/**'
+      - 'backend/tests/edge_*.mjs'
+      - '.github/workflows/backend-edge-local.yml'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: velora-local-edge-test
+  group: velora-local-edge-test-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   edge-auth-smoke:

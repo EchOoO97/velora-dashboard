@@ -49,27 +49,34 @@ Deno.serve(async (req) => {
       return respond({ error: "Invalid session" }, 401);
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return respond({ error: "Invalid redemption data" }, 400);
+    }
 
     const storeId = body.store_id;
     const customerId = body.customer_id;
     const rewardId = body.reward_id;
     const requestId = body.request_id;
-    if (requestId !== undefined && (typeof requestId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))) return respond({error:"Invalid request ID"},400);
-
-    if (
-      typeof storeId !== "string" ||
-      typeof customerId !== "string" ||
-      typeof rewardId !== "string"
-    ) {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (typeof requestId !== "string" || !uuid.test(requestId)) {
+      return respond({ error: "Invalid request ID" }, 400);
+    }
+    if (![storeId, customerId, rewardId].every(id => typeof id === "string" && uuid.test(id))) {
       return respond({ error: "Invalid redemption data" }, 400);
     }
 
-    const args={p_store_id:storeId,p_customer_id:customerId,p_reward_id:rewardId,p_actor_id:authData.user.id};
-    const {data,error}=await adminClient.rpc(requestId?"redeem_reward_once":"redeem_reward",requestId?{...args,p_request_id:requestId}:args);
+    const {data,error} = await adminClient.rpc("redeem_reward_once", {
+      p_store_id: storeId, p_customer_id: customerId, p_reward_id: rewardId,
+      p_actor_id: authData.user.id, p_request_id: requestId,
+    });
 
     if (error) {
       const message = error.message || "";
+
+      if (error.code === "22023" && message === "Points redemption paused") {
+        return respond({ error: message, code: "points_paused" }, 409);
+      }
 
       if (message.includes("Insufficient points")) {
         return respond({ error: "Insufficient points" }, 400);

@@ -460,7 +460,9 @@ function updateRewardControls(){
   const pending=readPending(), customer=selectedCustomer;
   const reward=rewardRows.find(r=>r.id===$("rewardChoice").value);
   const valid=hasCashierContext()&&!!customer&&customer.store_id===window.veloraEmployee.store_id;
-  $("redeemReward").disabled=busy||!valid||!!pending||!reward||Number(customer?.points_balance)<Number(reward?.points_required);
+  const pointsActive=valid&&stampState?.storeId===customer.store_id&&
+    stampState.customerId===customer.customer_id&&stampState.points_enabled===true;
+  $("redeemReward").disabled=busy||!pointsActive||!!pending||!reward||Number(customer?.points_balance)<Number(reward?.points_required);
   $("retryRedemption").classList.toggle("hidden",!pending);
   $("retryRedemption").disabled=busy||!valid||pending?.customer_id!==customer?.customer_id;
 }
@@ -489,6 +491,13 @@ async function performRedemption(request){
     if(!currentCashier(epoch,employee))return;
     if(error){let message=error.message, status=error.context?.status;try{const payload=await error.context?.json?.();message=payload?.error||message}catch(_){}
       if(!currentCashier(epoch,employee))return;
+      if(status===409&&message==="Points redemption paused"){
+        sessionStorage.removeItem(key);
+        await reloadStamps();
+        if(!currentCashier(epoch,employee))return;
+        setStatus("customerStatus","استبدال النقاط متوقف حاليًا. نقاط العميل محفوظة.","bad");
+        return;
+      }
       if([400,403,404].includes(status)&&["Insufficient points","Customer not found or inactive","Reward not found","Access denied","Invalid request ID"].includes(message)){sessionStorage.removeItem(key);}
       throw Error(message||"تعذر تأكيد الاستبدال.");
     }
@@ -498,7 +507,7 @@ async function performRedemption(request){
   }catch(e){if(currentCashier(epoch,employee))setStatus("rewardStatus",e.message+(readPending()?" — استخدم استكمال الطلب السابق بدل إنشاء طلب جديد.":""),"bad")}
   finally{if(currentCashier(epoch,employee)){busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;updateSummary()}}
 }
-$("redeemReward").onclick=async()=>{if(!hasCashierContext()||busy||readPending()||!selectedCustomer)return;const reward=rewardRows.find(r=>r.id===$("rewardChoice").value);if(!reward)return;if(!confirm("استبدال "+reward.name+" مقابل "+reward.points_required+" نقطة؟"))return;await performRedemption({request_id:crypto.randomUUID(),customer_id:selectedCustomer.customer_id,reward_id:reward.id})};
+$("redeemReward").onclick=async()=>{if(!hasCashierContext()||busy||readPending()||!selectedCustomer||$("redeemReward").disabled)return;const reward=rewardRows.find(r=>r.id===$("rewardChoice").value);if(!reward)return;if(!confirm("استبدال "+reward.name+" مقابل "+reward.points_required+" نقطة؟"))return;await performRedemption({request_id:crypto.randomUUID(),customer_id:selectedCustomer.customer_id,reward_id:reward.id})};
 $("retryRedemption").onclick=async()=>{if(!hasCashierContext())return;const p=readPending();if(p)await performRedemption(p)};
 
 
@@ -523,7 +532,7 @@ async function stampInvoke(body){
 }
 async function reloadStamps(){
  const epoch=cashierEpoch,employee=window.veloraEmployee,storeId=employee?.store_id,customerId=selectedCustomer?.customer_id,v=++stampVersion;
- stampState=null;stampControls();if(!hasCashierContext()||!storeId)return;
+ stampState=null;stampControls();updateRewardControls();if(!hasCashierContext()||!storeId)return;
  try{
   const d=await stampInvoke({store_id:storeId,action:"state",customer_id:customerId??null});
   if(!currentCashier(epoch,employee)||v!==stampVersion||customerId!==selectedCustomer?.customer_id)return;
@@ -532,7 +541,8 @@ async function reloadStamps(){
   $("posMode").textContent=d.enabled?(pointsEnabled?"Hybrid · نقاط وأختام":"Stamps · الأختام"):"Points · النقاط";
   $("approve").textContent=pointsEnabled?"اعتماد وإضافة النقاط":"اعتماد الفاتورة";
   $("cashierPoints").classList.toggle("hidden",!pointsEnabled&&Number(selectedCustomer?.points_balance||0)===0);
-  $("pointRewards").classList.toggle("hidden",!pointsEnabled&&!readPending()&&Number(selectedCustomer?.points_balance||0)===0);
+  $("pointRewards").classList.toggle("hidden",!pointsEnabled&&!readPending());
+  updateRewardControls();
   $("stampInfo").textContent=customerId?"الرصيد: "+d.balance+" ختم · "+(d.stamps_required??"—")+" ختم مقابل "+(d.reward_name||"—"):"حدد العميل لعرض رصيد الأختام.";
   setStatus("stampStatus",stampPending()?"يوجد طلب سابق غير مؤكد. اختر نفس العميل واستكمل الطلب.":"");stampControls();
  }catch(e){if(currentCashier(epoch,employee)&&v===stampVersion){setStatus("stampStatus",e.message,"bad");stampControls()}}
