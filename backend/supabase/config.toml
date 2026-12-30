@@ -1,0 +1,165 @@
+# Velora portable Supabase functions snapshot (2026-12-28)
+# Run from backend/ after creating a SEPARATE local/test Supabase environment.
+# Never deploy automatically to the live production project.
+project_id = "velora-portable-local"
+
+[db]
+port = 65432
+shadow_port = 65433
+major_version = 17
+
+[functions."adjust-customer-points"]
+verify_jwt = false
+
+[functions."cancel-redemption"]
+verify_jwt = false
+
+[functions."cancel-sale-transaction"]
+verify_jwt = false
+
+[functions."card-branding"]
+verify_jwt = false
+
+[functions."cashback-loyalty"]
+verify_jwt = false
+
+[functions."cashier-get-customer"]
+verify_jwt = false
+
+[functions."create-employee"]
+verify_jwt = false
+
+[functions."create-reward"]
+verify_jwt = false
+
+[functions."enrollment-profile"]
+verify_jwt = false
+
+[functions."get-customer-card"]
+verify_jwt = false
+
+[functions."get-customer-details"]
+verify_jwt = false
+
+[functions."get-customer-report"]
+verify_jwt = false
+
+[functions."get-loyalty-settings"]
+verify_jwt = false
+
+[functions."get-redemption-details"]
+verify_jwt = false
+
+[functions."get-redemption-report"]
+verify_jwt = false
+
+[functions."get-sales-report"]
+verify_jwt = false
+
+[functions."get-store-members"]
+verify_jwt = false
+
+[functions."get-store-overview"]
+verify_jwt = false
+
+[functions."get-top-customers"]
+verify_jwt = false
+
+[functions."get-wallet-card-details"]
+verify_jwt = false
+
+[functions."list-customers"]
+verify_jwt = false
+
+[functions."list-employees"]
+verify_jwt = false
+
+[functions."list-points-history"]
+verify_jwt = false
+
+[functions."list-redemptions"]
+verify_jwt = false
+
+[functions."list-rewards"]
+verify_jwt = false
+
+[functions."list-transactions"]
+verify_jwt = false
+
+[functions."list-wallet-cards"]
+verify_jwt = false
+
+[functions."manage-points-adjustment"]
+verify_jwt = false
+
+[functions."manage-web-card"]
+verify_jwt = false
+
+[functions."membership-tiers"]
+verify_jwt = false
+
+[functions."platform-invite-owner"]
+verify_jwt = false
+
+[functions."record-sale-transaction"]
+verify_jwt = false
+
+[functions."redeem-reward"]
+verify_jwt = false
+
+[functions."referral-loyalty"]
+verify_jwt = false
+
+[functions."register-customer"]
+verify_jwt = false
+
+[functions."resolve-pending-sale"]
+verify_jwt = false
+
+[functions."search-customers"]
+verify_jwt = false
+
+[functions."set-cashier-branch"]
+verify_jwt = false
+
+[functions."smooth-endpoint"]
+verify_jwt = false
+
+[functions."smooth-tasksmooth-task"]
+verify_jwt = false
+
+[functions."stamp-loyalty"]
+verify_jwt = false
+
+[functions."store-analytics"]
+verify_jwt = false
+
+[functions."store-branches"]
+verify_jwt = false
+
+[functions."store-launch-readiness"]
+verify_jwt = false
+
+[functions."store-subscription-summary"]
+verify_jwt = false
+
+[functions."update-customer"]
+verify_jwt = true
+
+[functions."update-customer-status"]
+verify_jwt = false
+
+[functions."update-employee-role"]
+verify_jwt = false
+
+[functions."update-employee-status"]
+verify_jwt = false
+
+[functions."update-loyalty-settings"]
+verify_jwt = false
+
+[functions."update-reward"]
+verify_jwt = false
+
+[functions."update-store-member-status"]
+verify_jwt = false

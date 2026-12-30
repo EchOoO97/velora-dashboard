@@ -1,0 +1,37 @@
+name: Velora clean Supabase local database restore
+on:
+  push:
+    branches: [velora-full-source-handoff]
+    paths:
+      - 'backend/sql/**'
+      - 'backend/scripts/assemble-functions.mjs'
+      - 'backend/scripts/install-local-sql.sh'
+      - 'backend/tests/supabase_security_smoke.sql'
+      - 'backend/supabase/config.toml'
+      - '.github/workflows/backend-supabase-local.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-supabase-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.0
+      - name: Inspect installed CLI locally
+        run: |
+          supabase --version
+          supabase db --help | head -60
+      - name: Start an isolated local Supabase database
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          supabase db start
+      - name: Install and security-audit full Velora SQL on local-only database
+        run: bash backend/scripts/install-local-sql.sh

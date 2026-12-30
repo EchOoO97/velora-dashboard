@@ -1,0 +1,64 @@
+(async()=>{
+ const checks=[],errors=[];window.addEventListener('error',e=>errors.push(String(e.message)));
+ const $=id=>document.getElementById(id);
+ const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label)};
+ const get=()=>({name:$('previewName').textContent,mode:$('previewCard').dataset.mode,reward:$('previewReward').textContent});
+ try{
+ assert(document.querySelector('h1')?.textContent.includes('زيارة'),'marketing headline');
+ assert(!!$('designForm')&&!!$('previewCard'),'designer and card live');
+ assert(get().mode==='points'&&$('balanceValue').textContent==='250','default points preset');
+ assert(!$('previewStamps').hidden===false,'stamps initially hidden');
+ document.querySelector('[data-preset="barber"]').click();
+ assert(get().mode==='stamps','barber preset selects stamps');
+ assert(get().name.includes('سليم'),'barber brand populated');
+ assert(get().reward.includes('حلاقة'),'barber reward populated');
+ assert($('balanceValue').textContent==='4/6','stamp counter');
+ assert(!$('previewStamps').hidden,'stamp circles displayed');
+ document.querySelector('[data-preset="restaurant"]').click();
+ assert(get().mode==='points','restaurant preset switches to points');
+ assert(get().name.includes('5 Roosters'),'restaurant name populated');
+ $('brandName').value='<img src=x onerror=alert(1)>';
+ $('brandName').dispatchEvent(new Event('input',{bubbles:true}));
+ assert(get().name.includes('<img')&&!$('previewCard').querySelector('img'),'designer uses safe text not HTML parsing');
+ assert(!$('previewStamps').hidden===false,'points hides stamps again');
+ $('bgColor').value='#336699';$('bgColor').dispatchEvent(new Event('input',{bubbles:true}));
+ assert($('previewCard').style.getPropertyValue('--card')==='#336699','brand color reflected');
+ $('accentColor').value='#aabbcc';$('accentColor').dispatchEvent(new Event('change',{bubbles:true}));
+ assert($('previewCard').style.getPropertyValue('--cardAccent')==='#aabbcc','accent color reflected');
+ assert(!document.querySelector('form[action]'),'no fake checkout/contact form');
+ assert(!document.querySelector('a[href^="http"]'),'no external outbound marketing links');
+ assert(!document.querySelector('input[type="tel"]'),'does not collect customer phone');
+ assert($('previewCard').textContent.includes('QR تجريبي غير قابل للمسح'),'demo QR clearly non-functional');
+ const sales=$('contactChannel');
+ const contactConfigured=!!sales.dataset.whatsapp||!!sales.dataset.email;
+ if(contactConfigured){
+  assert(!sales.hidden,'authorized contact CTA shown');
+  assert(sales.getAttribute('href')==='#','no outbound address before visitor action');
+  sales.addEventListener('click',event=>event.preventDefault(),{capture:true});
+  sales.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+  const target=sales.getAttribute('href');
+  if(sales.dataset.whatsapp){
+   assert(target.startsWith('https://wa.me/'+sales.dataset.whatsapp+'?text='),'WhatsApp target is fixed to authorized channel');
+   const brief=decodeURIComponent(target.split('text=')[1]);
+   assert(brief.includes('أرغب في عرض سعر خاص')&&brief.includes('اسم البراند: <img')&&brief.includes('لون الكارت: #336699'),'current edited design shared only on click');
+  }else{
+   assert(target.startsWith('mailto:'+sales.dataset.email+'?subject='),'email target only on click');
+  }
+  assert(!$('contactChannelNotice').hidden,'visitor receives contact transfer disclosure');
+ }else{
+  assert(sales.hidden,'no contact CTA without configured official contact');
+  assert($('contactChannelNotice').hidden,'do not promise contact without official channel');
+ }
+ assert(document.documentElement.scrollWidth<=innerWidth+1,'no horizontal viewport overflow');
+ if(innerWidth===390){
+  $('menuToggle').click();
+  assert($('menuToggle').getAttribute('aria-expanded')==='true'&&$('nav').classList.contains('open'),'mobile menu opens accessibly');
+  $('nav').querySelector('a[href="#designer"]').click();
+  assert($('menuToggle').getAttribute('aria-expanded')==='false','mobile menu closes after navigation');
+ }else{
+  assert(getComputedStyle($('menuToggle')).display==='none','desktop navigation shown');
+ }
+ assert(errors.length===0,'no script errors');
+ const out=document.createElement('pre');out.id='qa-result';out.textContent=JSON.stringify({success:true,checks,viewport:innerWidth});document.body.append(out);
+ }catch(e){const out=document.createElement('pre');out.id='qa-result';out.textContent=JSON.stringify({success:false,error:e.message,checks,errors});document.body.append(out)}
+})();

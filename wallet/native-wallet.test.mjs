@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {walletView,applePassSource,googlePassObject} from './native-pass-model.mjs';
+import {upsertGoogleObject,deactivateGoogleObject,syncGoogleWallet} from './google-wallet-issuer.mjs';
+import {runWalletSync} from './sync-worker.mjs';
+
+const issuance='11111111-1111-4111-8111-111111111111',scan='a'.repeat(32);
+const snapshot=()=>({
+ issuance_id:issuance,scan_token:scan,store_name:'QA 5Roosters',
+ points_balance:230,points_enabled:true,
+ logo_url:'https://cdn.example.invalid/qa.png',
+ branding:{program_title:'QA Chicken Club',background_color:'#173a2d',
+ text_color:'#fffdfa',accent_color:'#e8bd71',cover_url:'https://cdn.example.invalid/cover.webp',
+ layout:'cover',reward_text:'QA test reward'},
+ stamps:{enabled:true,balance:3,stamps_required:8,reward_name:'QA free drink'},
+ web_token:'never-expose-this-private-web-card-token',phone:'01000000000'
+});
+test('wallet uses per-issuance serial, independent scan credential and safe localized fields',()=>{
+ const v=walletView(snapshot());
+ assert.equal(v.serial,issuance);assert.equal(v.barcode,scan);
+ assert.equal(v.fields[0].key,'points');assert.equal(v.fields[0].value,'230');
+ assert.equal(v.fields[1].key,'stamps');assert.equal(v.fields[1].value,'3 / 8');
+ assert.equal(v.logo,'https://cdn.example.invalid/qa.png');assert.equal(v.cover,'https://cdn.example.invalid/cover.webp');
+ assert.ok(!JSON.stringify(v).includes('never-expose'));assert.ok(!JSON.stringify(v).includes('01000000000'));
+});
+test('stamps-only card presents stamps first and retains historical points as secondary',()=>{
+ const s=snapshot();s.points_enabled=false;const v=walletView(s);
+ assert.equal(v.fields[0].key,'stamps');assert.equal(v.fields[1].key,'points');
+ assert.equal(v.fields[1].label,'النقاط السابقة');
+ assert.ok(v.notes.some(x=>x.key==='stamp_reward'));
+});
+test('branding and stale or invalid states fail closed without leaking URLs',()=>{
+ const s=snapshot();s.logo_url='javascript:alert(1)';s.branding.cover_url='http://insecure.test/cover.png';
+ s.branding.background_color='#fff';s.branding.text_color='bad';
+ const v=walletView(s);
+ assert.equal(v.logo,null);assert.equal(v.cover,null);
+ assert.equal(v.background,'#18382f');assert.equal(v.foreground,'#ffffff');
+ for(const change of [
+  {issuance_id:'x'.repeat(36)},{scan_token:'not-hex'},{points_balance:-2},
+  {points_balance:1.4},{points_enabled:false,stamps:{enabled:false}}
+ ])assert.throws(()=>walletView({...snapshot(),...change}));
+});
+test('Apple and Google pass projections are consistent but are not signed wallet artifacts',()=>{
+ const apple=applePassSource(snapshot(),{passTypeIdentifier:'pass.qa.velora',teamIdentifier:'A1B2C3D4E5'});
+ assert.equal(apple.pass.serialNumber,issuance);
+ assert.equal(apple.pass.barcodes[0].message,scan);
+ assert.match(apple.pass.backgroundColor,/^rgb\(/);
+ assert.equal(apple.pass.storeCard.primaryFields[0].key,'points');
+ assert.equal(apple.assets.strip,'https://cdn.example.invalid/cover.webp');
+ const google=googlePassObject(snapshot(),{issuerId:'123456',classId:'123456.velora'});
+ assert.equal(google.id,'123456.'+issuance);
+ assert.equal(google.barcode.value,scan);
+ assert.equal(google.state,'ACTIVE');
+ assert.equal(google.textModulesData[0].id,'points');
+ assert.ok(!JSON.stringify(google).includes('never-expose'));
+ assert.throws(()=>applePassSource(snapshot(),{passTypeIdentifier:'invalid',teamIdentifier:'XX'}));
+ assert.throws(()=>googlePassObject(snapshot(),{issuerId:'bad',classId:'bad'}));
+});
+const ok=data=>({ok:true,status:200,json:async()=>data});
+const missing={ok:false,status:404,json:async()=>({})};
+test('Google object update is class-scoped and never overwrites an unrelated class',async()=>{
+ const object=googlePassObject(snapshot(),{issuerId:'123456',classId:'123456.velora'});
+ const calls=[];const fetcher=async(url,opts)=>{
+  calls.push({url,method:opts?.method||'GET',body:opts?.body});
+  return opts?.method==='PUT'?ok({}):ok({classId:object.classId});
+ };
+ assert.equal(await upsertGoogleObject(object,'temporary-test-access',fetcher),object.id);
+ assert.deepEqual(calls.map(x=>x.method),['GET','PUT']);
+ assert.equal(JSON.parse(calls[1].body).barcode.value,scan);
+ await assert.rejects(()=>upsertGoogleObject(object,'temporary-test-access',async()=>ok({classId:'different.class'})),/mismatch/);
+});
+test('Google object missing GET creates once; raced POST 409 re-checks and updates',async()=>{
+ const object=googlePassObject(snapshot(),{issuerId:'123456',classId:'123456.velora'});
+ let index=0;const calls=[];
+ const fetcher=async(url,opts)=>{
+  const method=opts?.method||'GET';calls.push(method);
+  if(index++===0)return missing;
+  if(method==='POST')return {ok:false,status:409,json:async()=>({})};
+  return method==='PUT'?ok({}):ok({classId:object.classId});
+ };
+ assert.equal(await upsertGoogleObject(object,'qa',fetcher),object.id);
+ assert.deepEqual(calls,['GET','POST','GET','PUT']);
+ const fresh=[];const create=async(url,opts)=>{fresh.push(opts?.method||'GET');return fresh.length===1?missing:ok({})};
+ assert.equal(await upsertGoogleObject(object,'qa',create),object.id);
+ assert.deepEqual(fresh,['GET','POST']);
+});
+test('Google deactivation checks class, uses INACTIVE patch, treats missing object as already revoked',async()=>{
+ const id='123456.'+issuance,path=[];
+ const fetcher=async(url,opts)=>{
+  path.push({method:opts?.method||'GET',body:opts?.body,url});
+  return opts?.method==='PATCH'?ok({}):ok({classId:'123456.velora'});
+ };
+ assert.equal(await deactivateGoogleObject(id,'123456.velora','qa',fetcher),id);
+ assert.deepEqual(path.map(x=>x.method),['GET','PATCH']);
+ assert.deepEqual(JSON.parse(path[1].body),{state:'INACTIVE'});
+ assert.equal(await deactivateGoogleObject(id,'123456.velora','qa',async()=>missing),id);
+ await assert.rejects(()=>deactivateGoogleObject(id,'123456.velora','qa',async()=>ok({classId:'other'})),/mismatch/);
+});
+test('Google sync refuses malformed revocation issuance and disabled issuer before signing',async()=>{
+ for(const bad of [
+  'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  '1'.repeat(35)+'-',
+  '../../123456',
+  '123456'
+ ]){
+  await assert.rejects(()=>syncGoogleWallet({active:false,issuance_id:bad},
+   {enabled:true,issuerId:'123456',classId:'123456.velora'},async()=>{throw Error('Should not call network')}),/Invalid issuer or issuance/);
+ }
+ await assert.rejects(()=>syncGoogleWallet({active:false,issuance_id:issuance},
+  {enabled:false,issuerId:'123456',classId:'123456.velora'}),/not enabled/);
+});
+test('wallet sync worker acknowledges success and failure without exposing private snapshots',async()=>{
+ const job={issuance_id:issuance,lease_id:'lease-qa',digest:'sha-qa',snapshot:{active:false,issuance_id:issuance,scan_token:scan}};
+ let claims=0;const calls=[];
+ const db={rpc:async(name,args)=>{
+  calls.push({name,args});
+  if(name==='claim_wallet_sync')return {data:claims++===0?[job]:[]};
+  if(name==='finish_wallet_sync')return {data:true};
+  throw Error('Unknown RPC');
+ }};
+ const result=await runWalletSync(db,'google',async s=>assert.equal(s.issuance_id,issuance),5);
+ assert.deepEqual(result,{processed:1,confirmed:1,failed:0,leaseLost:0});
+ assert.equal(calls[1].args.p_success,true);
+ let claims2=0;
+ const db2={rpc:async(name,args)=>name==='claim_wallet_sync'?
+  {data:claims2++===0?[job]:[]}:{data:true}};
+ const failed=await runWalletSync(db2,'apple',async()=>{throw Error('credential leak not logged')},2);
+ assert.deepEqual(failed,{processed:1,confirmed:0,failed:1,leaseLost:0});
+ assert.equal(calls.filter(x=>x.name==='finish_wallet_sync').length,1);
+});
+test('wallet sync invalid configuration and lost leases fail safe',async()=>{
+ const db={rpc:async(name)=>name==='claim_wallet_sync'?
+  {data:[{issuance_id:issuance,lease_id:'lease',digest:'d',snapshot:{active:false}}]}:{data:false}};
+ assert.deepEqual(await runWalletSync(db,'google',async()=>{},1),{processed:1,confirmed:0,failed:0,leaseLost:1});
+ await assert.rejects(()=>runWalletSync(db,'stripe',async()=>{},1),/Invalid wallet sync configuration/);
+ await assert.rejects(()=>runWalletSync(db,'google',async()=>{},21),/Invalid wallet sync configuration/);
+ await assert.rejects(()=>runWalletSync({rpc:async()=>({error:{message:'mock'}})},'google',async()=>{},1),/claim failed/);
+});

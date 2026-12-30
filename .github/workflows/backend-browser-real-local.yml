@@ -1,0 +1,70 @@
+name: Velora real local merchant browser acceptance
+on:
+  push:
+    branches: [velora-full-source-handoff]
+    paths:
+      - 'backend/tests/browser_real_local.mjs'
+      - 'backend/tests/platform_browser_real_local.mjs'
+      - 'backend/tests/platform_browser.scenario.js'
+      - 'index.html'
+      - 'assets/platform-admin.js'
+      - 'assets/platform-admin.css'
+      - 'tests/chrome-driver.mjs'
+      - 'backend/scripts/install-local-sql.sh'
+      - 'scripts/store-session-hardening.mjs'
+      - 'scripts/store-points-adjustment.mjs'
+      - 'store-dashboard.html'
+      - 'velora-ui.css'
+      - '.github/workflows/backend-browser-real-local.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.0
+      - name: Start disposable local Auth and database
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${DATABASE_URL:-}"
+          supabase start
+      - name: Install schema into local-only Supabase
+        run: bash backend/scripts/install-local-sql.sh
+      - name: Configure and start local Edge Functions
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          node tests/write_local_edge_env.mjs /tmp/velora-browser-edge.env
+          supabase functions serve --env-file /tmp/velora-browser-edge.env > "$RUNNER_TEMP/velora-browser-edge.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/velora-browser-edge.pid"
+          for attempt in $(seq 1 45); do
+            if curl -sS --max-time 3 -o /dev/null http://127.0.0.1:54321/functions/v1/record-sale-transaction; then exit 0; fi
+            if ! kill -0 "$(cat "$RUNNER_TEMP/velora-browser-edge.pid")" 2>/dev/null; then
+              echo "Local Edge stopped" >&2; tail -n 30 "$RUNNER_TEMP/velora-browser-edge.log" >&2; exit 1
+            fi
+            sleep 2
+          done
+          echo "Local Edge startup failed" >&2
+          tail -n 30 "$RUNNER_TEMP/velora-browser-edge.log" >&2
+          exit 1
+      - name: Install exact browser SDK version (only in temporary runner folder)
+        run: |
+          set -euo pipefail
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/velora-browser-sdk" @supabase/supabase-js@2.121.0
+          test -s "$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
+      - name: Test real browser login, tenant dashboard, invoice, member and logout
+        run: |
+          set -euo pipefail
+          export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
+          node backend/tests/browser_real_local.mjs
+          node backend/tests/platform_browser_real_local.mjs

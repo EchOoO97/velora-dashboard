@@ -1,0 +1,180 @@
+// Acceptance of actual cashier browser -> Supabase Auth -> Edge -> PostgreSQL.
+// Explicit hard-stop unless Supabase API is disposable localhost.
+import assert from 'node:assert/strict';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {execFileSync} from 'node:child_process';
+import {runChromePage} from '../../tests/chrome-driver.mjs';
+import {localStatus} from './write_local_edge_env.mjs';
+
+const {api,anon,service}=localStatus();
+assert.equal(api,'http://127.0.0.1:54321','Local Supabase is mandatory');
+const base=process.env.RUNNER_TEMP||'/tmp';
+const umdPath=process.env.VELORA_LOCAL_SUPABASE_UMD;
+assert.ok(umdPath?.startsWith(base+'/velora-browser-sdk/node_modules/')&&umdPath.endsWith('/supabase.js'),
+ 'Only local pinned client bundle permitted');
+const umd=readFileSync(umdPath,'utf8');assert.ok(umd.length>100000);
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function post(path,body,key,token){
+ const url=api+path,headers={apikey:key,'Content-Type':'application/json'};
+ if(token)headers.Authorization='Bearer '+token;
+ const r=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),
+  redirect:'manual',signal:AbortSignal.timeout(25000)});
+ assert.equal(r.url,url);return {status:r.status,data:await r.json()};
+}
+function sql(query){
+ return execFileSync('docker',['exec','-i','supabase_db_velora-portable-local','psql',
+  '-U','postgres','-d','postgres','-X','-v','ON_ERROR_STOP=1','-At'],
+ {input:query,encoding:'utf8',timeout:15000,stdio:['pipe','pipe','pipe']}).trim();
+}
+const store='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1';
+const email='qa-cashier-real-'+randomUUID()+'@example.invalid',password=randomBytes(28).toString('hex');
+const created=await post('/auth/v1/admin/users',{email,password,email_confirm:true},service,service);
+assert.ok([200,201].includes(created.status),'Local test owner created');
+const owner=created.data.id||created.data.user?.id;assert.match(owner,uuid);
+const auth=await post('/auth/v1/token?grant_type=password',{email,password},anon);
+assert.equal(auth.status,200,'Local Auth works');
+sql("INSERT INTO public.profiles(id,platform_role) VALUES ('"+owner+"','user') ON CONFLICT(id) DO NOTHING;\n"
+ +"INSERT INTO public.stores(id,name,slug,status) VALUES ('"+store+"','QA Real POS Store','qa-real-pos-store','active');\n"
+ +"INSERT INTO public.store_members(store_id,user_id,role,status) VALUES ('"+store+"','"+owner+"','owner','active');\n"
+ +"INSERT INTO public.loyalty_programs(store_id,name,points_per_currency,currency) VALUES ('"+store+"','QA Points',1,'EGP');");
+const registered=await post('/functions/v1/register-customer',{
+ store_slug:'qa-real-pos-store',full_name:'QA Real Cashier Member',phone:'01098880001'
+},anon);
+assert.equal(registered.status,201,'Local customer registration');
+const publicToken=registered.data.public_token;
+assert.match(publicToken,/^[a-f0-9]{32}$/i,'Test wallet credential');
+
+let html=readFileSync(new URL('../../velora-cashier-pos.html',import.meta.url),'utf8');
+const prod='https://tmxdujzbhbygywxccoye.supabase.co';
+const pub='sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6';
+assert.equal(html.split(prod).length,2,'Only one production URL in source');
+assert.equal(html.split(pub).length,2,'Only one browser publishable key in source');
+html=html.replace(prod,api).replace(pub,anon);
+assert.ok(!html.includes(prod)&&!html.includes(pub),'No production backend in test HTML');
+const scripts=[
+ ['https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js','/__qa/inert-qrcode.js'],
+ ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','/__qa/inert-tesseract.js'],
+ ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0','/__qa/supabase.js']
+];
+for(const [from,to] of scripts){
+ assert.equal(html.split(from).length,2,'Expected exact external script: '+from);
+ html=html.replace(from,to);
+}
+html=html.replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'');
+html=html.replace('</body>','<script defer src="/__qa/real-pos.js"></script></body>');
+const scenario=readFileSync(new URL('./cashier_real_local.scenario.js',import.meta.url),'utf8');
+const files=new Map([
+ ['/velora-cashier-pos.html',['text/html',html]],
+ ['/__qa/supabase.js',['application/javascript',umd]],
+ ['/__qa/inert-qrcode.js',['application/javascript','/* Camera not used in this test. */']],
+ ['/__qa/inert-tesseract.js',['application/javascript','/* OCR not used in this test. */']],
+ ['/__qa/real-pos.js',['application/javascript',scenario]]
+]);
+// Serve the real customer page and controller, changing only its local test endpoint.
+let cardHtml=readFileSync(new URL('../../card.html',import.meta.url),'utf8');
+let cardJs=readFileSync(new URL('../../assets/member-card.js',import.meta.url),'utf8');
+assert.equal(cardJs.split(prod).length,2);
+assert.equal(cardJs.split(pub).length,2);
+cardJs=cardJs.replace(prod,api).replace(pub,anon);
+assert.ok(!cardJs.includes(prod)&&!cardJs.includes(pub));
+const qrUrl='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+assert.equal(cardHtml.split(qrUrl).length,2);
+cardHtml=cardHtml.replace(qrUrl,'/__qa/card-qr.js').replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'');
+cardHtml=cardHtml.replace('</body>','<script defer src="/__qa/real-card.js"></script></body>');
+files.set('/card.html',['text/html',cardHtml]);
+files.set('/assets/member-card.js',['application/javascript',cardJs]);
+files.set('/velora-ui.css',['text/css',readFileSync(new URL('../../velora-ui.css',import.meta.url),'utf8')]);
+// No fake card API; only the external QR renderer is disabled. Physical scanning remains separate.
+files.set('/__qa/card-qr.js',['application/javascript','/* QR library unavailable in isolated browser test. */']);
+files.set('/__qa/real-card.js',['application/javascript',`
+(async()=>{
+ const checks=[];
+ const check=(v,label)=>{if(!v)throw Error(label);checks.push(label)};
+ const $=id=>document.getElementById(id);
+ const expected=window.__QA_EXPECTED_POINTS;
+ const ready=async()=>{
+  for(let i=0;i<300;i++){
+   if(!$('card').hidden&&$('loading').hidden&&!$('refreshCard').disabled)return;
+   if($('error').style.display==='block')throw Error('Card API or render failed');
+   await new Promise(r=>setTimeout(r,75));
+  }
+  throw Error('Card load timeout');
+ };
+ const points=()=>Number($('headerBalanceValue').textContent.replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632)));
+ try{
+  await ready();
+  check(points()===expected,'Customer card header matches persisted points');
+  check($('customer').textContent==='QA Real Cashier Member','Correct customer name');
+  check($('store').textContent==='QA Real POS Store','Correct store');
+  check(!$('qrPanel').hidden&&!$('copyMemberCode').hidden,'QR area and copy fallback available');
+  $('refreshCard').click();await ready();
+  check(points()===expected,'Refresh preserves actual backend balance');
+  check(document.documentElement.scrollWidth<=window.innerWidth+1,'No horizontal overflow');
+  const result=document.createElement('pre');result.id='qa-result';result.textContent=JSON.stringify({success:true,checks});document.body.append(result);
+ }catch(e){const result=document.createElement('pre');result.id='qa-result';result.textContent=JSON.stringify({success:false,checks,error:e.message});document.body.append(result);}
+})();
+`]);
+async function checkMemberCard(token,width,points){
+ assert.match(token,/^[a-f0-9]{32}$/i);
+ const origin='http://127.0.0.1:'+server.address().port;
+ const result=await runChromePage(origin+'/card.html#token='+token,{
+  width,height:width===390?844:1000,timeout:40000,startupTimeout:35000,commandTimeout:30000,
+  preloadScript:'window.__QA_EXPECTED_POINTS='+points+';',
+  interceptRequest:req=>{
+   const u=new URL(req.url);
+   if(u.origin===origin||u.origin===api)return null;
+   return {statusCode:403,body:'External request blocked'};
+  }
+ });
+ assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
+ assert.equal(result.actualWidth,width);
+ assert.equal(result.checks.length,6);
+ console.log('PASS REAL CUSTOMER CARD '+width+' '+points+' points: '+result.checks.join('; '));
+}
+const server=createServer((req,res)=>{
+ const p=new URL(req.url,'http://127.0.0.1').pathname;
+ const file=files.get(p);if(!file){res.statusCode=404;res.end();return}
+ res.setHeader('Content-Type',file[0]+'; charset=utf-8');
+ res.setHeader('Cache-Control','no-store');res.end(file[1]);
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+try{
+ for(const width of [1440,390]){
+  // Every viewport must receive a fresh wallet and ledger, never an earlier result.
+  if(width===390){
+   // Remove only TEST transactions for this fixture, using a new synthetic customer
+   // rather than altering previously booked points or private ledger rows.
+   const second=await post('/functions/v1/register-customer',{
+    store_slug:'qa-real-pos-store',full_name:'QA Real Cashier Member',phone:'01098880002'
+   },anon);
+   assert.equal(second.status,201);
+   files.set('/__qa/real-pos.js',['application/javascript',scenario.replace(
+    "'QA-REAL-POS-001'","'QA-REAL-POS-002'")]);
+   // Hand off the new public token below.
+   globalThis.currentToken=second.data.public_token;
+  }
+  const token=width===390?globalThis.currentToken:publicToken;
+  await checkMemberCard(token,width,0);
+  const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/velora-cashier-pos.html',
+   {width,height:width===390?844:1000,timeout:85000,startupTimeout:35000,commandTimeout:30000,resultViaConsole:true,
+    expectedConfirmText:'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟',
+    preloadScript:'window.__LOCAL_CASHIER_FIXTURE='+JSON.stringify({email,password,store,token})+';'});
+  assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
+  assert.equal(result.actualWidth,width,'Browser viewport');
+  assert.ok(result.checks.length>=9,'Expected actual POS journey assertions');
+  // Check the customer's public web card independently of the cashier DOM.
+  const card=await post('/functions/v1/get-customer-card',{public_token:token},anon);
+  assert.equal(card.status,200,'Customer web card remains accessible after checkout');
+  assert.equal(Number(card.data.card?.points_balance),45,'Customer-facing card reflects actual sale');
+  await checkMemberCard(token,width,45);
+  console.log('PASS PUBLIC WEB CARD '+width+': persisted 45 points after browser checkout');
+  console.log('PASS REAL LOCAL CASHIER '+width+': '+result.checks.join('; '));
+ }
+ // Verify database effect after both independent device-sized browser journeys.
+ assert.equal(sql("SELECT count(*) FROM public.transactions WHERE store_id='"+store+"' AND status='completed'"),'2',
+  'One completed invoice per browser viewport');
+ assert.equal(sql("SELECT coalesce(sum(points_earned),0) FROM public.transactions WHERE store_id='"+store+"'"),'90',
+  '90 points across two independent sales');
+}finally{await new Promise(resolve=>server.close(resolve))}
