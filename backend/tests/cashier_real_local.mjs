@@ -150,10 +150,39 @@ const server=createServer((req,res)=>{
  res.setHeader('Cache-Control','no-store');res.end(file[1]);
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const origin='http://127.0.0.1:'+server.address().port;
+// Discard one successful response only after the real server has committed it.
+// No synthetic API success, invoice ID or balance is supplied to the POS.
+function loseFirstReceipt(){
+ const send=window.fetch.bind(window);
+ window.__saleReplies=[];
+ window.fetch=async(...args)=>{
+  const response=await send(...args);
+  if(response.ok&&new URL(response.url).pathname==='/functions/v1/record-sale-transaction'){
+   const receipt=await response.clone().json();
+   if(receipt.success){
+    window.__saleReplies.push(receipt.replayed);
+    if(window.__saleReplies.length===1)throw new TypeError('Simulated lost receipt');
+   }
+  }
+  return response;
+ };
+}
+async function runPos(width,fixture,confirmations){
+ const result=await runChromePage(origin+'/velora-cashier-pos.html',{
+  width,height:width===390?844:1000,timeout:85000,startupTimeout:35000,commandTimeout:30000,resultViaConsole:true,
+  expectedConfirmText:confirmations,
+  preloadScript:'window.__LOCAL_CASHIER_FIXTURE='+JSON.stringify(fixture)+';'+
+   (fixture.phase==='recovery'?'('+loseFirstReceipt.toString()+')();':'')
+ });
+ assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
+ assert.equal(result.actualWidth,width,'Browser viewport');
+ console.log('PASS REAL LOCAL CASHIER '+width+' '+fixture.phase+': '+result.checks.join('; '));
+ return result;
+}
 try{
  for(const width of [1440,390]){
   // Every viewport must receive a fresh wallet and ledger, never an earlier result.
-  const origin='http://127.0.0.1:'+server.address().port;
   const signup=await runChromePage(origin+'/register.html?store=qa-real-pos-store',{
    width,height:width===390?844:1000,timeout:40000,
    interceptRequest:req=>[origin,api].includes(new URL(req.url).origin)?null:{statusCode:403,body:'Blocked'}
@@ -163,15 +192,7 @@ try{
   const token=signup.token;
   await checkMemberCard(token,width,0);
   async function cashier(phase,member,confirmations){
-   const result=await runChromePage(origin+'/velora-cashier-pos.html',{
-    width,height:width===390?844:1000,timeout:85000,startupTimeout:35000,commandTimeout:30000,resultViaConsole:true,
-    expectedConfirmText:confirmations,
-    preloadScript:'window.__LOCAL_CASHIER_FIXTURE='+JSON.stringify({email,password,store,token:member,phase})+';'
-   });
-   assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
-   assert.equal(result.actualWidth,width,'Browser viewport');
-   console.log('PASS REAL LOCAL CASHIER '+width+' '+phase+': '+result.checks.join('; '));
-   return result;
+   return runPos(width,{email,password,store,token:member,phase},confirmations);
   }
   const result=await cashier('sale',token,'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟');
   assert.ok(result.checks.length>=9,'Expected actual POS journey assertions');
@@ -208,4 +229,35 @@ try{
   'One completed invoice per browser viewport');
  assert.equal(sql("SELECT coalesce(sum(points_earned),0) FROM public.transactions WHERE store_id='"+store+"'"),'90',
   '90 points across two independent sales');
+ // Keep the owner paths above and independently sign in as a restricted cashier.
+ const staff={email:'qa-pos-staff-'+randomUUID()+'@example.invalid',password:randomBytes(28).toString('hex')};
+ const account=await post('/auth/v1/admin/users',{...staff,email_confirm:true},service,service);
+ assert.ok([200,201].includes(account.status));
+ const actor=account.data.id||account.data.user?.id,branch=randomUUID();
+ assert.match(actor,uuid);
+ sql(`INSERT INTO public.profiles(id,platform_role) VALUES ('${actor}','user') ON CONFLICT(id) DO NOTHING;
+  INSERT INTO public.store_members(store_id,user_id,role,status) VALUES ('${store}','${actor}','cashier','active');
+  INSERT INTO public.store_branches(id,store_id,code,name) VALUES
+   ('${branch}','${store}','allowed','QA Assigned'),('${randomUUID()}','${store}','other','QA Other');
+  SELECT public.set_cashier_branch('${store}','${owner}','${actor}','${branch}');`);
+ for(const width of [1440,390]){
+  const registration=await post('/functions/v1/register-customer',{
+   store_slug:'qa-real-pos-store',full_name:'QA Real Cashier Member',phone:width===390?'01098880004':'01098880003'
+  },anon);
+  assert.equal(registration.status,201,'Isolated cashier retry member');
+  const token=registration.data.public_token;
+  await runPos(width,{...staff,store,token,branch,phase:'recovery'},[
+   'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟','استكمال طلب الفاتورة QA-RETRY-'+width+' بقيمة 45؟'
+  ]);
+  await checkMemberCard(token,width,45,0);
+  assert.equal(sql(`SELECT count(*) FROM public.transactions t
+    JOIN velora_private.sale_requests r ON r.transaction_id=t.id AND r.store_id=t.store_id
+    JOIN public.points_ledger l ON l.transaction_id=t.id AND l.store_id=t.store_id
+    WHERE t.store_id='${store}' AND t.reference_number='QA-RETRY-${width}' AND t.status='completed'
+      AND t.branch_id='${branch}' AND r.branch_id=t.branch_id AND r.actor_id='${actor}'
+      AND r.customer_id=t.customer_id AND l.customer_id=t.customer_id AND l.points_change=45
+      AND t.points_earned=45 AND t.amount=45`),'1','One assigned cashier receipt, request and ledger entry');
+ }
+ assert.equal(sql(`SELECT count(*) FROM public.transactions WHERE store_id='${store}'`),'4','No extra invoice on retry');
+ console.log('PASS BRANCH RETRY both widths: simulated receipt loss, real cashier, one credit per sale');
 }finally{await new Promise(resolve=>server.close(resolve))}

@@ -2,8 +2,13 @@
 2026-12-30 Cairo. Web MVP release candidate, NOT approved production. Integration velora-full-source-handoff, draft PR #2 open/unmerged. Code snapshot 4679c4e4c502e0fd5637be99ad9cda5e0327e68f. Recheck HEAD/CI each task.
 
 ## Latest development evidence — [draft PR #3](https://github.com/EchOoO97/velora-dashboard/pull/3)
+[72558ea](https://github.com/EchOoO97/velora-dashboard/commit/72558ea) on integration base 7384fdd passed [smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52657414003), [Chrome with temporary Supabase](https://github.com/EchOoO97/velora-dashboard/actions/runs/52657413913) and [Edge](https://github.com/EchOoO97/velora-dashboard/actions/runs/52657413912). Both 390 and 1440 verified hybrid checkout, QR rotation, separate stamp redemption, merchant activity, public enrollment URL and poster link, superadmin registry, private agreements view and logout. Edge passed 33 no-write, 69 authenticated, 151 ledger, 26 concurrency and 147 negative authentication checks.
+
+Added a separate branch-assigned cashier test after the owner tests. It drops one real completed sale response in the browser, then checks explicit retry, real replay, ledger, branch, actor and card. Await that commit's CI. This simulates response loss only. Hosted staging, physical camera/OCR and live pilot approval remain open.
+
+## Earlier snapshots
 [ee5c73b](https://github.com/EchOoO97/velora-dashboard/commit/ee5c73b) against integration 7384fdd passed [smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52651971008) and [disposable Supabase checkout](https://github.com/EchOoO97/velora-dashboard/actions/runs/52651971086). Browser enrollment at 1440 and 390 (Arabic digits on mobile), real Auth, Edge and SQL, matching QR pixels before and after refresh, two independent 45 EGP invoices and 90 points total. Cashier input supplied programmatically. Separate Chromium poster decode passed both widths. No physical camera or hosted staging evidence.
-Next verify the new negative registration HTTP cases with local Edge and extend the real browser journey to branding, reward, stamp and reissue. Earlier checklist below reflects the handoff snapshot.
+Subsequent registration and hybrid coverage is recorded below. The following handoff checklist is historical.
 
 ## Verified
 - [Real cashier + customer card Chrome run 52649064196](https://github.com/EchOoO97/velora-dashboard/actions/runs/52649064196) PASS on snapshot. Logs: actual disposable Auth+Edge+SQL, two widths 1440/390; correct store/customer, 0 points before and 45 after confirmed EGP 45 checkout, refresh, no horizontal overflow, persisted ledger and logout. Two independent sales and 90 points. QR renderer disabled in real-backend harness; not physical camera evidence.
@@ -12,7 +17,7 @@ Next verify the new negative registration HTTP cases with local Edge and extend 
 - [Portable source QA 52649064143](https://github.com/EchOoO97/velora-dashboard/actions/runs/52649064143) PASS. Private save-card-link feature implemented with clipboard fallback and revocation scrub; [smoke 52649064142](https://github.com/EchOoO97/velora-dashboard/actions/runs/52649064142) in progress at snapshot; verify latest.
 - Marketing, branding, owner/admin/cashier/member UI implemented with prior browser acceptance, some mocked. Hosted staging NOT verified. Vercel build success is not operational tenant proof; previous SSO and quota blockers. Wallet NOT enabled.
 
-## P0 remaining
+## P0 at handoff
 1. Check latest CI and confirm private link regression; fix failures without weakening tests.
 2. Genuine QR generation/decoding; actual enrollment UI against disposable backend, branding, full real card refresh/stamps/reward/reissue journey. Validate calendar birthdays and abuse controls.
 3. Physical mobile scan, camera/OCR with synthetic cards/receipts; headless viewport is not a physical phone.

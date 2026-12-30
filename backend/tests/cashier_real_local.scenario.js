@@ -22,10 +22,17 @@
   stage('login_submitting');
   $('veloraLoginBtn').click();
   await wait(()=>window.veloraEmployee?.branchReady&&$('cashierStore')&&
-   $('veloraLogin').style.display==='none'&&!document.querySelector('.wrap').inert,'verified owner admission');
-  stage('owner_authenticated');
+   $('veloraLogin').style.display==='none'&&!document.querySelector('.wrap').inert,'verified staff admission');
+  stage('staff_authenticated');
   assert(window.veloraEmployee.store_id===fixture.store,'actual tenant scoped via Supabase Auth');
   assert($('cashierStore').options.length===1,'only authorized active store visible');
+  const recovery=fixture.phase==='recovery';
+  if(recovery){
+   const branch=$('cashierBranch');
+   assert(window.veloraEmployee.role==='cashier'&&window.veloraEmployee.branch_id===fixture.branch,'restricted cashier assignment');
+   assert(branch.disabled&&branch.value===fixture.branch&&
+    [...branch.options].filter(option=>option.value).length===1,'only assigned branch visible and locked');
+  }else assert(window.veloraEmployee.role==='owner','owner POS login');
   stage('qr_ready');
   $('tokenInput').value='https://any-brand.example.invalid/card.html#token='+fixture.token;
   $('loadCustomer').click();
@@ -59,7 +66,7 @@
    stage('qr_customer_resolved');
    $('manualInvoice').click();
    await wait(()=>!$('review').classList.contains('hidden'),'manual invoice');
-   $('invoiceNumber').value='QA-REAL-POS-'+innerWidth;
+   $('invoiceNumber').value=(recovery?'QA-RETRY-':'QA-REAL-POS-')+innerWidth;
    $('invoiceNumber').dispatchEvent(new Event('input',{bubbles:true}));
    $('invoiceTotal').value='45';
    $('invoiceTotal').dispatchEvent(new Event('input',{bubbles:true}));
@@ -70,8 +77,17 @@
    assert(/[٤4][٥5]/.test($('pointsEstimate').textContent),'points estimate from live program, allowing Arabic numerals: '+$('pointsEstimate').textContent);
    stage('sale_approval_submitting');
    $('approve').click();
-   await wait(()=>$('approvalStatus').textContent.includes('تم اعتماد الفاتورة')&&
+   if(recovery){
+    await wait(()=>!$('retrySale').disabled&&!$('retrySale').classList.contains('hidden')&&
+     $('approvalStatus').textContent.includes('تعذر التأكيد'),'recoverable lost response');
+    assert(window.__saleReplies.length===1&&window.__saleReplies[0]===false,'server committed before simulated response loss');
+    assert($('approve').disabled&&$('points').textContent.trim()==='0','unconfirmed invoice blocked without optimistic points');
+    $('retrySale').click();
+   }
+   await wait(()=>$('approvalStatus').textContent.includes(recovery?'تم تأكيد الطلب السابق بدون تكرار':'تم اعتماد الفاتورة')&&
     $('points').textContent.trim()==='45'&&!$('loadCustomer').disabled,'real Edge recorded invoice');
+   if(recovery)assert(window.__saleReplies.length===2&&window.__saleReplies[1]===true&&
+    $('retrySale').classList.contains('hidden')&&$('saleResolution').classList.contains('hidden'),'one replay clears pending receipt');
    assert($('approvalStatus').textContent.includes('النقاط المكتسبة'),'real approved receipt displays points');
    assert($('points').textContent.trim()==='45','real browser balance updated once');
    stage('sale_approved');
