@@ -1,0 +1,19 @@
+# PROJECT_STATUS.md — Velora handoff
+2026-12-30 Cairo. Web MVP release candidate, NOT approved production. Integration velora-full-source-handoff, draft PR #2 open/unmerged. Code snapshot 4679c4e4c502e0fd5637be99ad9cda5e0327e68f. Recheck HEAD/CI each task.
+
+## Verified
+- [Real cashier + customer card Chrome run 52649064196](https://github.com/EchOoO97/velora-dashboard/actions/runs/52649064196) PASS on snapshot. Logs: actual disposable Auth+Edge+SQL, two widths 1440/390; correct store/customer, 0 points before and 45 after confirmed EGP 45 checkout, refresh, no horizontal overflow, persisted ledger and logout. Two independent sales and 90 points. QR renderer disabled in real-backend harness; not physical camera evidence.
+- [Local Edge run 52647636580](https://github.com/EchOoO97/velora-dashboard/actions/runs/52647636580) PASS at f78a4f36e5313b75e75e0fb390c8030966ace5c7: registration validation, points, stamps, rewards, QR reissue/disable, isolation, concurrency. Arabic digits supported in code; twelve new malformed cases.
+- [Clean SQL 52647636602](https://github.com/EchOoO97/velora-dashboard/actions/runs/52647636602) and [source security 52647636671](https://github.com/EchOoO97/velora-dashboard/actions/runs/52647636671) PASS at f78a4f3. [147 negative HTTP cases](https://github.com/EchOoO97/velora-dashboard/actions/runs/52353485394) across 49 protected endpoints earlier. Not independent security audit.
+- [Portable source QA 52649064143](https://github.com/EchOoO97/velora-dashboard/actions/runs/52649064143) PASS. Private save-card-link feature implemented with clipboard fallback and revocation scrub; [smoke 52649064142](https://github.com/EchOoO97/velora-dashboard/actions/runs/52649064142) in progress at snapshot; verify latest.
+- Marketing, branding, owner/admin/cashier/member UI implemented with prior browser acceptance, some mocked. Hosted staging NOT verified. Vercel build success is not operational tenant proof; previous SSO and quota blockers. Wallet NOT enabled.
+
+## P0 remaining
+1. Check latest CI and confirm private link regression; fix failures without weakening tests.
+2. Genuine QR generation/decoding; actual enrollment UI against disposable backend, branding, full real card refresh/stamps/reward/reissue journey. Validate calendar birthdays and abuse controls.
+3. Physical mobile scan, camera/OCR with synthetic cards/receipts; headless viewport is not a physical phone.
+4. Separate free staging if safely available and approved. No production reuse. Exact origin/project manifest, Auth, CORS, CSP, tenant isolation, owner/cashier/member acceptance; document cost/access blockers.
+5. Pilot with approved test brand, branch/employee onboarding, points and stamps, replay/redeem/reissue, printed QR. Mecca printing shop proposed, not an authorized live tenant.
+6. Review security advisors: 5 SECURITY DEFINER warnings, leaked-password protection disabled, 19 private-schema RLS informational notices; OTP/CAPTCHA absent; aggregate upload limits/dependency pins; privacy and official contact/invitation delivery. Do not arbitrarily change grants or settings.
+7. First ten stores after verified pilot and approval. Private negotiated deals only. Apple/Google Wallet later with credentials/signing/approval.
+Update status after each coherent batch with verified SHA, test links, outcome and next task. Never expose credentials/PII/private contract amounts. No automatic main merge or production deployment. Pause old scheduled writer before Codex takes over.
