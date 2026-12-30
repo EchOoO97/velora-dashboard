@@ -102,6 +102,11 @@ try{
   assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
   assert.equal(result.actualWidth,width,'Browser viewport');
   assert.ok(result.checks.length>=9,'Expected actual POS journey assertions');
+  // Check the customer's public web card independently of the cashier DOM.
+  const card=await post('/functions/v1/get-customer-card',{public_token:token},anon);
+  assert.equal(card.status,200,'Customer web card remains accessible after checkout');
+  assert.equal(Number(card.data.card?.points_balance),45,'Customer-facing card reflects actual sale');
+  console.log('PASS PUBLIC WEB CARD '+width+': persisted 45 points after browser checkout');
   console.log('PASS REAL LOCAL CASHIER '+width+': '+result.checks.join('; '));
  }
  // Verify database effect after both independent device-sized browser journeys.
