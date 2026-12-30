@@ -11,7 +11,8 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
  if(preloadScript!==null&&typeof preloadScript!=='string')throw Error('QA preload must be JavaScript text');
  if(interceptRequest!==null&&typeof interceptRequest!=='function')throw Error('QA request interceptor must be a function');
  if(typeof resultViaConsole!=='boolean')throw Error('Invalid browser result transport');
- if(expectedConfirmText!==null&&(typeof expectedConfirmText!=='string'||expectedConfirmText.length<5||expectedConfirmText.length>180))throw Error('Invalid expected browser confirmation');
+ const confirmations=expectedConfirmText===null?[]:[].concat(expectedConfirmText);
+ if(confirmations.some(label=>typeof label!=='string'||label.length<5||label.length>180))throw Error('Invalid expected browser confirmation');
  const origin=new URL(url);if(origin.hostname!=='127.0.0.1')throw Error('QA browser is restricted to the local fixture server');
  const profile=await mkdtemp(path.join(tmpdir(),'velora-chrome-'));
  const child=spawn(process.env.CHROME_BIN||'google-chrome',[
@@ -51,7 +52,7 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
    }
    else if(msg.method==='Page.javascriptDialogOpening'&&msg.sessionId===pageSessionId){
     const dialog=msg.params||{};
-    const approved=expectedConfirmText!==null&&dialogsSeen===0&&dialog.type==='confirm'&&dialog.message===expectedConfirmText;
+    const approved=dialogsSeen<confirmations.length&&dialog.type==='confirm'&&dialog.message===confirmations[dialogsSeen];
     dialogsSeen++;
     if(!approved)dialogError=Error('Unexpected browser confirmation; real cashier dialogue was not auto-approved');
     void call('Page.handleJavaScriptDialog',{accept:approved},pageSessionId).catch(()=>{
@@ -92,11 +93,13 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
    if(dialogError)throw dialogError;
    if(consoleError)throw consoleError;
    if(resultViaConsole){
-    if(consoleResult){if(expectedConfirmText!==null&&dialogsSeen!==1)throw Error('Expected one real cashier confirmation');return {...consoleResult,actualWidth:width};}
+    if(consoleResult){if(dialogsSeen!==confirmations.length)throw Error('Missing cashier confirmation after '+qaSteps.slice(-3).join(','));return {...consoleResult,actualWidth:width};}
    }else{
     const output=await call('Runtime.evaluate',{expression:"document.getElementById('qa-result')?.textContent||''",returnByValue:true},sessionId);
     if(output.result?.value){
      if(interceptionError)throw interceptionError;
+     if(dialogError)throw dialogError;
+     if(dialogsSeen!==confirmations.length)throw Error('Missing browser confirmation');
      const result=JSON.parse(output.result.value);
      // A long diagnostic <pre> is not part of the app's mobile layout.
      const metrics=await call('Runtime.evaluate',{expression:"(()=>{document.getElementById('qa-result').hidden=true;return window.innerWidth})()",returnByValue:true},sessionId);

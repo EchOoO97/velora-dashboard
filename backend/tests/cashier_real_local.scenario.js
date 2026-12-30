@@ -32,32 +32,56 @@
   await wait(()=>$('customerName').textContent==='QA Real Cashier Member'&&
    $('customerBox').style.display==='block'&&!$('loadCustomer').disabled,'real card QR lookup via Edge');
   assert($('customerName').textContent==='QA Real Cashier Member','real card token lookup');
-  assert($('points').textContent.trim()==='0','real initial zero points');
-  stage('qr_customer_resolved');
-  $('manualInvoice').click();
-  await wait(()=>!$('review').classList.contains('hidden'),'manual invoice');
-  $('invoiceNumber').value='QA-REAL-POS-001';
-  $('invoiceNumber').dispatchEvent(new Event('input',{bubbles:true}));
-  $('invoiceTotal').value='45';
-  $('invoiceTotal').dispatchEvent(new Event('input',{bubbles:true}));
-  await wait(()=>!$('reviewReady').disabled,'manual review ready');
-  stage('invoice_review_submitting');
-  $('reviewReady').click();
-  await wait(()=>!$('approve').disabled,'approval ready');
-  assert(/[٤4][٥5]/.test($('pointsEstimate').textContent),'points estimate from live program, allowing Arabic numerals: '+$('pointsEstimate').textContent);
-  stage('sale_approval_submitting');
-  $('approve').click();
-  await wait(()=>$('approvalStatus').textContent.includes('تم اعتماد الفاتورة')&&
-   $('points').textContent.trim()==='45'&&!$('loadCustomer').disabled,'real Edge recorded invoice');
-  assert($('approvalStatus').textContent.includes('النقاط المكتسبة'),'real approved receipt displays points');
-  assert($('points').textContent.trim()==='45','real browser balance updated once');
-  stage('sale_approved');
-  // Valid reload must show the persisted value, not just optimistic DOM state.
-  $('loadCustomer').click();
-  await wait(()=>$('points').textContent.trim()==='45'&&!$('loadCustomer').disabled,
-   'reloaded balance from database');
-  assert($('points').textContent.trim()==='45','real reload persists 45 points');
-  stage('ledger_balance_reloaded');
+  if(fixture.phase==='earn'){
+   stage('hybrid_wait');
+   await wait(()=>!$('redeemReward').disabled&&!$('stampEarn').disabled,'hybrid program');
+   assert($('points').textContent==='45'&&$('stampInfo').textContent.includes('الرصيد: 0 ختم'),'sale and QR give no automatic stamp');
+   stage('points_reward');
+   $('redeemReward').click();
+   await wait(()=>$('points').textContent==='25'&&!$('stampEarn').disabled,'confirmed points redemption');
+   assert($('rewardStatus').textContent.includes('بنجاح'),'reward receipt');
+   for(let visit=1;visit<=2;visit++){
+    $('stampReceipt').value='QA-VISIT-'+innerWidth+'-'+visit;
+    stage(visit===1?'first_stamp':'second_stamp');
+    $('stampEarn').click();
+    await wait(()=>!$('stampEarn').disabled&&$('stampInfo').textContent.includes('الرصيد: '+visit+' ختم'),'explicit stamp '+visit);
+    assert($('stampRedeem').disabled===(visit<2),'threshold after stamp '+visit);
+   }
+   assert($('points').textContent==='25','earning stamps preserves points');
+  }else if(fixture.phase==='redeem'){
+   await wait(()=>!$('stampRedeem').disabled,'completed stamp book on new QR');
+   assert($('points').textContent==='25','reissued membership keeps points');
+   $('stampRedeem').click();
+   await wait(()=>$('stampInfo').textContent.includes('الرصيد: 0 ختم')&&!$('stampEarn').disabled,'stamp reward redeemed');
+   assert($('stampRedeem').disabled&&$('points').textContent==='25','stamp reward spent once without points');
+  }else{
+   assert($('points').textContent.trim()==='0','real initial zero points');
+   stage('qr_customer_resolved');
+   $('manualInvoice').click();
+   await wait(()=>!$('review').classList.contains('hidden'),'manual invoice');
+   $('invoiceNumber').value='QA-REAL-POS-'+innerWidth;
+   $('invoiceNumber').dispatchEvent(new Event('input',{bubbles:true}));
+   $('invoiceTotal').value='45';
+   $('invoiceTotal').dispatchEvent(new Event('input',{bubbles:true}));
+   await wait(()=>!$('reviewReady').disabled,'manual review ready');
+   stage('invoice_review_submitting');
+   $('reviewReady').click();
+   await wait(()=>!$('approve').disabled,'approval ready');
+   assert(/[٤4][٥5]/.test($('pointsEstimate').textContent),'points estimate from live program, allowing Arabic numerals: '+$('pointsEstimate').textContent);
+   stage('sale_approval_submitting');
+   $('approve').click();
+   await wait(()=>$('approvalStatus').textContent.includes('تم اعتماد الفاتورة')&&
+    $('points').textContent.trim()==='45'&&!$('loadCustomer').disabled,'real Edge recorded invoice');
+   assert($('approvalStatus').textContent.includes('النقاط المكتسبة'),'real approved receipt displays points');
+   assert($('points').textContent.trim()==='45','real browser balance updated once');
+   stage('sale_approved');
+   // Valid reload must show the persisted value, not just optimistic DOM state.
+   $('loadCustomer').click();
+   await wait(()=>$('points').textContent.trim()==='45'&&!$('loadCustomer').disabled,
+    'reloaded balance from database');
+   assert($('points').textContent.trim()==='45','real reload persists 45 points');
+   stage('ledger_balance_reloaded');
+  }
   $('cashierLogout').click();
   await wait(()=>$('veloraLogin').style.display!=='none'&&
    document.querySelector('.wrap').inert&&!window.veloraEmployee,'secure logout');

@@ -8,6 +8,10 @@ const expectedConfirm='تأكيد اعتماد الفاتورة وإضافة ا�
 const server=createServer((req,res)=>{
  res.setHeader('Content-Type','text/html; charset=utf-8');
  res.setHeader('Cache-Control','no-store');
+ if(req.url==='/pair'){
+  res.end('<script>const ok=confirm("First action")&&confirm("Second action");console.log("VELORA_QA_RESULT:"+JSON.stringify({success:ok,checks:[]}));</script>');
+  return;
+ }
  const dialog=new URL(req.url,'http://127.0.0.1').pathname==='/confirm';
  const code=dialog
   ? 'const yes=confirm('+JSON.stringify(expectedConfirm)+');console.log("VELORA_QA_RESULT:"+JSON.stringify({success:yes,checks:["one native invoice confirmation"],innerWidth:window.innerWidth}));'
@@ -17,6 +21,11 @@ const server=createServer((req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try{
  const url='http://127.0.0.1:'+server.address().port;
+ const pair=expectedConfirmText=>runChromePage(url+'/pair',{resultViaConsole:true,expectedConfirmText});
+ assert.equal((await pair(['First action','Second action'])).success,true);
+ await assert.rejects(pair(['First action','Other action']),/Unexpected browser confirmation/);
+ await assert.rejects(pair(['First action','Second action','Third action']),/Missing cashier confirmation/);
+ console.log('PASS strict order and count for native browser confirmations');
  for(const width of [1440,390]){
   for(const confirmDialog of [false,true]){
    const result=await runChromePage(url+(confirmDialog?'/confirm':'/'),{

@@ -39,6 +39,10 @@ sql("INSERT INTO public.profiles(id,platform_role) VALUES ('"+owner+"','user') O
  +"INSERT INTO public.stores(id,name,slug,status) VALUES ('"+store+"','QA Real POS Store','qa-real-pos-store','active');\n"
  +"INSERT INTO public.store_members(store_id,user_id,role,status) VALUES ('"+store+"','"+owner+"','owner','active');\n"
  +"INSERT INTO public.loyalty_programs(store_id,name,points_per_currency,currency) VALUES ('"+store+"','QA Points',1,'EGP');");
+sql("INSERT INTO velora_private.card_branding(store_id,program_title,accent_color) VALUES ('"+store+"','QA Club','#A2B3C4');");
+const setup=async(name,body)=>post('/functions/v1/'+name,{store_id:store,...body},anon,auth.data.access_token);
+assert.equal((await setup('stamp-loyalty',{action:'mode',mode:'hybrid',stamps_required:2,reward_name:'QA Tea'})).status,200);
+assert.equal((await setup('create-reward',{name:'QA Coffee',points_required:20})).status,201);
 let html=readFileSync(new URL('../../velora-cashier-pos.html',import.meta.url),'utf8');
 const prod='https://tmxdujzbhbygywxccoye.supabase.co';
 const pub='sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6';
@@ -107,6 +111,7 @@ files.set('/__qa/real-card.js',['application/javascript',`
  try{
   await ready();
   check(points()===expected,'Customer card header matches persisted points');
+  check($('programTitle').textContent==='QA Club'&&$('card').style.getPropertyValue('--card-accent')==='#A2B3C4','Store branding');
   check($('customer').textContent==='QA Real Cashier Member','Correct customer name');
   check($('store').textContent==='QA Real POS Store','Correct store');
   check(!$('qrPanel').hidden&&!$('copyMemberCode').hidden,'QR area and copy fallback available');
@@ -114,17 +119,19 @@ files.set('/__qa/real-card.js',['application/javascript',`
   $('refreshCard').click();await ready();
   check(window.checkMemberQR(),'Refreshed QR decodes correctly');
   check(points()===expected,'Refresh preserves actual backend balance');
+  check(!$('stampProgress').hidden&&$('stampBar').max===2&&$('stampBar').value===window.__QA_STAMPS&&
+   $('stampGrid').querySelectorAll('.earned').length===window.__QA_STAMPS&&$('stampReward').textContent.includes('QA Tea'),'Independent stamp progress and reward');
   check(document.documentElement.scrollWidth<=window.innerWidth+1,'No horizontal overflow');
   const result=document.createElement('pre');result.id='qa-result';result.textContent=JSON.stringify({success:true,checks});document.body.append(result);
  }catch(e){const result=document.createElement('pre');result.id='qa-result';result.textContent=JSON.stringify({success:false,checks,error:e.message});document.body.append(result);}
 })();
 `]);
-async function checkMemberCard(token,width,points){
- assert.match(token,/^[a-f0-9]{32}$/i);
+async function checkMemberCard(token,width,points,stamps=0){
+ assert.ok(/^[a-f0-9]{32}$/i.test(token),'Invalid test membership');
  const origin='http://127.0.0.1:'+server.address().port;
  const result=await runChromePage(origin+'/card.html#token='+token,{
   width,height:width===390?844:1000,timeout:40000,startupTimeout:35000,commandTimeout:30000,
-  preloadScript:'window.__QA_EXPECTED_POINTS='+points+';',
+  preloadScript:'window.__QA_EXPECTED_POINTS='+points+';window.__QA_STAMPS='+stamps+';',
   interceptRequest:req=>{
    const u=new URL(req.url);
    if(u.origin===origin||u.origin===api)return null;
@@ -133,7 +140,7 @@ async function checkMemberCard(token,width,points){
  });
  assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
  assert.equal(result.actualWidth,width);
- assert.equal(result.checks.length,8);
+ assert.equal(result.checks.length,10);
  console.log('PASS REAL CUSTOMER CARD '+width+' '+points+' points: '+result.checks.join('; '));
 }
 const server=createServer((req,res)=>{
@@ -146,10 +153,6 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try{
  for(const width of [1440,390]){
   // Every viewport must receive a fresh wallet and ledger, never an earlier result.
-  if(width===390){
-   files.set('/__qa/real-pos.js',['application/javascript',scenario.replace(
-    "'QA-REAL-POS-001'","'QA-REAL-POS-002'")]);
-  }
   const origin='http://127.0.0.1:'+server.address().port;
   const signup=await runChromePage(origin+'/register.html?store=qa-real-pos-store',{
    width,height:width===390?844:1000,timeout:40000,
@@ -159,12 +162,18 @@ try{
   assert.equal(signup.actualWidth,width);
   const token=signup.token;
   await checkMemberCard(token,width,0);
-  const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/velora-cashier-pos.html',
-   {width,height:width===390?844:1000,timeout:85000,startupTimeout:35000,commandTimeout:30000,resultViaConsole:true,
-    expectedConfirmText:'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟',
-    preloadScript:'window.__LOCAL_CASHIER_FIXTURE='+JSON.stringify({email,password,store,token})+';'});
-  assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
-  assert.equal(result.actualWidth,width,'Browser viewport');
+  async function cashier(phase,member,confirmations){
+   const result=await runChromePage(origin+'/velora-cashier-pos.html',{
+    width,height:width===390?844:1000,timeout:85000,startupTimeout:35000,commandTimeout:30000,resultViaConsole:true,
+    expectedConfirmText:confirmations,
+    preloadScript:'window.__LOCAL_CASHIER_FIXTURE='+JSON.stringify({email,password,store,token:member,phase})+';'
+   });
+   assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
+   assert.equal(result.actualWidth,width,'Browser viewport');
+   console.log('PASS REAL LOCAL CASHIER '+width+' '+phase+': '+result.checks.join('; '));
+   return result;
+  }
+  const result=await cashier('sale',token,'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟');
   assert.ok(result.checks.length>=9,'Expected actual POS journey assertions');
   // Check the customer's public web card independently of the cashier DOM.
   const card=await post('/functions/v1/get-customer-card',{public_token:token},anon);
@@ -172,7 +181,27 @@ try{
   assert.equal(Number(card.data.card?.points_balance),45,'Customer-facing card reflects actual sale');
   await checkMemberCard(token,width,45);
   console.log('PASS PUBLIC WEB CARD '+width+': persisted 45 points after browser checkout');
-  console.log('PASS REAL LOCAL CASHIER '+width+': '+result.checks.join('; '));
+  await cashier('earn',token,['استبدال QA Coffee مقابل 20 نقطة؟','إضافة ختم للعميل الحالي؟','إضافة ختم للعميل الحالي؟']);
+  await checkMemberCard(token,width,25,2);
+  const customer=card.data.card.customer_id;
+  assert.match(customer,uuid);
+  const cardId=sql("SELECT id FROM public.wallet_cards WHERE wallet_type='web' AND store_id='"+store+"' AND customer_id='"+customer+"'");
+  assert.match(cardId,uuid);
+  // Sign in afresh after cashier logout. Never print the bearer in assertion output.
+  const manager=await post('/auth/v1/token?grant_type=password',{email,password},anon);
+  assert.equal(manager.status,200);
+  const reissued=await post('/functions/v1/manage-web-card',{
+   action:'reissue',store_id:store,card_id:cardId,request_id:randomUUID(),reason:'QA lost membership'
+  },anon,manager.data.access_token);
+  assert.equal(reissued.status,200);
+  const replacement=reissued.data.public_token;
+  assert.ok(replacement!==token&&/^[a-f0-9]{32}$/.test(replacement),'New credential required');
+  assert.equal((await post('/functions/v1/get-customer-card',{public_token:token},anon)).status,404);
+  assert.equal((await post('/functions/v1/cashier-get-customer',{store_id:store,public_token:token},anon,manager.data.access_token)).status,404);
+  await checkMemberCard(replacement,width,25,2);
+  await cashier('redeem',replacement,'خصم 2 ختم مقابل QA Tea؟');
+  await checkMemberCard(replacement,width,25,0);
+  console.log('PASS REAL HYBRID '+width+': old QR revoked, stamps spent, 25 points retained');
  }
  // Verify database effect after both independent device-sized browser journeys.
  assert.equal(sql("SELECT count(*) FROM public.transactions WHERE store_id='"+store+"' AND status='completed'"),'2',
