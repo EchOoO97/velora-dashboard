@@ -31,7 +31,7 @@
     try{assert(localStorage.getItem('velora-store-theme')===(!was?'dark':'light'),'theme choice persisted')}catch(e){if(e.name!=='SecurityError')throw e}
     toggle.click();
     assert((document.documentElement.dataset.theme==='dark')===was,'theme can be restored');
-   }else if(['launch-points','launch-stamps'].includes(qa.mode)){
+   }else if(['launch-points','launch-stamps','launch-hybrid'].includes(qa.mode)){
     nav('launch');
     await wait(()=>document.querySelector('#sectionContent .v-launch-progress')&&document.querySelector('#sectionContent').getAttribute('aria-busy')==='false');
     assert(calls('store-launch-readiness').length===1&&calls('store-launch-readiness')[0].body.store_id==='store-a','launch status scoped to selected merchant');
@@ -46,6 +46,26 @@
     }
     assert(content.includes('مؤشر إعداد النشاط وليس شهادة جاهزية'),'do not claim native wallet or device launch readiness');
     assert(document.documentElement.scrollWidth<=innerWidth+1,'launch checklist fits mobile');
+    const activity=document.querySelector('#sectionContent .v-activity');
+    assert(activity.querySelectorAll('li').length===({'launch-points':2,'launch-stamps':3,'launch-hybrid':4})[qa.mode],'only relevant activity');
+    if(qa.mode==='launch-points')assert(activity.textContent.includes('غير متاح'),'missing historical data must not claim completion');
+    else assert(activity.textContent.includes('إضافة ختم مستقلموجود')&&activity.textContent.includes('استبدال مكافأة بالأختاملسه مفيش'),'independent stamp activity');
+    if(qa.mode==='launch-hybrid'){
+     let blocked=true;const copied=[];
+     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{if(blocked)throw Error('denied');copied.push(value)}}});
+     textButton('QR تسجيل العملاء').click();
+     await wait(()=>$('enrollmentUrl'));
+     const url=location.origin+'/register.html?store=alpha',copy=textButton('نسخ رابط التسجيل');
+     assert($('enrollmentUrl').readOnly&&$('enrollmentUrl').value===url,'public URL must contain only selected store');
+     const poster=new URL(document.querySelector('a[href*="registration-qr.html"]').href);
+     assert(poster.origin===location.origin&&poster.searchParams.get('store')==='alpha'&&poster.searchParams.get('name')==='Alpha Cafe','correct branchless public poster');
+     copy.click();await wait(()=>$('enrollmentCopyStatus').textContent.includes('يدويًا'));
+     assert($('enrollmentUrl').selectionEnd===url.length&&$('enrollmentUrl').selectionStart===0,'manual selection');
+     blocked=false;copy.click();await wait(()=>copied.length===1);
+     assert(copied[0]===url&&document.documentElement.scrollWidth<=innerWidth+1,'copy safe URL and fit screen');
+     changeStore('store-b');await wait(()=>$('storeName').textContent==='Beta Studio'&&!$('enrollmentUrl'));
+     copy.click();await tick();assert(copied.length===1,'detached store link cannot copy');
+    }
    }else if(['overview','admin'].includes(qa.mode)){
     assert(qa.calls.some(c=>c.auth==='getUser'),'verify saved user');assert($('storeChooser').options.length===2,'two scoped stores');assert(calls('get-store-overview')[0].body.store_id==='store-a','overview scoped');
     changeStore('store-b');await wait(()=>$('storeName').textContent==='Beta Studio'&&$('homeContent').getAttribute('aria-busy')==='false');assert(calls('get-store-overview').at(-1).body.store_id==='store-b','second store scoped');

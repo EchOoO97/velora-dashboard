@@ -84,6 +84,19 @@ const script=String.raw`(async()=>{
   if(!getComputedStyle(document.querySelector('.sidebar')).backgroundImage.includes('gradient'))throw Error('Premium branding missing');
   if(document.documentElement.scrollWidth>innerWidth+1)throw Error('Horizontal overflow');
   checks.push('premium visual shell fits viewport');
+  document.querySelector('#nav [data-section="launch"]').click();
+  await wait(()=>document.querySelector('#sectionContent .v-activity')&&$('sectionContent').getAttribute('aria-busy')==='false');
+  const states=[...document.querySelectorAll('.v-activity li strong')].map(n=>n.textContent);
+  if(states.length!==2||states[0]!=='موجود'||states[1]!=='لسه مفيش')throw Error('Live card and redemption status mismatch');
+  checks.push('active web card and no point redemption in real store activity');
+  const join=[...document.querySelectorAll('#sectionContent button')].find(b=>b.textContent==='QR تسجيل العملاء');
+  join.click();
+  await wait(()=>$('enrollmentUrl')&&$('sectionContent').getAttribute('aria-busy')==='false');
+  if($('enrollmentUrl').value!==location.origin+'/register.html?store=qa-browser-store')throw Error('Wrong local enrollment link');
+  const poster=new URL(document.querySelector('#sectionContent a[href*="registration-qr.html"]').href);
+  if(poster.origin!==location.origin||poster.searchParams.get('store')!=='qa-browser-store'||poster.searchParams.has('token'))throw Error('Unexpected poster URL');
+  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('Enrollment toolbar overflow');
+  checks.push('merchant public registration link and printable QR scoped to active store');
   document.querySelector('#nav [data-section="customers"]').click();
   await wait(()=>$('sectionContent').textContent.includes('QA Browser Member')&&$('sectionContent').getAttribute('aria-busy')==='false');
   checks.push('real member record appears in merchant dashboard');
@@ -122,7 +135,7 @@ try{
     preloadScript:'window.__LOCAL_BROWSER_CREDENTIALS='+JSON.stringify({email,password})+';'});
   assert.equal(result.success,true,JSON.stringify(result).slice(0,700));
   assert.equal(result.actualWidth,width);
-  assert.equal(result.checks.length,6);
+  assert.equal(result.checks.length,8);
   console.log('PASS REAL AUTH BROWSER '+width+': '+result.checks.join('; '));
  }
 }finally{await new Promise(resolve=>server.close(resolve))}

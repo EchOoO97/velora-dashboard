@@ -696,7 +696,18 @@ BEGIN
  SELECT count(*) INTO branch_count FROM public.store_branches WHERE store_id=p_store_id AND is_active;
  SELECT count(*) INTO customer_count FROM public.customers WHERE store_id=p_store_id AND status='active';
  SELECT count(*) INTO sale_count FROM public.transactions WHERE store_id=p_store_id AND status='completed';
- RETURN jsonb_build_object('success',true,'program_ready',points OR stamps,'mode',CASE WHEN points AND stamps THEN 'hybrid' WHEN points THEN 'points' WHEN stamps THEN 'stamps' ELSE 'none' END,'branding_saved',b.store_id IS NOT NULL,'has_logo',coalesce(nullif(b.logo_url,''),nullif(s.logo_url,'')) IS NOT NULL,'active_rewards',reward_count,'staff',staff_count,'branches',branch_count,'customers',customer_count,'completed_sales',sale_count);
+ RETURN jsonb_build_object('success',true,'program_ready',points OR stamps,'mode',CASE WHEN points AND stamps THEN 'hybrid' WHEN points THEN 'points' WHEN stamps THEN 'stamps' ELSE 'none' END,'branding_saved',b.store_id IS NOT NULL,'has_logo',coalesce(nullif(b.logo_url,''),nullif(s.logo_url,'')) IS NOT NULL,'active_rewards',reward_count,'staff',staff_count,'branches',branch_count,'customers',customer_count,'completed_sales',sale_count,
+   'activity',jsonb_build_object(
+     'web_card',EXISTS(SELECT 1 FROM public.wallet_cards w
+        JOIN public.customers c ON c.store_id=w.store_id AND c.id=w.customer_id
+        WHERE w.store_id=p_store_id AND w.wallet_type='web' AND w.status='active' AND c.status='active'),
+     'points_redeemed',EXISTS(SELECT 1 FROM public.redemptions
+        WHERE store_id=p_store_id AND status='completed' AND points_spent>0),
+     'stamp_earned',EXISTS(SELECT 1 FROM velora_private.stamp_events
+        WHERE store_id=p_store_id AND event_type='earn'),
+     'stamps_redeemed',EXISTS(SELECT 1 FROM velora_private.stamp_events
+        WHERE store_id=p_store_id AND event_type='redeem')
+   ));
 END; $function$
 ;
 

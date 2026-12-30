@@ -27,7 +27,7 @@
    if(body.action==='state')return {data:{success:true,enabled:qa.loyaltyMode!=='points',points_enabled:qa.loyaltyMode!=='stamps',stamps_required:8,reward_name:'حلاقة مجانية'}};
   }
   if(name==='update-loyalty-settings')return {data:{success:true}};
-  if(name==='store-launch-readiness')return {data:{success:true,mode:qa.mode==='launch-stamps'?'stamps':'points',program_ready:true,branding_saved:false,has_logo:false,active_rewards:qa.mode==='launch-stamps'?0:1,staff:1,branches:0,customers:1,completed_sales:0}};
+  if(name==='store-launch-readiness')return {data:{success:true,mode:qa.mode.slice(7),activity:qa.mode==='launch-points'?undefined:{web_card:true,stamp_earned:true,stamps_redeemed:false,points_redeemed:false},program_ready:true,branding_saved:false,has_logo:false,active_rewards:qa.mode==='launch-stamps'?0:1,staff:1,branches:0,customers:1,completed_sales:0}};
   if(name==='get-store-overview')return {data:{success:true,customers_total:body.store_id==='store-a'?11:22,customers_active:1,completed_transactions:2,total_sales:300,points_earned_from_sales:600,customers_points_balance:400}};
   if(name==='list-customers')return {data:{success:true,customers:[{id:'member-a',full_name:body.store_id==='store-a'?'Alpha Member':'Beta Member',phone:'01000000000',points_balance:50,status:'active'}],pagination:{page:1,total:1,total_pages:1}}};
   if(name==='list-rewards')return {data:{success:true,rewards:[]}};

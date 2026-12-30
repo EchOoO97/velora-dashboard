@@ -60,6 +60,12 @@ expect(otherBranches,403,'Foreign branch report');
 const ownBranches=await req('/functions/v1/store-branches',
  {store_id:a,action:'report',from_date:'2026-12-01',to_date:'2026-12-30'},anon,token);
 expect(ownBranches,200,'Owner branch report');
+async function checkActivity(web_card,points_redeemed,stamp_earned,stamps_redeemed){
+ const res=await req('/functions/v1/store-launch-readiness',{store_id:a},anon,token);
+ expect(res,200,'Read merchant activity without member credentials');
+ assert.deepEqual(res.body.activity,{web_card,points_redeemed,stamp_earned,stamps_redeemed});
+}
+await checkActivity(false,false,false,false);
 const registration=await req('/functions/v1/register-customer',
  {store_slug:'qa-local-restaurant',full_name:'QA Synthetic Member',phone:'01099998888'},anon);
 expect(registration,201,'Local registration');
@@ -69,6 +75,7 @@ assert.match(publicToken||'',/^[a-f0-9]{32}$/);checks++;
 const firstCard=await req('/functions/v1/get-customer-card',{public_token:publicToken},anon);
 expect(firstCard,200,'First web card');assert.equal(firstCard.body.card?.points_balance,0);
 const customer=firstCard.body.card?.customer_id;assert.match(customer||'',uuid);checks++;
+await checkActivity(true,false,false,false);
 const saleData={store_id:a,customer_id:customer,amount:25,reference_number:'QA-LOCAL-ONLY-001',request_id:randomUUID()};
 const firstSale=await req('/functions/v1/record-sale-transaction',saleData,anon,token);
 expect(firstSale,200,'Authenticated sale');assert.equal(firstSale.body.success,true);
@@ -89,6 +96,7 @@ const redemption={...rewardBody,request_id:randomUUID()};
 const redeem=await redeemPoints(redemption);
 expect(redeem,201,'Authorized redemption');
 assert.equal(sql('SELECT points_balance FROM public.customers WHERE id='+q(customer)),'30');checks++;
+await checkActivity(true,true,false,false);
 const deniedSale=await req('/functions/v1/record-sale-transaction',
  {store_id:b,customer_id:customer,amount:10,reference_number:'QA-FOREIGN-DENIED',request_id:randomUUID()},anon,token);
 assert.ok([403,404].includes(deniedSale.status),'Cross-store sale unexpectedly allowed');
@@ -130,6 +138,7 @@ expect(earnedCard,200,'Stamp card after visits');
 assert.equal(Number(earnedCard.body.card?.stamps?.balance),3,'three earned stamps missing');
 assert.equal(earnedCard.body.card?.points_balance,30,'stamps must not spend old points');
 checks+=2;
+await checkActivity(true,true,true,false);
 const stampRedeem=await req('/functions/v1/stamp-loyalty',
  {store_id:a,customer_id:customer,action:'redeem',request_id:randomUUID()},anon,token);
 expect(stampRedeem,200,'Redeem finished stamp book');
@@ -164,6 +173,7 @@ const activeAgain=await req('/functions/v1/get-customer-card',{public_token:newT
 expect(activeAgain,200,'New reissued card token');
 assert.equal(activeAgain.body.card?.points_balance,30,'Reissue must preserve historical points');
 assert.equal(Number(activeAgain.body.card?.stamps?.balance),0,'Reissue must preserve stamp state');checks+=2;
+await checkActivity(true,true,true,true);
 const cashierAfter=await req('/functions/v1/cashier-get-customer',{store_id:a,public_token:newToken},anon,token);
 expect(cashierAfter,200,'Cashier reads new QR');
 const disabled=await req('/functions/v1/manage-web-card',
@@ -174,4 +184,5 @@ expect(blockedCard,404,'Disabled web card unavailable');
 const blockedCashier=await req('/functions/v1/cashier-get-customer',{store_id:a,public_token:newToken},anon,token);
 expect(blockedCashier,404,'Disabled QR unavailable at cashier');
 assert.equal(sql('SELECT points_balance FROM public.customers WHERE id='+q(customer)),'30','Card lifecycle changed points');checks++;
+await checkActivity(false,true,true,true);
 console.log('PASS real local Auth+Edge+SQL: '+checks+' checks; registration, points, stamps, rewards, tenant isolation, QR reissue and disable. No real data.');

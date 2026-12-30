@@ -22,6 +22,13 @@ on:
   pull_request:
     branches: [main, velora-full-source-handoff]
     paths:
+      - 'store-dashboard.html'
+      - 'backend/tests/browser_real_local.mjs'
+      - 'backend/tests/platform_browser_real_local.mjs'
+      - 'backend/tests/platform_browser.scenario.js'
+      - 'index.html'
+      - 'assets/platform-admin.*'
+      - 'scripts/store-*.mjs'
       - 'velora-cashier-pos.html'
       - 'card.html'
       - 'register.html'
@@ -98,3 +105,10 @@ jobs:
           set -euo pipefail
           export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
           node backend/tests/cashier_real_local.mjs
+      - name: Check owner and platform admin views on the same disposable stack
+        if: github.event_name == 'pull_request' && github.base_ref == 'velora-full-source-handoff'
+        run: |
+          set -euo pipefail
+          export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
+          node backend/tests/browser_real_local.mjs
+          node backend/tests/platform_browser_real_local.mjs

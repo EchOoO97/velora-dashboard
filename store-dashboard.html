@@ -13,7 +13,14 @@
 .login-shell{min-height:75vh;display:grid;place-items:center}.login{width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow)}.login h2{margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.7}.field{margin:18px 0}.field label{display:block;font-size:13px;margin-bottom:8px}.field input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);outline-color:var(--brand)}.error{color:var(--red);font-size:13px;min-height:20px;margin:10px 0}.hidden{display:none!important}
 .layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px}.sidebar,.panel,.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.sidebar{padding:14px;height:max-content}.storebox{padding:12px;border-bottom:1px solid var(--line);margin-bottom:10px}.storebox strong{display:block}.storebox small{color:var(--muted)}.nav{display:grid;gap:5px}.nav button{text-align:right;padding:12px;border-radius:10px;background:transparent;color:var(--muted)}.nav button.active,.nav button:hover{background:#eaf4f5;color:var(--brand2)}.main{min-width:0}.welcome{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 18px}.welcome h2{margin:0 0 6px;font-size:24px}.welcome p{margin:0;color:var(--muted);font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.stat{padding:18px}.stat span{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:25px;margin-top:12px}.panel{padding:20px}.panel h3{margin:0 0 10px}.notice{background:#f1f7f8;border:1px solid #dcebed;padding:14px;border-radius:12px;color:#31596a;font-size:13px;line-height:1.8}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#163d4e;color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:5}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.nav{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:1fr 1fr}.wrap{padding:13px}}
-.table-wrap{overflow:auto;margin:12px 0 18px}.table-wrap table{border-collapse:collapse;width:100%;min-width:480px}.table-wrap th,.table-wrap td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.toolbar input,.field select,.toolbar select,#storeChooser{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;max-width:100%}.field{display:block}.field span{display:block;margin-bottom:8px;font-size:13px}.field select{width:100%}#storeChooser{width:100%;margin-top:10px}.panel h3{margin:20px 0 10px}.panel h3:first-child{margin-top:0}</style>
+.table-wrap{overflow:auto;margin:12px 0 18px}.table-wrap table{border-collapse:collapse;width:100%;min-width:480px}.table-wrap th,.table-wrap td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.toolbar input,.field select,.toolbar select,#storeChooser{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;max-width:100%}.field{display:block}.field span{display:block;margin-bottom:8px;font-size:13px}.field select{width:100%}#storeChooser{width:100%;margin-top:10px}.panel h3{margin:20px 0 10px}.panel h3:first-child{margin-top:0}
+.v-activity{margin:20px 0;padding:18px;border:1px solid currentColor;border-radius:16px}
+.v-activity p{font-size:13px;line-height:1.8}
+.v-activity ul{list-style:none;padding:0;margin:0}
+.v-activity li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;font-size:14px}
+.v-activity li+li{border-top:1px solid #82938c55}
+#enrollmentUrl{width:100%;min-width:0}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="velora-ui.css"><style>.v-upload-field{border:1px dashed #9daaa1;border-radius:14px;padding:12px;margin:10px 0}.v-upload-field .notice{font-size:12px;margin:8px 0}.v-upload-field .btn{margin:4px 0 0 5px}.v-brand-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}.v-brand-preview{border:1px solid;border-radius:22px;padding:20px;overflow:hidden;max-width:380px;margin:auto;box-shadow:0 12px 30px #0002;overflow-wrap:anywhere}.v-preview-head{display:flex;align-items:center;gap:12px}.v-preview-logo{width:54px;height:54px;object-fit:contain;border-radius:12px;background:#fff}.v-preview-cover{width:calc(100% + 40px);max-width:none;margin:16px -20px 0;height:150px;object-fit:cover}.v-preview-balance{margin:16px 0;padding:16px;border-radius:14px;font-size:23px;font-weight:800}.v-preview-qr{width:144px;height:144px;margin:20px auto 0;background:#fff;color:#222;border-radius:12px;display:grid;place-items:center;text-align:center;font-size:12px;border:2px dashed #b6b6b6}.v-brand-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v-brand-colors input[type=color]{height:44px;padding:4px;width:100%}@media(max-width:850px){.v-brand-editor{grid-template-columns:1fr}.v-brand-editor>div:last-child{grid-row:1}}</style><style>.v-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.v-settings-heading h3{margin:0 0 4px}.v-settings-heading p{margin:0;font-size:13px;opacity:.82}.v-settings-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #9daaa155;padding:0 0 14px;margin-bottom:20px}.v-settings-tabs .btn{margin:0;min-height:42px}.v-settings-tabs .btn.selected{background:#18594e;color:#fff;border-color:#18594e;box-shadow:0 0 0 1px #18594e}.v-settings-pane{min-height:120px}.v-settings-pane>h3:first-child{margin-top:0}@media(max-width:560px){.v-settings-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v-settings-tabs .btn{width:100%;padding:10px 5px;font-size:13px}}</style><style>.v-report-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.v-report-comparison{display:block;font-size:11px;margin-top:6px;opacity:.8;line-height:1.7}.v-report-meta{font-size:13px;padding:14px 0;overflow-wrap:anywhere}.v-chart-panel{border:1px solid #9daaa155;border-radius:16px;padding:18px;margin:18px 0}.v-chart-header,.v-chart-axis{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}.v-sales-chart{height:150px;display:flex;align-items:stretch;gap:2px;margin:15px 0;direction:ltr;border-bottom:1px solid #9daaa1}.v-sales-column{flex:1;min-width:0;display:flex;align-items:flex-end}.v-sales-bar{width:100%;background:#218b74;border-radius:2px 2px 0 0}.v-chart-axis{direction:ltr}@media(max-width:550px){.v-report-filters{grid-template-columns:1fr}}@media print{body.velora-dashboard .sidebar,body.velora-dashboard .top,body.velora-dashboard .welcome,body.velora-dashboard .toolbar,body.velora-dashboard form,body.velora-dashboard button{display:none!important}body.velora-dashboard .wrap,body.velora-dashboard .layout,body.velora-dashboard .main{display:block!important;width:100%!important;max-width:none!important;padding:0!important}body.velora-dashboard .panel,body.velora-dashboard .stat{box-shadow:none!important;break-inside:avoid}.v-sales-bar{print-color-adjust:exact}}</style><style>.v-launch-summary{border:1px solid #9daaa155;border-radius:14px;padding:16px;margin:14px 0;display:grid;gap:12px}.v-launch-progress{width:100%;height:12px;accent-color:#218b74}.v-launch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.v-launch-item{border:1px solid #9daaa155;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:flex-start}.v-launch-item h3{margin:8px 0}.v-launch-item p{font-size:13px;line-height:1.7;flex:1}.v-launch-state{font-size:12px;color:inherit;opacity:.8}.v-launch-item .btn{margin-top:8px}</style><style>
 /* Loyalty card designer: match the customer-facing Wallet-style hierarchy without embedding credentials. */
 .v-wallet-preview{padding:0;max-width:420px;background:var(--preview-bg);color:var(--preview-ink);border-radius:22px;direction:rtl;overflow:hidden}
@@ -156,7 +163,19 @@ const views={
   const required=items.filter(x=>!x.optional),done=required.filter(x=>x.done).length;
   const progress=node("progress",{max:required.length,value:done,className:"v-launch-progress"});
   const cards=items.map(x=>node("article",{className:"v-launch-item"},node("div",{className:"v-launch-state",text:x.done?"✓ مكتمل":x.optional?"اختياري":"لم يكتمل"}),node("h3",{text:x.label}),node("p",{text:x.detail}),button("فتح الإعداد",x.action)));
-  host.replaceChildren(node("h3",{text:"خطوات تجهيز "+store.name}),notice("مؤشر إعداد النشاط وليس شهادة جاهزية للإطلاق. "+(d.mode==="stamps"?"لبرنامج الأختام: يجب تجربة إضافة واستبدال الختم عند الكاشير بشكل مستقل، ولا تشترط فاتورة لبدء البرنامج. ":"")+"لا يتحقق من جودة الصور أو الكاميرا أو المحافظ الرقمية."),node("div",{className:"v-launch-summary"},node("strong",{text:fmt(done)+" / "+fmt(required.length)+" من خطوات التشغيل الأساسية"}),progress),node("div",{className:"v-launch-grid"},cards),node("div",{className:"toolbar"},button("QR تسجيل العملاء",()=>settings("join")),node("a",{className:"btn",href:"velora-cashier-pos.html",text:"فتح نقطة البيع"}),button("تحديث حالة التجهيز",reload)));
+  // Historical activity is separate from configuration and may predate a mode change.
+  const activity=[["web_card","كارت ويب نشط"]];
+  if(["points","hybrid"].includes(d.mode))activity.push(["points_redeemed","استبدال مكافأة بالنقاط"]);
+  if(["stamps","hybrid"].includes(d.mode))activity.push(["stamp_earned","إضافة ختم مستقل"],["stamps_redeemed","استبدال مكافأة بالأختام"]);
+  const evidence=node("section",{className:"v-activity"},
+   node("h3",{text:"سجل التشغيل الفعلي"}),
+   node("p",{text:"البيانات من سجل المتجر بالكامل، وممكن تشمل عمليات من إعدادات سابقة. اتأكد بنفسك من فتح الكارت ومسح الرمز بالموبايل."}),
+   node("ul",{},activity.map(([key,label])=>{
+    const value=d.activity?.[key];
+    const state=value===true?"موجود":value===false?"لسه مفيش":"غير متاح";
+    return node("li",{},node("span",{text:label}),node("strong",{text:state}));
+   })));
+  host.replaceChildren(node("h3",{text:"خطوات تجهيز "+store.name}),notice("مؤشر إعداد النشاط وليس شهادة جاهزية للإطلاق. "+(d.mode==="stamps"?"لبرنامج الأختام: يجب تجربة إضافة واستبدال الختم عند الكاشير بشكل مستقل، ولا تشترط فاتورة لبدء البرنامج. ":"")+"لا يتحقق من جودة الصور أو الكاميرا أو المحافظ الرقمية."),node("div",{className:"v-launch-summary"},node("strong",{text:fmt(done)+" / "+fmt(required.length)+" من خطوات التشغيل الأساسية"}),progress),node("div",{className:"v-launch-grid"},cards),evidence,node("div",{className:"toolbar"},button("QR تسجيل العملاء",()=>settings("join")),node("a",{className:"btn",href:"velora-cashier-pos.html",text:"فتح نقطة البيع"}),button("تحديث حالة التجهيز",reload)));
  },
  async employees(host,call,store,reload){
   const d=await call(store.role==="owner"?"list-employees":"get-store-members");
@@ -441,11 +460,31 @@ const views={
   try{
    host.replaceChildren();
    if(active==="join"){
-  const regURL=new URL("register.html",location.href);regURL.searchParams.set("store",store.slug);
-  const link=node("a",{href:regURL.href,target:"_blank",rel:"noopener noreferrer",text:"فتح صفحة تسجيل العملاء"});
-  host.append(node("h3",{text:"رابط انضمام العملاء"}),notice("شارك رابط التسجيل الخاص بمتجرك مع العملاء لإنشاء كروت الولاء."),node("div",{className:"toolbar"},link,button("نسخ رابط التسجيل",async()=>{await navigator.clipboard.writeText(regURL.href)})));
-    const poster=new URL("registration-qr.html",location.href);poster.searchParams.set("store",store.slug);poster.searchParams.set("name",store.name);
-    host.append(notice("اعرض رابط الانضمام في نقطة البيع أو شاركه على قنوات النشاط الرسمية."),node("div",{className:"toolbar"},node("a",{href:poster.href,target:"_blank",rel:"noopener noreferrer",className:"btn",text:"فتح QR التسجيل للطباعة"})));return;
+    if(!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(store.slug||"")){
+     host.append(notice("رابط المتجر غير متاح. راجع إعدادات النشاط قبل مشاركة التسجيل."));return;
+    }
+    const slug=store.slug.toLowerCase();
+    const regURL=new URL("register.html",location.href);regURL.searchParams.set("store",slug);
+    const poster=new URL("registration-qr.html",location.href);poster.searchParams.set("store",slug);poster.searchParams.set("name",store.name);
+    const urlField=input("url",{readOnly:true,dir:"ltr",value:regURL.href,id:"enrollmentUrl"});
+    const status=node("p",{role:"status",id:"enrollmentCopyStatus"});
+    const copy=button("نسخ رابط التسجيل",async()=>{
+     try{
+      await navigator.clipboard.writeText(regURL.href);
+      if(host.isConnected)status.textContent="تم نسخ رابط التسجيل الخاص بـ "+store.name;
+     }catch{
+      if(!host.isConnected)return;
+      urlField.focus();urlField.select();
+      status.textContent="النسخ التلقائي مش متاح. انسخ الرابط المحدد يدويًا.";
+     }
+    });
+    host.append(node("h3",{text:"تسجيل عملاء "+store.name}),
+     notice("شارك رابط التسجيل أو اطبع الرمز عند الكاشير. رابط كارت كل عميل خاص بيه ومينفعش يتنشر."),
+     field("رابط التسجيل العام",urlField),
+     node("div",{className:"toolbar"},copy,
+      node("a",{href:regURL.href,target:"_blank",rel:"noopener noreferrer",className:"btn secondary",text:"فتح صفحة تسجيل العملاء"}),
+      node("a",{href:poster.href,target:"_blank",rel:"noopener noreferrer",className:"btn",text:"فتح QR التسجيل للطباعة"})),status);
+    return;
    }
    if(active==="program"){
     const d=await call("get-loyalty-settings"),p=d.active_program;

@@ -126,6 +126,7 @@ ok(await edge('store-branches',{...branchData,code:'other-qa',name:'Other QA Bra
 const other=sql("SELECT id FROM public.store_branches WHERE store_id='"+alpha+"' AND code='other-qa'");
 const assign=id=>sql("SELECT public.set_cashier_branch("+[alpha,A.id,cashier.id,id].map(qid).join(',')+")");
 assign(branch);
+expect(await edge('store-launch-readiness',{store_id:alpha},cashier.token),403,'Cashier cannot read merchant setup or activity');
 async function visibleIds(table,filter,token=cashier.token){
  const url=api+'/rest/v1/'+table+'?select=id&store_id=eq.'+alpha+'&'+filter;
  const response=await fetch(url,{headers:{apikey:anon,Authorization:'Bearer '+token},
