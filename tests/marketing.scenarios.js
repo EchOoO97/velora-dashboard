@@ -8,7 +8,40 @@
  assert(!!$('designForm')&&!!$('previewCard'),'designer and card live');
  assert(get().mode==='points'&&$('balanceValue').textContent==='250','default points preset');
  assert(!$('previewStamps').hidden===false,'stamps initially hidden');
+ $('coffeeAction').click();
+ assert($('coffeeStamps').querySelectorAll('.collected').length===5,'first visit adds one stamp');
+ $('coffeeAction').click();
+ assert($('stampCount').textContent==='6 / 6'&&$('coffeeStatus').textContent.includes('جاهز'),'sample reward unlocked');
+ $('coffeeAction').click();
+ assert($('stampCount').textContent==='4 / 6'&&$('balanceValue').textContent==='250','reset example without changing designer');
+ for(const [example,mode] of [['cafe','stamps'],['retail','hybrid'],['restaurant','points']]){
+  document.querySelector('[data-example="'+example+'"]').click();
+  assert(get().mode===mode,'open '+example+' in the designer');
+ }
+ const canvas=document.createElement('canvas');
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ const choose=async(key,file)=>{
+  const field=$(key+'File'),data=new DataTransfer();
+  data.items.add(file);field.files=data.files;
+  field.dispatchEvent(new Event('change',{bubbles:true}));
+  for(let i=0;i<80&&$(key+'Art').hidden;i++)await new Promise(r=>setTimeout(r,10));
+ };
+ for(const key of ['logo','cover']){
+  await choose(key,new File([blob],key+'.png',{type:'image/png'}));
+  assert(!$(key+'Art').hidden,'decoded local '+key+' without network');
+ }
+ const original=HTMLAnchorElement.prototype.click;
+ let png;
+ try{
+  HTMLAnchorElement.prototype.click=function(){png=this.href};
+  $('saveDesign').click();
+ }finally{HTMLAnchorElement.prototype.click=original}
+ const exported=new Image();exported.src=png;await exported.decode();
+ assert(exported.width===1080&&exported.height===1200,'valid design PNG');
+ $('clearLogo').click();
+ assert($('logoArt').hidden&&!$('symbol').hidden,'remove local logo');
  document.querySelector('[data-preset="barber"]').click();
+ assert($('coverArt').hidden,'presets discard unrelated artwork');
  assert(get().mode==='stamps','barber preset selects stamps');
  assert(get().name.includes('سليم'),'barber brand populated');
  assert(get().reward.includes('حلاقة'),'barber reward populated');

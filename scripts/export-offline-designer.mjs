@@ -16,7 +16,8 @@ const html=read('velora-home.html')
  .replace('<script defer src="/assets/velora-home.js"></script>','')
  .replace(/<a href="\/(?:store-dashboard|velora-cashier-pos)\.html">[^<]*<\/a>/g,'')
  .replace('href="/velora-home.html"','href="#main"')
- .replace('LOYALTY, MADE PERSONAL.','OFFLINE DEMO')
+ .replace(/<a class="button login" href="\/store-dashboard\.html">.*?<\/a>/,'<a class="button login" href="#designer">جرّب التصميم</a>')
+ .replace('واجهة تعريفية وتجربة تصميم بدون تسجيل أو دفع.', 'نسخة عرض بدون إنترنت. للتجربة فقط.')
  .replace('</body>',()=>'<script>'+js+'</script></body>');
 assert.ok(html.includes(policy)&&html.includes('<style>'+css+'</style>')&&html.includes('<script>'+js+'</script>'));
 assert.match(html,/data-whatsapp="" data-email=""/);

@@ -3,6 +3,8 @@ const byId=id=>document.getElementById(id);
 const form=byId('designForm'),card=byId('previewCard'),menu=byId('menuToggle'),nav=byId('nav');
 if(!form||!card||!menu||!nav)return;
 const presets={
+ cafe:{name:'BUNN',reward:'مشروب مجاني بعد ٦ أختام',mode:'stamps',bg:'#093f34',accent:'#f6c184',cover:'قهوة على حسابنا'},
+ retail:{name:'دار',reward:'هدية بعد ٦ زيارات ومكافآت بالنقاط',mode:'hybrid',bg:'#42234a',accent:'#f5c99f',cover:'كل زيارة بتفرق'},
  restaurant:{name:'5 Roosters (نموذج توضيحي)',reward:'مكافآت حسب قواعد المطعم',mode:'points',bg:'#174b39',accent:'#e5bf7b',cover:'كل وجبة\nلها مكافأة'},
  barber:{name:'سليم الحلاق (نموذج توضيحي)',reward:'حلاقة مجانية بعد 6 زيارات مؤهلة',mode:'stamps',bg:'#10482f',accent:'#e0c487',cover:'الزيارة الجاية\nأقرب للمكافأة'}
 };
@@ -51,14 +53,110 @@ byId('trialRedeem').onclick=()=>{
  if(selectedMode()==='points'||stamps!==6)return;
  stamps=0;drawTrial('تم استبدال الأختام');byId('trialStamp').focus({preventScroll:true});
 };
+// Decode only local raster files. Neither their names nor their bytes enter the sales brief.
+function artwork(key,fit){
+ const field=byId(key+'File'),canvas=byId(key+'Art'),clear=byId(key==='logo'?'clearLogo':'clearCover');
+ const message=byId('artMessage');
+ let version=0;
+ function reset(){
+  version++;
+  field.value='';
+  canvas.hidden=clear.hidden=true;
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  if(key==='logo')byId('symbol').hidden=false;
+  message.textContent='';
+ }
+ clear.onclick=reset;
+ field.addEventListener('change',async()=>{
+  const file=field.files[0];
+  if(!file)return;
+  reset();
+  const ticket=version;
+  let bitmap;
+  try{
+   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4*1024*1024)throw Error();
+   bitmap=await createImageBitmap(file);
+   if(version!==ticket)return;
+   const {width:w,height:h}=canvas;
+   const ratio=fit(w/bitmap.width,h/bitmap.height);
+   const width=bitmap.width*ratio,height=bitmap.height*ratio;
+   canvas.getContext('2d').drawImage(bitmap,(w-width)/2,(h-height)/2,width,height);
+   canvas.hidden=clear.hidden=false;
+   if(key==='logo')byId('symbol').hidden=true;
+   message.textContent='الصورة ظهرت في المعاينة.';
+  }catch{
+   if(ticket===version)message.textContent='تعذّر فتح الصورة. اختار صورة سليمة بالنوع والحجم المناسبين.';
+  }finally{bitmap?.close()}
+ });
+ return reset;
+}
+const resetLogo=artwork('logo',Math.min),resetCover=artwork('cover',Math.max);
+
+function exportSample(){
+ const png=document.createElement('canvas');
+ png.width=1080;png.height=1200;
+ const ctx=png.getContext('2d');
+ const logo=byId('logoArt'),cover=byId('coverArt');
+ const bg=byId('bgColor').value,accent=byId('accentColor').value;
+ function rect(color,x,y,w,h){
+  ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
+ }
+ function label(value,x,y,size,width,color='#fff',align='right'){
+  ctx.textAlign=align;ctx.direction='rtl';ctx.fillStyle=color;
+  ctx.font='bold '+size+'px Tahoma, Arial, sans-serif';
+  ctx.fillText(value,x,y,width);
+ }
+ rect(bg,0,0,1080,1200);
+ rect('#ffffff',0,0,1080,218);
+ if(!logo.hidden)ctx.drawImage(logo,876,34,150,150);
+ else label('V.',947,141,75,140,'#103e31','center');
+ label(cleanName(byId('brandName').value),844,106,55,790,'#103e31');
+ label(modes[selectedMode()].title,844,168,32,790,'#345a4b');
+ if(!cover.hidden)ctx.drawImage(cover,0,218,1080,324);
+ rect('#0007',0,218,1080,324);
+ byId('previewCover').textContent.split('\n').forEach((line,i)=>label(line,1000,370+i*86,65,910));
+ rect('#0008',0,542,1080,540);
+ rect(accent,0,542,1080,14);
+ const mode=selectedMode();
+ if(mode!=='stamps')label(points.toLocaleString('ar-EG')+' نقطة',1000,666,58,920);
+ if(mode!=='points'){
+  for(let i=0;i<6;i++){
+   ctx.beginPath();ctx.arc(926-i*155,mode==='stamps'?703:765,53,0,Math.PI*2);
+   ctx.fillStyle=i<stamps?accent:'#ffffff25';ctx.fill();
+   ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+   label(i<stamps?'✓':String(i+1),926-i*155,mode==='stamps'?720:782,48,72,i<stamps?ink(accent):'#fff','center');
+  }
+ }
+ label('المكافأة',1000,901,35,910);
+ const reward=cleanReward(byId('rewardText').value);
+ const cut=reward.length>40?(reward.lastIndexOf(' ',40)>15?reward.lastIndexOf(' ',40):40):reward.length;
+ label(reward.slice(0,cut),1000,974,45,920);
+ label(reward.slice(cut).trim(),1000,1040,45,920);
+ rect('#fff',0,1080,1080,120);
+ label('VELORA  ·  تصميم تجريبي غير صالح للاستخدام عند الكاشير',540,1155,35,970,'#103e31','center');
+ const link=document.createElement('a');
+ link.href=png.toDataURL('image/png');link.download='Velora-design.png';link.click();
+}
+byId('saveDesign').onclick=()=>{
+ try{exportSample();byId('saveStatus').textContent='الصورة للتصميم فقط، من غير رمز عضوية.'}
+ catch{byId('saveStatus').textContent='تعذّر تنزيل الصورة على المتصفح ده.'}
+};
+function ink(hex){
+ const [r,g,b]=hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ return .2126*r+.7152*g+.0722*b>.179?'#101612':'#ffffff';
+}
+
 function draw(){
  const mode=selectedMode(),name=cleanName(byId('brandName').value),reward=cleanReward(byId('rewardText').value);
  const bg=byId('bgColor').value,accent=byId('accentColor').value;
  card.style.setProperty('--card',/^#[0-9a-f]{6}$/i.test(bg)?bg:'#174b39');
  card.style.setProperty('--cardAccent',/^#[0-9a-f]{6}$/i.test(accent)?accent:'#e5bf7b');
+ card.style.color=ink(bg);
+ card.style.setProperty('--symbol-ink',ink(accent));
  card.dataset.mode=mode;
  byId('previewName').textContent=name;byId('previewReward').textContent=reward;
- byId('previewCover').textContent=mode==='stamps'?'كل زيارة\nتقربك للمكافأة':'كل مرة\nتفرق.';
+ const sample=Object.values(presets).find(item=>item.name===name&&item.mode===mode);
+ byId('previewCover').textContent=sample?sample.cover:mode==='stamps'?'كل زيارة\nتقربك للمكافأة':'كل مرة\nتفرق.';
  byId('modeHint').textContent=modes[mode].hint;
  byId('contactChannel')?.setAttribute('href','#');
  byId('copyFallback')?.remove();
@@ -67,6 +165,7 @@ function draw(){
 }
 function preset(kind){
  const data=presets[kind];if(!data)return;
+ resetLogo();resetCover();
  byId('brandName').value=data.name;byId('rewardText').value=data.reward;
  byId('bgColor').value=data.bg;byId('accentColor').value=data.accent;
  const radio=form.querySelector('input[name="mode"][value="'+data.mode+'"]');
@@ -126,5 +225,31 @@ menu.addEventListener('click',()=>{
  nav.classList.toggle('open',!expanded);
 });
 nav.addEventListener('click',event=>{if(event.target.closest('a')){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','فتح القائمة');}});
+for(const link of document.querySelectorAll('[data-example]')){
+ link.addEventListener('click',()=>preset(link.dataset.example));
+}
+
+// The landing-page example is independent of the designer and of issued cards.
+const coffeeSlots=byId('coffeeStamps'),action=byId('coffeeAction');
+let visits=4;
+function paintVisits(){
+ coffeeSlots.replaceChildren();
+ for(let index=0;index<6;index++){
+  const slot=document.createElement('span');
+  if(index<visits){
+   slot.className='collected';
+   slot.innerHTML='<svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9h14v5a6 6 0 01-6 6H9a6 6 0 01-6-6zM17 10h2a3 3 0 010 6h-2M6 3v2m4-2v2m4-2v2"/></svg>';
+  }else slot.textContent=index+1;
+  coffeeSlots.append(slot);
+ }
+ byId('stampCount').textContent=visits+' / 6';
+ byId('coffeeStatus').textContent=['فاضل ختمين على مكافأتك','ختم واحد وتاخد مشروبك','مبروك، مشروبك المجاني جاهز!'][visits-4];
+ action.textContent=visits===6?'↻ جرّب من الأول':'＋ أضف ختم تجريبي';
+}
+action.addEventListener('click',()=>{
+ visits=visits===6?4:visits+1;
+ paintVisits();
+});
+paintVisits();
 draw();
 })();
