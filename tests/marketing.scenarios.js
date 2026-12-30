@@ -29,6 +29,27 @@
  assert(!document.querySelector('a[href^="http"]'),'no external outbound marketing links');
  assert(!document.querySelector('input[type="tel"]'),'does not collect customer phone');
  assert($('previewCard').textContent.includes('QR تجريبي غير قابل للمسح'),'demo QR clearly non-functional');
+ document.querySelector('input[value="hybrid"]').click();
+ const earned=()=>$('previewStamps').querySelectorAll('span:not(.empty)').length;
+ assert(get().mode==='hybrid'&&!$('previewStamps').hidden&&earned()===4,'hybrid starts with both balances');
+ $('trialSale').click();
+ assert($('balanceValue').textContent==='300'&&earned()===4,'hybrid checkout does not stamp');
+ $('trialStamp').click();
+ assert(earned()===5&&$('trialRedeem').hidden,'insufficient stamp book');
+ $('trialStamp').click();
+ assert(earned()===6&&!$('trialRedeem').hidden&&$('trialStamp').hidden,'six stamps unlock redemption');
+ $('trialRedeem').click();
+ assert(earned()===0&&$('trialRedeem').hidden&&$('balanceValue').textContent==='300','stamp redemption preserves points');
+ document.querySelector('input[value="stamps"]').click();
+ $('trialSale').click();$('trialStamp').click();
+ assert($('trialSale').hidden&&$('balanceValue').textContent==='1/6','stamps-only independent from sales');
+ document.querySelector('input[value="hybrid"]').click();
+ assert($('balanceValue').textContent==='300'&&earned()===1,'switching preserves balances');
+ $('trialReset').click();
+ assert($('balanceValue').textContent==='250'&&earned()===4&&get().name.includes('<img'),'reset affects only demo balances');
+ Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('clipboard denied')}}});
+ $('copyBrief').click();await new Promise(resolve=>setTimeout(resolve,10));
+ assert($('copyFallback').value.includes('Hybrid / نقاط وأختام')&&!$('copyFallback').value.includes('250'),'manual brief includes mode without sample balance');
  const sales=$('contactChannel');
  const contactConfigured=!!sales.dataset.whatsapp||!!sales.dataset.email;
  if(contactConfigured){
@@ -44,12 +65,16 @@
   }else{
    assert(target.startsWith('mailto:'+sales.dataset.email+'?subject='),'email target only on click');
   }
+  const url=new URL(target);
+  assert((url.searchParams.get('text')||url.searchParams.get('body')).includes('Hybrid / نقاط وأختام'),'contact includes hybrid choice');
   assert(!$('contactChannelNotice').hidden,'visitor receives contact transfer disclosure');
  }else{
   assert(sales.hidden,'no contact CTA without configured official contact');
   assert($('contactChannelNotice').hidden,'do not promise contact without official channel');
  }
  assert(document.documentElement.scrollWidth<=innerWidth+1,'no horizontal viewport overflow');
+ $('brandName').value='New brand';$('brandName').dispatchEvent(new Event('input',{bubbles:true}));
+ assert(!$('copyFallback')&&sales.getAttribute('href')==='#','edits remove stale copy and outbound details');
  if(innerWidth===390){
   $('menuToggle').click();
   assert($('menuToggle').getAttribute('aria-expanded')==='true'&&$('nav').classList.contains('open'),'mobile menu opens accessibly');

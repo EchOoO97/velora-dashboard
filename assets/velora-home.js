@@ -8,7 +8,49 @@ const presets={
 };
 const cleanName=text=>String(text||'').trim().slice(0,36)||'اسم البراند';
 const cleanReward=text=>String(text||'').trim().slice(0,75)||'مكافأة من اختيارك';
-const selectedMode=()=>form.elements.mode.value==='stamps'?'stamps':'points';
+const modes={
+ points:{title:'Points / نقاط',hint:'مثال للتجربة: كل جنيه في الفاتورة بيضيف نقطة. إنت بتحدد معدّل الكسب لمتجرك.'},
+ stamps:{title:'Stamps / أختام',hint:'جرّب تضيف ختم لكل زيارة مؤهلة. في المثال ده المكافأة بعد ٦ أختام.'},
+ hybrid:{title:'Hybrid / نقاط وأختام',hint:'جرّب فاتورة بنقطة لكل جنيه، وبعدها ضيف ختم لو الزيارة مؤهلة. الرصيدين مستقلين.'}
+};
+const selectedMode=()=>Object.hasOwn(modes,form.elements.mode.value)?form.elements.mode.value:'points';
+let points=250,stamps=4;
+function drawTrial(message=''){
+ const mode=selectedMode(),hasPoints=mode!=='stamps',hasStamps=mode!=='points';
+ const progress=stamps.toLocaleString('ar-EG')+' من ٦ أختام';
+ byId('balanceLabel').textContent=hasPoints?'POINTS':'STAMPS';
+ byId('balanceValue').textContent=hasPoints?String(points):stamps+'/6';
+ byId('progressLabel').textContent=hasStamps?'أختامك':'رصيدك';
+ byId('progressValue').textContent=hasStamps?progress:points.toLocaleString('ar-EG')+' نقطة';
+ const grid=byId('previewStamps');
+ grid.hidden=!hasStamps;
+ Array.from(grid.children).forEach((circle,i)=>{
+  circle.textContent=i<stamps?'✓':'○';
+  circle.classList.toggle('empty',i>=stamps);
+ });
+ byId('trialSale').hidden=!hasPoints;
+ byId('trialStamp').hidden=!hasStamps||stamps===6;
+ byId('trialRedeem').hidden=!hasStamps||stamps!==6;
+ const balances=[];
+ if(hasPoints)balances.push(points.toLocaleString('ar-EG')+' نقطة');
+ if(hasStamps)balances.push(stamps===6?'المكافأة جاهزة للاستبدال':progress);
+ byId('trialStatus').textContent=[message,...balances].filter(Boolean).join(' · ');
+}
+function resetTrial(){points=250;stamps=4;drawTrial()}
+byId('trialReset').onclick=resetTrial;
+byId('trialSale').onclick=()=>{
+ if(selectedMode()==='stamps')return;
+ points+=50;drawTrial('اتضافت ٥٠ نقطة');
+};
+byId('trialStamp').onclick=()=>{
+ if(selectedMode()==='points'||stamps>=6)return;
+ stamps++;drawTrial('اتضاف ختم');
+ if(stamps===6)byId('trialRedeem').focus({preventScroll:true});
+};
+byId('trialRedeem').onclick=()=>{
+ if(selectedMode()==='points'||stamps!==6)return;
+ stamps=0;drawTrial('تم استبدال الأختام');byId('trialStamp').focus({preventScroll:true});
+};
 function draw(){
  const mode=selectedMode(),name=cleanName(byId('brandName').value),reward=cleanReward(byId('rewardText').value);
  const bg=byId('bgColor').value,accent=byId('accentColor').value;
@@ -17,11 +59,11 @@ function draw(){
  card.dataset.mode=mode;
  byId('previewName').textContent=name;byId('previewReward').textContent=reward;
  byId('previewCover').textContent=mode==='stamps'?'كل زيارة\nتقربك للمكافأة':'كل مرة\nتفرق.';
- byId('balanceLabel').textContent=mode==='stamps'?'STAMPS':'POINTS';
- byId('balanceValue').textContent=mode==='stamps'?'4/6':'250';
- byId('progressLabel').textContent=mode==='stamps'?'أختامك':'رصيدك';
- byId('progressValue').textContent=mode==='stamps'?'٤ من ٦ أختام':'٢٥٠ نقطة';
- byId('previewStamps').hidden=mode!=='stamps';
+ byId('modeHint').textContent=modes[mode].hint;
+ byId('contactChannel')?.setAttribute('href','#');
+ byId('copyFallback')?.remove();
+ byId('copyResult').textContent='انسخ الملخص وشاركه مع فريق Velora عند طلب العرض.';
+ drawTrial();
 }
 function preset(kind){
  const data=presets[kind];if(!data)return;
@@ -29,6 +71,7 @@ function preset(kind){
  byId('bgColor').value=data.bg;byId('accentColor').value=data.accent;
  const radio=form.querySelector('input[name="mode"][value="'+data.mode+'"]');
  if(radio)radio.checked=true;
+ resetTrial();
  draw();
 }
 form.addEventListener('input',draw);
@@ -37,7 +80,7 @@ for(const button of form.querySelectorAll('[data-preset]'))button.addEventListen
 form.addEventListener('submit',event=>event.preventDefault());
 function brief(){
  return ['VELORA — معاينة تصميم كارت (غير فعّال)','اسم البراند: '+cleanName(byId('brandName').value),
- 'نظام الولاء: '+(selectedMode()==='stamps'?'Stamps / أختام':'Points / نقاط'),
+ 'نظام الولاء: '+modes[selectedMode()].title,
  'المكافأة: '+cleanReward(byId('rewardText').value),
  'لون الكارت: '+byId('bgColor').value,'اللون المميز: '+byId('accentColor').value,
  'ده تصميم تجريبي، ومش طلب اشتراك أو كارت عميل حقيقي.'].join('\n');
@@ -66,8 +109,10 @@ byId('copyBrief').addEventListener('click',async()=>{
  try{
   if(!navigator.clipboard||typeof navigator.clipboard.writeText!=='function')throw Error('Clipboard unavailable');
   await navigator.clipboard.writeText(text);
+  if(text!==brief())return;
   status.textContent='تم نسخ تفاصيل التصميم. ابعتها لفريق Velora من وسيلة التواصل اللي تختارها.';
  }catch(_){
+  if(text!==brief())return;
   status.textContent='المتصفح منع النسخ التلقائي. تقدر تحدد وتنسخ التفاصيل من المربع اللي ظهر.';
   let box=byId('copyFallback');
   if(!box){box=document.createElement('textarea');box.id='copyFallback';box.setAttribute('aria-label','تفاصيل التصميم للنسخ');box.rows=8;box.readOnly=true;box.style.width='100%';box.style.marginTop='12px';status.after(box);}
