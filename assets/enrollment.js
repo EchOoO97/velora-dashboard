@@ -43,7 +43,38 @@ function setMarker(context,stage){
  // A non-sensitive guard only: no name, phone, email, referral, member token or card URL.
  try{if(stage)sessionStorage.setItem(markerKey(context),JSON.stringify({version:1,stage}));else sessionStorage.removeItem(markerKey(context));}catch(_){/* In-memory state still guards the current page. */}
 }
+let invalidField=null;
+function clearFieldError(){
+ if(!invalidField)return;
+ invalidField.removeAttribute('aria-invalid');
+ invalidField.removeAttribute('aria-describedby');
+ invalidField=null;
+ $('fieldError').hidden=true;$('fieldError').textContent='';
+}
+function fieldError(id,message){
+ clearFieldError();
+ const input=$(id),error=$('fieldError');
+ invalidField=input;
+ (input.closest('label')||input).after(error);
+ input.setAttribute('aria-invalid','true');
+ input.setAttribute('aria-describedby','fieldError');
+ error.hidden=false;error.textContent=message;
+ status(messages.ready);input.focus();
+}
+const validationMessages={fullName:messages.name,phone:messages.phone,email:messages.email,consent:messages.consent};
+$('form').addEventListener('invalid',event=>{
+ event.preventDefault();
+ const first=$('form').querySelector('input:invalid');
+ if(first===event.target)fieldError(first.id,validationMessages[first.id]);
+},true);
+$('form').addEventListener('input',event=>{if(event.target===invalidField)clearFieldError();});
 function sync(){
+ const done=state.phase==='complete';
+ $('enrollSteps').hidden=!done&&!['ready','submitting'].includes(state.phase);
+ $(done?'detailsStep':'cardStep').removeAttribute('aria-current');
+ $(done?'cardStep':'detailsStep').setAttribute('aria-current','step');
+ $('enrollTitle').textContent=done?'كارتك جاهز':'انضم لبرنامج الولاء';
+ $('submit').textContent=state.phase==='submitting'?'جارٍ إنشاء كارتك…':'إنشاء كارت الولاء';
  const editable=state.phase==='ready'&&Date.now()>=state.cooldown&&!state.gone;
  document.body.dataset.enrollmentState=state.phase;
  $('form').setAttribute('aria-busy',String(state.phase==='submitting'));
@@ -56,6 +87,8 @@ function sync(){
  $('result').hidden=state.phase!=='complete';
 }
 function clearPrivateView(){
+ clearFieldError();$('enrollSteps').hidden=true;
+ $('copyCard').disabled=false;$('copyCard').textContent='نسخ رابط الكارت الخاص';
  state.link=null;$('form').reset();$('result').hidden=true;$('openCard').removeAttribute('href');
  $('copyFallback').value='';$('copyFallback').hidden=true;$('resultStore').textContent='';
 }
@@ -125,12 +158,13 @@ $('form').addEventListener('submit',async event=>{
  event.preventDefault();
  if(state.phase!=='ready'||!state.profile||state.gone||Date.now()<state.cooldown)return;
  const current=parseContext();if(!current||current.slug!==state.context.slug){void loadProfile();return;}
+ clearFieldError();
  const name=$('fullName').value.trim(),email=$('email').value.trim();
  const phone=$('phone').value.trim().replace(/[٠-٩]/g,x=>String(x.charCodeAt(0)-1632)).replace(/[۰-۹]/g,x=>String(x.charCodeAt(0)-1776)).replace(/[\s()-]/g,'');
- if(name.length>120||!/\p{L}/u.test(name)||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(name)){status(messages.name,true);return;}
- if(!/^\+?[0-9]{8,15}$/.test(phone)){status(messages.phone,true);return;}
- if(email&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||/[\p{Cc}\p{Cf}]|^\.|\.\.|\.$|\.@|@\./u.test(email))){status(messages.email,true);return;}
- if(!$('consent').checked){status(messages.consent,true);return;}
+ if(name.length>120||!/\p{L}/u.test(name)||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(name)){fieldError('fullName',messages.name);return;}
+ if(!/^\+?[0-9]{8,15}$/.test(phone)){fieldError('phone',messages.phone);return;}
+ if(email&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||/[\p{Cc}\p{Cf}]|^\.|\.\.|\.$|\.@|@\./u.test(email))){fieldError('email',messages.email);return;}
+ if(!$('consent').checked){fieldError('consent',messages.consent);return;}
  if(!$('form').checkValidity()){$('form').reportValidity();return;}
  if(state.context.referral&&!/^[a-f0-9]{32}$/.test(state.context.referral)){status(messages.referral,true);return;}
  const epoch=state.epoch,context={...state.context};
@@ -145,7 +179,7 @@ $('form').addEventListener('submit',async event=>{
   if(response.status===429){setMarker(context,null);rateLimited(body?.retry_after);return;}
   if(!response.ok||body?.success!==true||typeof body.public_token!=='string'||!/^[a-f0-9]{32}$/i.test(body.public_token)){blocked(context,'uncertain');return;}
   const url=new URL('card.html',location.href);url.hash='token='+body.public_token.toLowerCase();
-  setMarker(context,'completed');state.link=url.href;state.phase='complete';$('form').reset();$('openCard').href=state.link;$('resultStore').textContent=text(body.store_name,120)||text(state.profile.store_name,120);status(messages.success);sync();
+  setMarker(context,'completed');state.link=url.href;state.phase='complete';$('form').reset();$('openCard').href=state.link;$('resultStore').textContent=text(body.store_name,120)||text(state.profile.store_name,120);status(messages.success);sync();$('openCard').focus();
  }catch(_){if(epoch===state.epoch&&!state.gone)blocked(context,'uncertain');}
 });
 $('skipReferral').addEventListener('click',()=>{
@@ -159,10 +193,11 @@ $('resetRegistration').addEventListener('click',()=>{
 });
 $('copyCard').addEventListener('click',async()=>{
  const link=state.link,epoch=state.epoch;if(state.phase!=='complete'||!link||state.gone)return;
- $('copyCard').disabled=true;
- try{await navigator.clipboard.writeText(link);if(epoch===state.epoch&&!state.gone)status(messages.copied);}
- catch(_){if(epoch===state.epoch&&!state.gone){$('copyFallback').value=link;$('copyFallback').hidden=false;$('copyFallback').focus();$('copyFallback').select();status(messages.manualCopy);}}
- finally{$('copyCard').disabled=false;}
+ $('copyFallback').value='';$('copyFallback').hidden=true;
+ $('copyCard').disabled=true;$('copyCard').textContent='جارٍ النسخ…';
+ try{await navigator.clipboard.writeText(link);if(epoch===state.epoch&&!state.gone){status(messages.copied);$('copyCard').textContent='تم النسخ · نسخ مرة أخرى';}}
+ catch(_){if(epoch===state.epoch&&!state.gone){$('copyCard').textContent='إعادة محاولة النسخ';$('copyFallback').value=link;$('copyFallback').hidden=false;$('copyFallback').focus();$('copyFallback').select();status(messages.manualCopy);}}
+ finally{if(epoch===state.epoch)$('copyCard').disabled=false;}
 });
 window.addEventListener('beforeunload',event=>{if(state.phase==='submitting'){event.preventDefault();event.returnValue='';}});
 window.addEventListener('pagehide',()=>{state.gone=true;state.epoch++;endRequest();clearInterval(state.tick);clearPrivateView();clearBrand();$('form').hidden=true;$('referralNotice').hidden=true;$('skipReferral').hidden=true;$('registrationReview').hidden=true;status('');});

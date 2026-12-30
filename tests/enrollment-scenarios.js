@@ -20,6 +20,14 @@ function submit(){q('form').dispatchEvent(new Event('submit',{bubbles:true,cance
 try{
  await wait(()=>phase()==='ready');
  assert(!q('form').hidden&&q('modeSummary').textContent.includes('10'),'initial hybrid profile');assert(qa.log.every(x=>x.cache==='no-store'&&x.credentials==='omit'&&x.referrerPolicy==='no-referrer'),'private request settings');checks.push('validated profile unlocks branded signup with private request settings');
+ assert(q('detailsStep').getAttribute('aria-current')==='step','initial enrollment stage');
+ q('submit').click();
+ assert(document.activeElement===q('fullName')&&!q('fieldError').hidden&&q('fullName').getAttribute('aria-describedby')==='fieldError','required name focus');
+ fill();q('phone').value='123';submit();
+ assert(document.activeElement===q('phone')&&q('phone').getAttribute('aria-invalid')==='true'&&!q('fullName').hasAttribute('aria-invalid'),'phone error moved');
+ q('phone').dispatchEvent(new Event('input',{bubbles:true}));
+ assert(q('fieldError').hidden&&!q('phone').hasAttribute('aria-invalid')&&!signupCalls().length,'input correction');
+ checks.push('inline native and custom validation, focus and correction');
  await open('&store=other');assert(phase()==='invalid'&&qa.log.length===0,'duplicate store');await open('&ref=a&ref=b');assert(phase()==='invalid'&&qa.log.length===0,'duplicate referral');checks.push('ambiguous store and referral parameters rejected without lookup');
  await open('','bad%20slug');assert(phase()==='invalid'&&qa.log.length===0,'malformed slug');checks.push('malformed store rejected before API');
  await open();fill();q('fullName').value='   ';submit();q('fullName').value='QA Member';q('phone').value='abc';submit();q('phone').value='+201000000001';q('consent').checked=false;submit();assert(signupCalls().length===0,'invalid form sent');checks.push('name phone and consent validated before registration');
@@ -33,8 +41,14 @@ try{
  checks.push('invisible identity fields blocked and Arabic name accepted');
  await open();fill();q('fullName').value='  QA Member  ';q('phone').value='+(20) 1000000001'.replace(/[0-9]/g,x=>String.fromCharCode(1632+Number(x)));q('email').value='';submit();await wait(()=>phase()==='complete');let payload=signupCalls()[0].body;assert(payload.phone==='+201000000001'&&payload.full_name==='QA Member'&&payload.email===null,'normalization');checks.push('Arabic digits normalized and optional email omitted as null');
  await open();fill();qa.nextSignup={hold:true};submit();submit();assert(phase()==='submitting'&&[...q('form').querySelectorAll('input,button')].every(x=>x.disabled),'form lock');assert(signupCalls().length===1,'duplicate request');qa.holds.shift()();await wait(()=>phase()==='complete');checks.push('double submission ignored and every field frozen in flight');
+ assert(q('cardStep').getAttribute('aria-current')==='step'&&document.activeElement===q('openCard')&&q('form').hidden,'completed handoff focus');
+ assert(document.documentElement.scrollWidth<=innerWidth+1,'result overflow');
+ checks.push('card ready state, keyboard focus and layout');
  assert(new URL(q('openCard').href).pathname==='/card.html'&&new URL(q('openCard').href).search===''&&new URL(q('openCard').href).hash==='#token='+'b'.repeat(32),'handoff');assert(noSecret(marker()),'persisted secret');submit();assert(signupCalls().length===1,'successful form replay');checks.push('success hands off private fragment link without persistent personal data');
  q('copyCard').click();await wait(()=>qa.copied.length===1);assert(qa.copied[0]===q('openCard').href,'clipboard');qa.clipboardFail=true;q('copyCard').click();await wait(()=>!q('copyFallback').hidden);assert(q('copyFallback').value===q('openCard').href&&!q('status').textContent.includes('PRIVATE_'),'manual copy');checks.push('clipboard success and explicit manual-copy fallback');
+ qa.clipboardFail=false;q('copyCard').click();await wait(()=>qa.copied.length===2&&!q('copyCard').disabled);
+ assert(q('copyFallback').hidden&&!q('copyFallback').value&&q('copyCard').textContent.includes('تم النسخ'),'stale private manual copy');
+ checks.push('clipboard retry clears manual private link');
  await open();fill();qa.nextSignup={status:400,body:{error:'PRIVATE_DB_DIAGNOSTIC'}};submit();await wait(()=>signupCalls().length===1&&phase()==='ready');assert(!marker()&&!q('status').textContent.includes('PRIVATE_'),'definite rejection');submit();await wait(()=>phase()==='complete');checks.push('definite validation rejection permits manual correction without raw errors');
  await open();fill();qa.nextSignup={status:404};submit();await wait(()=>phase()==='profile-error');assert(q('form').hidden&&!q('retryProfile').hidden&&!marker(),'unavailable store');q('retryProfile').click();await wait(()=>phase()==='ready');checks.push('unavailable store locks signup until profile retry succeeds');
  await open();fill();qa.nextSignup={status:409};submit();await wait(()=>phase()==='blocked');assert(!q('registrationReview').hidden&&!q('openCard').hasAttribute('href'),'duplicate contact');submit();assert(signupCalls().length===1,'duplicate replay');checks.push('existing phone never returns a private card or automatically retries');

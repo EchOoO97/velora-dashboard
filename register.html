@@ -7,18 +7,35 @@
 <link rel="stylesheet" href="velora-ui.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#183548;font-family:Tahoma,Arial,sans-serif;padding:20px}main{max-width:440px;margin:5vh auto;background:white;border:1px solid #e2eaf0;border-radius:20px;padding:26px;min-width:0}h1{font-size:23px}h2{font-size:19px}label{display:block;margin:17px 0 8px;font-size:14px}input:not([type=checkbox]){width:100%;min-width:0;padding:13px;border:1px solid #cbd5dd;border-radius:9px;font:inherit}button,a.action{display:inline-block;max-width:100%;margin-top:18px;background:#15566a;color:white;border:0;border-radius:9px;padding:12px 18px;font:inherit;text-decoration:none;cursor:pointer;white-space:normal}button:disabled{opacity:.5;cursor:not-allowed}.message,.error,.hint{line-height:1.8;font-size:14px;overflow-wrap:anywhere}.error{color:#ad3535}.hint{color:#657989}.consent{display:flex;gap:8px;align-items:flex-start;line-height:1.8}.consent input{margin-top:6px;flex:none}.review-note{margin-top:18px;padding:16px;background:#fff8eb;border:1px solid #dcc79f;border-radius:14px;overflow-wrap:anywhere}.review-note h2{margin-top:0}.review-note button{margin-top:0}.enrollment-brand{background:var(--enroll-bg,#18382f);color:var(--enroll-fg,#fff);border:1px solid var(--enroll-accent,#e8bd71);padding:18px;border-radius:18px;overflow:hidden;margin:20px 0}.enrollment-head{display:flex;gap:12px;align-items:center}.enrollment-head>div{min-width:0}.enrollment-head img{width:54px;height:54px;border-radius:12px;background:#fff;object-fit:contain;flex:none}.enrollment-store{font-size:21px;font-weight:900;overflow-wrap:anywhere}.enrollment-program{font-size:13px;opacity:.9;overflow-wrap:anywhere}.enrollment-cover{display:block;width:calc(100% + 36px);max-width:none;height:145px;object-fit:cover;margin:16px -18px 0}.enrollment-mode{font-size:13px;line-height:1.8;margin-top:16px;border-top:1px solid var(--enroll-accent,#e8bd71);padding-top:12px;overflow-wrap:anywhere}.enrollment-brand p{font-size:13px;line-height:1.8;margin-bottom:0;overflow-wrap:anywhere}#copyFallback{margin-top:12px;font-size:12px}#resultStore{overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:480px){body{padding:12px}.velora-entry main{padding:22px;margin:18px auto}}
+#enrollSteps{display:flex;align-items:center;gap:10px;margin-top:22px;font-size:13px;font-weight:700;color:#52685e}
+#enrollSteps span{display:flex;align-items:center;gap:6px}
+#enrollSteps i{height:2px;background:#d1ddd3;flex:1}
+#enrollSteps b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#edf3ef}
+#enrollSteps [aria-current] b{color:white;background:#18594e}
+#enrollSteps [aria-current]{color:#18594e}
+.velora-entry #form input[aria-invalid=true]{border-color:#ae3428;outline:2px solid #ae342833}
+#fieldError{color:#982b20;font-size:14px;margin:6px 0;line-height:1.7}
+#result .action,#result button{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin:10px 0}
+#result button{background:#edf6f0;color:#18594e;border:1px solid #b2d6c7}
+#result ol{padding-inline-start:22px;font-size:14px;line-height:1.9}
+#result li::marker{color:#18594e;font-weight:bold}
+#submit:disabled{opacity:.68;cursor:wait}
+#form input:not([type=checkbox]){font-size:16px}
+#form input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#18594e}
 </style>
 <script defer src="assets/enrollment.js"></script>
 </head>
 <body class="velora-ui velora-entry"><main>
 <div class="v-brandline"><span class="v-brandmark">V</span><div><div class="v-wordmark">Velora</div><div class="v-eyebrow">Loyalty made simple</div></div></div>
 <section id="enrollmentBrand" class="enrollment-brand" hidden><div class="enrollment-head"><img id="enrollmentLogo" alt="شعار النشاط" hidden><div><div id="storeName" class="enrollment-store"></div><div id="programName" class="enrollment-program"></div></div></div><img id="enrollmentCover" class="enrollment-cover" alt="غلاف برنامج الولاء" hidden><div id="modeSummary" class="enrollment-mode"></div><p id="rewardSummary" hidden></p></section>
-<h1>انضم لبرنامج الولاء</h1><p id="store" class="hint"></p>
+<div id="enrollSteps" hidden><span id="detailsStep"><b>١</b>بياناتك</span><i></i><span id="cardStep"><b>٢</b>كارتك</span></div>
+<h1 id="enrollTitle">انضم لبرنامج الولاء</h1><p id="store" class="hint"></p>
 <p id="status" role="status" aria-live="polite" class="message"></p>
 <button id="retryProfile" type="button" hidden>إعادة تحميل بيانات النشاط</button>
 <div id="referralNotice" class="hint" hidden>أنت بتسجل من رابط دعوة صديق. المكافأة لصاحب الدعوة بعد عملية شراء مؤهلة ومراجعة المتجر.</div>
 <button id="skipReferral" type="button" hidden>التسجيل بدون الدعوة</button>
 <form id="form" hidden>
+<p id="fieldError" role="alert" hidden></p>
 <label for="fullName">الاسم</label><input id="fullName" required maxlength="120" autocomplete="name">
 <label for="phone">رقم الهاتف</label><input id="phone" type="tel" inputmode="tel" required maxlength="24" autocomplete="tel" dir="ltr">
 <label for="email">البريد الإلكتروني (اختياري)</label><input id="email" type="email" maxlength="254" autocomplete="email" dir="ltr">
@@ -26,6 +43,8 @@
 <button id="submit" type="submit">إنشاء كارت الولاء</button>
 </form>
 <section id="registrationReview" class="review-note" hidden aria-labelledby="reviewHeading"><h2 id="reviewHeading">راجع حالة التسجيل أولًا</h2><p id="registrationReviewText" class="hint"></p><button id="resetRegistration" type="button">راجعت المتجر — فتح نموذج جديد</button><p class="hint">هذه الخطوة لا تسترجع رابط كارت موجود، ولا تلغي عضوية سابقة.</p></section>
-<section id="result" hidden><h2 id="resultStore"></h2><p class="hint">رابط الكارت خاص بك. لا تنشره أو تشاركه علنًا.</p><a class="action" id="openCard" rel="noreferrer">افتح كارتك</a> <button id="copyCard" type="button">نسخ الرابط</button><input id="copyFallback" readonly hidden dir="ltr" aria-label="رابط الكارت الخاص للنسخ اليدوي"></section>
+<section id="result" hidden><h2 id="resultStore"></h2>
+<ol><li>انسخ رابط الكارت واحفظه في ملاحظاتك.</li><li>افتح الكارت واضغط «عرض QR للكاشير».</li><li>بعد ما الكاشير يعتمد العملية، اضغط «تحديث الكارت بعد المسح».</li></ol>
+<p class="hint">رابط الكارت خاص بك. لا تنشره أو تشاركه علنًا.</p><a class="action" id="openCard" rel="noreferrer">افتح كارتك</a> <button id="copyCard" type="button">نسخ رابط الكارت الخاص</button><input id="copyFallback" readonly hidden dir="ltr" aria-label="رابط الكارت الخاص للنسخ اليدوي"></section>
 <noscript>فعّل JavaScript لتحميل برنامج الولاء والتسجيل.</noscript>
 </main></body></html>
