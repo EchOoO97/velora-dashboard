@@ -21,6 +21,9 @@ try{
  assert(c.get('cardCoverFallback').hidden===false,'cover missing still has brand-safe placeholder');
  assert(c.get('notice').textContent.includes('تحديث الرصيد')&&!c.get('notice').textContent.includes('تحديث الأختام'),'points-only cashier instruction');
  checks.push('brand-first wallet layout and honest value placeholder');
+ c.get('saveCardLink').click();await wait(()=>c.qa.copied.length===1);let privateLink=new URL(c.qa.copied[0]);assert(privateLink.pathname==='/card.html'&&privateLink.search===''&&privateLink.hash==='#token='+A,'saved card URL');
+ c.qa.clipboardFail=true;c.get('saveCardLink').click();await wait(()=>visible(c,'savedCardLink'));assert(c.get('savedCardLink').value===privateLink.href,'save fallback');
+ c.qa.mode='denied';await reload(c);assert(!visible(c,'saveCardLink')&&!visible(c,'savedCardLink')&&!c.get('savedCardLink').value,'revoked link retained');checks.push('private card link can be saved explicitly and is scrubbed on revocation');
  c=await open('?token='+A.toUpperCase());assert(c.w.location.search===''&&c.w.location.hash==='#token='+A,'legacy token canonicalization');checks.push('legacy URL becomes fragment before lookup');
  for(const suffix of ['?token='+A+'#token='+B,'?token='+A+'&token='+A,'#token='+A+'&token='+A,'#token=not-a-token']){c=await open(suffix);assert(c.qa.calls.length===0&&!visible(c,'card')&&!visible(c,'memberControls'),'invalid or ambiguous credentials accepted');}checks.push('ambiguous duplicate and malformed tokens fail without lookup');
  c=await open();c.qa.card={...c.qa.card,points_enabled:false,points_balance:0,stamps:{enabled:true,balance:3,stamps_required:5,reward_name:'QA coffee'}};await reload(c);assert(!visible(c,'memberPoints')&&visible(c,'stampProgress')&&c.get('stampGrid').children.length===5,'stamps-only');checks.push('stamps-only card and earned stamp grid');

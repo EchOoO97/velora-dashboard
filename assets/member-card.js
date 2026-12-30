@@ -12,6 +12,7 @@ const TEXT={
  limited:'محاولات كثيرة. حاول مرة أخرى بعد قليل.',
  refresh:'تحديث الرصيد',retry:'إعادة المحاولة',
  copy:'نسخ كود العضوية',
+ save:'نسخ رابط كارتك',saved:'تم نسخ رابط الكارت. احتفظ به لنفسك ولا تشاركه علنًا.',saveManual:'انسخ رابط الكارت واحتفظ به في مكان آمن. لا تشاركه علنًا.',
  copied:'تم النسخ. شارك الكود مع الكاشير فقط.',
  manual:'انسخ الكود الظاهر للكاشير فقط.',
  qr:'تعذر عرض QR. استخدم زر نسخ كود العضوية.',
@@ -26,13 +27,16 @@ const TEXT={
 };
 let generation=0,controller=null,readyToken=null;
 const refresh=document.createElement('button'),copy=document.createElement('button'),secret=document.createElement('input'),status=document.createElement('p'),controls=document.createElement('section');
+const save=document.createElement('button'),savedLink=document.createElement('input');
+save.id='saveCardLink';save.type='button';save.textContent=TEXT.save;save.hidden=true;
+savedLink.id='savedCardLink';savedLink.readOnly=true;savedLink.hidden=true;savedLink.dir='ltr';savedLink.setAttribute('aria-label',TEXT.save);savedLink.style.width='100%';
 controls.id='memberControls';controls.className='notice';controls.hidden=true;
 refresh.id='refreshCard';refresh.type='button';refresh.textContent=TEXT.refresh;
 copy.id='copyMemberCode';copy.type='button';copy.textContent=TEXT.copy;copy.hidden=true;
 secret.id='memberCode';secret.readOnly=true;secret.hidden=true;secret.dir='ltr';secret.setAttribute('aria-label',TEXT.copy);secret.style.width='100%';
 status.id='memberUpdate';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-for(const b of [refresh,copy]){b.style.cssText='padding:10px 12px;border-radius:10px;font:inherit;margin:4px;border:1px solid currentColor;cursor:pointer;background:transparent;color:inherit;';}
-controls.append(refresh,copy,secret,status);$('loading').before(controls);
+for(const b of [refresh,copy,save]){b.style.cssText='padding:10px 12px;border-radius:10px;font:inherit;margin:4px;border:1px solid currentColor;cursor:pointer;background:transparent;color:inherit;';}
+controls.append(refresh,copy,save,secret,savedLink,status);$('loading').before(controls);
 $('error').setAttribute('role','alert');$('loading').setAttribute('role','status');
 function readToken(){
  const entries=[...new URLSearchParams(location.search).getAll('token'),...new URLSearchParams(location.hash.slice(1)).getAll('token')];
@@ -45,7 +49,7 @@ const number=v=>Number(v).toLocaleString('ar-EG');
 const money=v=>Number(v).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
 function current(ticket){return ticket===generation&&readyToken!==null&&readToken()===readyToken;}
 function clearCard(){
- readyToken=null;copy.hidden=true;secret.hidden=true;secret.value='';status.textContent='';
+ readyToken=null;copy.hidden=true;save.hidden=true;secret.hidden=true;secret.value='';savedLink.hidden=true;savedLink.value='';status.textContent='';
  for(const id of ['card','qrPanel','notice','tierPanel','stampProgress','creditPanel','referralPanel','cardCover','logo','customRewardText','legacyPointsNotice'])$(id).hidden=true;
  for(const id of ['store','customer','points','serial','tierLevel','tierNext','stampCount','stampReward','creditBalance','creditHint','referralText','referralStatus','customRewardText','headerBalanceValue','summaryProgress','summaryValue','summaryReward','legacyPointsNotice'])text(id,'');
  $('memberPoints').hidden=false;$('fallback').hidden=false;text('fallback','V');text('programTitle','LOYALTY MEMBER CARD');
@@ -141,7 +145,7 @@ function render(d,ticket,token){
   :validStamps
    ?'اضغط تحديث الرصيد والأختام بعد اعتماد العملية من الكاشير. لا يمكن إضافة المكافآت من صفحة العميل.'
    :'اضغط تحديث الرصيد بعد اعتماد الفاتورة. لا يمكن إضافة النقاط من صفحة العميل.');
- $('card').hidden=false;$('qrPanel').hidden=false;$('notice').hidden=false;copy.hidden=false;
+ $('card').hidden=false;$('qrPanel').hidden=false;$('notice').hidden=false;copy.hidden=false;save.hidden=false;
  try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:270,height:270,colorDark:'#111',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});}
  catch{$('qrcode').replaceChildren();text('qrcode',TEXT.qr);}
  status.textContent=TEXT.updated+new Date().toLocaleTimeString('ar-EG');
@@ -175,8 +179,17 @@ async function load(){
 refresh.addEventListener('click',()=>{if(!refresh.disabled)void load();});
 copy.addEventListener('click',async()=>{
  const ticket=generation,token=readyToken;if(!current(ticket))return;
+ savedLink.hidden=true;savedLink.value='';
  try{await navigator.clipboard.writeText(token);if(current(ticket))status.textContent=TEXT.copied;}
  catch{if(current(ticket)){secret.value=token;secret.hidden=false;secret.select();status.textContent=TEXT.manual;}}
+});
+save.addEventListener('click',async()=>{
+ const ticket=generation,token=readyToken;if(!current(ticket))return;
+ // The card link is a private credential, not the public referral link.
+ const url=new URL(location.pathname,location.origin);url.hash='token='+token;
+ const link=url.href;secret.hidden=true;secret.value='';savedLink.hidden=true;savedLink.value='';
+ try{await navigator.clipboard.writeText(link);if(current(ticket))status.textContent=TEXT.saved;}
+ catch{if(current(ticket)){savedLink.value=link;savedLink.hidden=false;savedLink.focus();savedLink.select();status.textContent=TEXT.saveManual;}}
 });
 window.addEventListener('hashchange',()=>{void load();});
 window.addEventListener('popstate',()=>{void load();});
