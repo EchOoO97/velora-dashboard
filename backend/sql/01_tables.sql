@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS "public"."store_members" (
 );
 
 CREATE TABLE IF NOT EXISTS "public"."stores" (
+  "require_verified_receipts" boolean NOT NULL DEFAULT false,
   "id" uuid DEFAULT gen_random_uuid() NOT NULL,
   "name" text NOT NULL,
   "slug" text NOT NULL,
@@ -364,4 +365,19 @@ CREATE TABLE IF NOT EXISTS public.notification_drafts (
      OR (mode='nearby' AND branch_id IS NOT NULL AND radius_m IS NOT NULL AND interval_days IS NULL AND send_time IS NULL)
      OR (mode='hybrid' AND branch_id IS NOT NULL AND radius_m IS NOT NULL AND interval_days IS NOT NULL AND send_time IS NULL))
 );
+-- Trusted POS feed only. Never populate from the browser, member QR or receipt OCR.
+CREATE TABLE IF NOT EXISTS velora_private.issued_receipts (
+ verification_code text PRIMARY KEY DEFAULT ('VL-' || upper(replace(gen_random_uuid()::text,'-',''))),
+ store_id uuid NOT NULL,
+ source_invoice_id text NOT NULL CHECK (length(source_invoice_id) BETWEEN 1 AND 120 AND source_invoice_id=upper(btrim(source_invoice_id))),
+ amount numeric NOT NULL CHECK (amount>0 AND amount<=100000000 AND amount=round(amount,2)),
+ issued_at timestamptz NOT NULL DEFAULT now(),
+ voided_at timestamptz,
+ UNIQUE(store_id,source_invoice_id),
+ CHECK (verification_code ~ '^VL-[A-F0-9]{32}$')
+);
+ALTER TABLE velora_private.issued_receipts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON velora_private.issued_receipts FROM PUBLIC,anon,authenticated,service_role;
+-- FOR SHARE needs update privilege on at least one column.
+GRANT SELECT,UPDATE(voided_at) ON velora_private.issued_receipts TO service_role;
 COMMIT;

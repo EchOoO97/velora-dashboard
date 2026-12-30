@@ -121,7 +121,7 @@ label{display:block;color:#d0d2d7;font-size:13px}
     <div id="review" class="hidden">
       <div class="divider"></div>
       <div class="row">
-        <div><label for="invoiceNumber">رقم الفاتورة</label><input id="invoiceNumber" placeholder="رقم الفاتورة"></div>
+        <div><label for="invoiceNumber">رقم الفاتورة أو كود التحقق VL-</label><input id="invoiceNumber" placeholder="رقم الفاتورة"></div>
         <div><label for="invoiceDate">تاريخ الفاتورة</label><input id="invoiceDate" placeholder="التاريخ"></div>
       </div>
       <label for="invoiceTotal">إجمالي الفاتورة <span id="currencyLabel"></span></label>
@@ -159,7 +159,9 @@ label{display:block;color:#d0d2d7;font-size:13px}
       <progress id="visitProgress" max="1" value="0" aria-label="التقدم نحو المكافأة" style="width:100%;accent-color:#e8bd71"></progress>
       <strong id="visitMessage" role="status" style="overflow-wrap:anywhere"></strong>
     </div>
-    <p id="stampInfo" class="note"></p><label for="stampReceipt">رقم إيصال الزيارة</label><input id="stampReceipt" maxlength="100" placeholder="رقم إيصال فريد">
+    <p id="stampInfo" class="note"></p><p class="note">للفاتورة الموثّقة، استخدم كود VL- المطبوع عليها. راجع الكود قبل إضافة الختم.</p>
+    <button id="useVerifiedInvoice" type="button" class="secondary hidden">استخدام كود الفاتورة المعتمدة</button>
+    <label for="stampReceipt">رقم إيصال الزيارة أو كود التحقق</label><input id="stampReceipt" maxlength="100" placeholder="رقم إيصال فريد">
     <div class="actions"><button id="stampEarn" disabled>إضافة ختم</button><button id="stampRedeem" disabled>استبدال الأختام</button><button id="stampRefresh" class="secondary">تحديث</button><button id="stampRetry" class="secondary hidden">استكمال الطلب السابق</button></div>
     <div id="stampStatus" class="status" role="status"></div>
   </section>
@@ -252,7 +254,7 @@ async function fetchCustomer(raw){
   }catch(e){if(!currentCashier(epoch,employee)||request!==customerRequest)return;selectedCustomer=null;$("customerBox").style.display="none";setStatus("customerStatus",e.message||"حدث خطأ أثناء تحميل العميل.","bad");updateSummary();}
 }
 function clearScannedCustomer(){
-  customerRequest++;selectedCustomer=null;reviewed=false;approved=false;
+  confirmedVisit=null;customerRequest++;selectedCustomer=null;reviewed=false;approved=false;
   $("customerBox").style.display="none";
   for(const id of ["customerName","storeName","serial"])$(id).textContent="";
   for(const id of ["reviewStatus","rewardStatus","approvalStatus","stampStatus","creditStatus"])setStatus(id,"");
@@ -303,7 +305,7 @@ $("loadCustomer").onclick=()=>{
 };
 
 function clearReceiptFields(){
-  invoiceData=null;reviewed=false;approved=false;
+  confirmedVisit=null;invoiceData=null;reviewed=false;approved=false;
   for(const id of ["invoiceNumber","invoiceDate","invoiceTotal"])$(id).value="";
   for(const id of ["ocrText","reviewStatus"])$(id).textContent="";
   $("reviewReady").disabled=true;$("review").classList.add("hidden");
@@ -371,6 +373,13 @@ function parseReceipt(text){
   if(n!==null)candidates.push({value:n,rank:strongMatch?2:1});
  }
  const rank=Math.max(0,...candidates.map(c=>c.rank)),best=[...new Set(candidates.filter(c=>c.rank===rank).map(c=>c.value))];
+ // A printed verification code takes precedence over the POS display number.
+ const codes=new Set(lines.flatMap(line=>line.toUpperCase().match(/\bVL-[A-F0-9]{32}\b/g)||[]));
+ if(lines.some(line=>/\bVL-/i.test(line))){
+  ids.clear();
+  if(codes.size===1)ids.add([...codes][0]);
+  else return {invoiceNumber:"",total:"",date:"",ambiguous:true};
+ }
  const date=lines.join("\n").match(/\b(?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.](?:20)?\d{2})\b/)?.[0]||"";
  return {invoiceNumber:ids.size===1?[...ids][0]:"",total:best.length===1?best[0].toFixed(2):"",date,ambiguous:best.length>1||ids.size>1};
 }
@@ -535,6 +544,8 @@ async function submitSale(request){
   if(!data?.success)throw Error("تعذر تأكيد الفاتورة.");
   sessionStorage.removeItem(key);approved=true;reviewed=false;customer.points_balance=data.new_balance;if(selectedCustomer===customer)$("points").textContent=data.new_balance;
   const stampOnlySale=stampState?.enabled&&stampState?.points_enabled===false&&stampState?.storeId===e.store_id&&stampState?.customerId===customer.customer_id;
+  confirmedVisit=data.status!=="cancelled"&&/^VL-[A-F0-9]{32}$/i.test(request.reference_number)
+   ?{ref:request.reference_number,customer,employee:e,branch:request.branch_id??null}:null;
   const completion=data.status==="cancelled"
     ?"الفاتورة السابقة ملغاة؛ لم تُضاف مكافآت جديدة."
     :(data.replayed?"تم تأكيد الطلب السابق بدون تكرار. ":"تم اعتماد الفاتورة. ")
@@ -661,6 +672,16 @@ $("retryRedemption").onclick=async()=>{if(!hasCashierContext())return;const p=re
 let stampState=null,stampVersion=0;
 function stampKey(){const e=window.veloraEmployee;return e?"velora-stamps:"+e.user_id+":"+e.store_id:null}
 function stampPending(){try{return JSON.parse(sessionStorage.getItem(stampKey())||"null")}catch(_){return null}}
+let confirmedVisit=null;
+function matchingVisit(){
+ return approved&&confirmedVisit?.customer===selectedCustomer&&confirmedVisit?.employee===window.veloraEmployee&&
+  confirmedVisit?.branch===(window.veloraEmployee?.branch_id??null)&&!busy&&!scanningInvoice&&!stampPending();
+}
+$("useVerifiedInvoice").onclick=()=>{
+ if(!matchingVisit()||$("stampEarn").disabled)return;
+ $("stampReceipt").value=confirmedVisit.ref;
+ $("stampReceipt").focus();
+};
 function stampControls(){
  const p=stampPending(),e=window.veloraEmployee,c=selectedCustomer;
  const match=hasCashierContext()&&!!stampState&&stampState.storeId===e?.store_id&&stampState.customerId===c?.customer_id&&!!c;
@@ -671,6 +692,7 @@ function stampControls(){
  $("visitMessage").textContent=!show?"":count>=goal?"المكافأة متاحة للاستبدال · "+(stampState.reward_name||""):"باقي "+(goal-count)+" ختم للمكافأة";
  const ready=loyaltyAllowed()&&match&&stampState.enabled&&!busy&&!scanningInvoice&&!p;
  $("stampEarn").disabled=!ready;
+ $("useVerifiedInvoice").classList.toggle("hidden",!ready||!matchingVisit());
  $("stampRedeem").disabled=!ready||Number(stampState?.balance)<Number(stampState?.stamps_required);
  $("stampRetry").classList.toggle("hidden",!p);
  $("stampRetry").disabled=!loyaltyAllowed(p)||busy||scanningInvoice||!c||p?.customer_id!==c?.customer_id;
@@ -713,7 +735,7 @@ async function runStamp(request){
   if(!currentCashier(epoch,employee))return;
   sessionStorage.removeItem(key);
   outcome=d.replayed?"تم تأكيد الطلب السابق بدون تكرار.":request.action==="earn"?"تمت إضافة ختم.":"تم استبدال الأختام مقابل "+d.reward_name+".";
-  if(request.action==="earn")$("stampReceipt").value="";
+  if(request.action==="earn"){confirmedVisit=null;$("stampReceipt").value=""}
  }catch(e){if(!currentCashier(epoch,employee))return;bad=true;outcome=e.message;if(!(retry&&e.code==="denied")&&["duplicate","denied","customer_not_found","invalid"].includes(e.code))sessionStorage.removeItem(key);else outcome+=" — استكمل الطلب السابق بدل إنشاء طلب جديد."}
  finally{if(currentCashier(epoch,employee)){busy=false;for(const [id,state] of states)if($(id))$(id).disabled=state;const ticket=customerRequest;await reloadStamps();if(currentCashier(epoch,employee)&&ticket===customerRequest){setStatus("stampStatus",outcome,bad?"bad":"good");updateSummary()}}}
 }
@@ -830,7 +852,7 @@ function lockCashier(message=cashierSessionMessage){
   receiptJob?.cancel();receiptJob=null;$("resetInvoice").textContent="مسح الصورة";
   ++cashierEpoch;clearTimeout(cashierAuthTimer);cashierAuthTimer=null;
   cashierActive=false;cashierAuthUser=null;cashierAuthReading=false;cashierAuthVerifying=false;
-  window.veloraEmployee=null;customerRequest++;stampVersion++;creditVersion++;
+  confirmedVisit=null;window.veloraEmployee=null;customerRequest++;stampVersion++;creditVersion++;
   selectedCustomer=null;invoiceData=null;invoiceImage=null;reviewed=false;approved=false;busy=false;scanningInvoice=false;
   currency="";estimateRate=null;rewardRows=[];stampState=null;creditState=null;
   const wrap=document.querySelector('.wrap');wrap.style.display="none";wrap.inert=true;

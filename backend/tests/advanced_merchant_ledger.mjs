@@ -281,3 +281,40 @@ check(sql("SELECT status FROM public.transactions WHERE id="+qid(txId))==='compl
 console.log('PASS POS ACCESS: restricted directory, inactive assignment, branch-bound retries, balances and cancellation');
 console.log('PASS CASHIER BRANCH: real local identity, reassignment, replay and status permissions');
 console.log('PASS ADVANCED LOCAL LEDGER: '+checks+' checks; two real local Auth owners, branch scope, cashback, VIP, retries, cancellation and spent-credit protection. No production data.');
+
+// Trusted source is simulated by an administrator in the disposable database only.
+sql(`UPDATE public.stores SET require_verified_receipts=true WHERE id IN ('${alpha}','${beta}')`);
+const issue=(id,store=alpha)=>sql(`SELECT velora_private.issue_paid_receipt('${store}','${id}',45)`);
+const issued=issue('POS-100'),cancelled=issue('POS-101');
+check(/^VL-[A-F0-9]{32}$/.test(issued)&&issue('pos-100')===issued,'Stable POS issuance');
+check(issue('POS-100',beta)!==issued,'Same display number at other merchant is independent');
+sql(`UPDATE velora_private.issued_receipts SET voided_at=now() WHERE verification_code='${cancelled}'`);
+check(sql("SELECT has_table_privilege('authenticated','velora_private.issued_receipts','INSERT') OR has_table_privilege('anon','velora_private.issued_receipts','SELECT')")==='f','Private receipt register');
+async function testMember(slug,phone){
+ const r=expect(await post('/functions/v1/register-customer',{store_slug:slug,full_name:'Receipt QA',phone},anon),201,'Receipt test enrollment');
+ return expect(await post('/functions/v1/get-customer-card',{public_token:r.public_token},anon),200,'Receipt test card').card.customer_id;
+}
+const otherMember=await testMember('qa-advanced-alpha','01099008331');
+const foreignMember=await testMember('qa-advanced-beta','01099008332');
+const saleWith=(ref,amount=45,member=customer,store=alpha)=>edge('record-sale-transaction',{
+ store_id:store,customer_id:member,amount,reference_number:ref,request_id:randomUUID(),branch_id:store===alpha?branch:null
+},store===alpha?A.token:B.token);
+const earnWith=(ref,member=customer,store=alpha)=>edge('stamp-loyalty',{store_id:store,customer_id:member,action:'earn',
+ reference_number:ref,request_id:randomUUID()},store===alpha?A.token:B.token);
+ok(await edge('stamp-loyalty',{store_id:beta,action:'mode',mode:'hybrid',stamps_required:2,reward_name:'QA Gift'},B.token),'Enable beta stamps');
+const beforeRejected=auditBalances();
+expect(await saleWith('POS-100'),400,'Display number alone rejected');
+expect(await saleWith(issued,46),400,'Edited amount rejected');
+expect(await saleWith(cancelled),400,'Voided invoice rejected');
+expect(await earnWith(cancelled),400,'Voided stamp rejected');
+expect(await earnWith('POS-100'),400,'No manually invented stamp');
+expect(await saleWith(issued,45,foreignMember,beta),400,'Foreign merchant cannot use invoice even first');
+expect(await earnWith(issued,foreignMember,beta),400,'Foreign merchant cannot stamp receipt');
+assert.equal(auditBalances(),beforeRejected,'Rejected receipts preserve balances');
+ok(await saleWith(issued.toLowerCase()),'Verified receipt accepted');
+expect(await saleWith(issued),409,'Same sale cannot be credited twice');
+expect(await earnWith(issued,otherMember),403,'Sale cannot finance a different member stamp');
+ok(await earnWith(issued),'Same member may explicitly earn one stamp in hybrid mode');
+expect(await earnWith(issued),409,'No second stamp');
+check(sql("SELECT points_balance FROM public.customers WHERE id="+qid(foreignMember))==='0','Other brand stayed at zero');
+console.log('PASS VERIFIED RECEIPTS: scope, voids, amounts, cross-member and duplicate actions');

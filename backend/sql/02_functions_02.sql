@@ -296,7 +296,7 @@ BEGIN
   RAISE EXCEPTION 'Invalid store input' USING ERRCODE='22023';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=p_owner_id AND platform_role='user') THEN RAISE EXCEPTION 'Owner account not found' USING ERRCODE='P0002'; END IF;
- INSERT INTO public.stores(name,slug,status) VALUES(btrim(p_name),p_slug,'pending') RETURNING id INTO v_store_id;
+ INSERT INTO public.stores(name,slug,status,require_verified_receipts) VALUES(btrim(p_name),p_slug,'pending',true) RETURNING id INTO v_store_id;
  INSERT INTO public.store_members(store_id,user_id,role,status) VALUES(v_store_id,p_owner_id,'owner','active');
  INSERT INTO public.loyalty_programs(store_id,name,points_per_currency,currency,is_active) VALUES(v_store_id,'Points',p_points_rate,p_currency,true);
  RETURN jsonb_build_object('success',true,'store_id',v_store_id,'status','pending');

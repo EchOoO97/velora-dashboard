@@ -516,6 +516,14 @@ BEGIN
  -- All callers already hold their customer row. Serialize the normalized receipt
  -- across different customers too, even if a standalone stamp or spend arrives first.
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':receipt:'||p_reference,0));
+ -- Reserve VL- across merchants, including stores still using legacy receipt numbers.
+ IF p_kind IN ('sale','stamp') AND (p_reference LIKE 'VL-%' OR
+    (SELECT require_verified_receipts FROM public.stores WHERE id=p_store_id FOR SHARE)) THEN
+  PERFORM 1 FROM velora_private.issued_receipts
+   WHERE verification_code=p_reference AND store_id=p_store_id AND voided_at IS NULL AND issued_at<=now()
+   FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'تعذر التحقق من الفاتورة لهذا المتجر. راجع كود التحقق وحالة الفاتورة.' USING ERRCODE='22023';END IF;
+ END IF;
  -- Keep same-kind duplicate handling in the existing unique indexes.
  IF (p_kind<>'sale' AND EXISTS (
      SELECT 1 FROM public.transactions t
@@ -617,6 +625,10 @@ BEGIN
 
   v_reference:=upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
   PERFORM velora_private.require_receipt_scope(p_store_id,p_customer_id,p_branch_id,v_reference,'sale');
+  IF EXISTS(SELECT 1 FROM velora_private.issued_receipts WHERE verification_code=v_reference
+    AND store_id=p_store_id AND amount<>p_amount) THEN
+   RAISE EXCEPTION 'الإجمالي لا يطابق الفاتورة. راجع المبلغ قبل الاعتماد.' USING ERRCODE='22023';
+  END IF;
   INSERT INTO public.transactions (
     store_id,
     customer_id,
@@ -672,3 +684,25 @@ BEGIN
 END;
 $function$
 ;
+
+-- Trusted server integration only, never a public RPC. The backend determines
+-- the merchant from its POS connection, not from the shopper or scanned text.
+CREATE OR REPLACE FUNCTION velora_private.issue_paid_receipt(p_store uuid,p_source text,p_total numeric)
+RETURNS text
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+DECLARE code text; source_key text:=upper(btrim(p_source));
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.stores WHERE id=p_store AND status='active' AND require_verified_receipts) THEN
+  RAISE EXCEPTION 'Receipt verification not configured' USING ERRCODE='22023';
+ END IF;
+ INSERT INTO velora_private.issued_receipts(store_id,source_invoice_id,amount)
+ VALUES(p_store,source_key,p_total)
+ ON CONFLICT(store_id,source_invoice_id) DO NOTHING;
+ SELECT verification_code INTO code FROM velora_private.issued_receipts
+ WHERE store_id=p_store AND source_invoice_id=source_key AND amount=p_total AND voided_at IS NULL FOR SHARE;
+ IF code IS NULL THEN RAISE EXCEPTION 'Receipt unavailable' USING ERRCODE='22023';END IF;
+ RETURN code;
+END; $function$;
+REVOKE ALL ON FUNCTION velora_private.issue_paid_receipt(uuid,text,numeric) FROM PUBLIC,anon,authenticated,service_role;

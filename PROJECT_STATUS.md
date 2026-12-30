@@ -1,5 +1,8 @@
 # PROJECT_STATUS.md — Velora handoff
 2026-12-30 Cairo. Web MVP release candidate, NOT approved production. Integration velora-full-source-handoff, draft PR #2 open/unmerged. Code snapshot 4679c4e4c502e0fd5637be99ad9cda5e0327e68f. Recheck HEAD/CI each task.
+## Verified merchant receipts after ce0bca2
+Fresh SQL only. Platform-created stores require trusted receipt codes. Legacy stores need deliberate onboarding. No live POS feed or hosted migration. Review docs/verified-receipts.md and CI before rollout.
+
 ## POS handoff and dashboard build fix after e4b6f4a
 QR poster and Edge checks passed. Smoke exposed a preview function stripped by the dashboard compiler. Moved it inside settings and tested all 99 targets against compiled JS. Cashier now clears the previous receipt and member on explicit handoff, blocks handoff with pending requests and shows reward progress. Added recovery, stamps and reset tests on disposable backend. See PR 3 CI for status.
 
