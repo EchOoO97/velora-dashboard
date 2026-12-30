@@ -35,8 +35,30 @@ refresh.id='refreshCard';refresh.type='button';refresh.textContent=TEXT.refresh;
 copy.id='copyMemberCode';copy.type='button';copy.textContent=TEXT.copy;copy.hidden=true;
 secret.id='memberCode';secret.readOnly=true;secret.hidden=true;secret.dir='ltr';secret.setAttribute('aria-label',TEXT.copy);secret.style.width='100%';
 status.id='memberUpdate';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-for(const b of [refresh,copy,save]){b.style.cssText='padding:10px 12px;border-radius:10px;font:inherit;margin:4px;border:1px solid currentColor;cursor:pointer;background:transparent;color:inherit;';}
-controls.append(refresh,copy,save,secret,savedLink,status);$('loading').before(controls);
+const scan=document.createElement('button'),dialog=$('scanDialog'),qr=$('qrcode');
+scan.id='showMemberQR';scan.type='button';scan.textContent='عرض QR للكاشير';scan.hidden=true;
+scan.setAttribute('aria-haspopup','dialog');
+// Move the original QR so a refresh can never leave a second credential behind.
+function restoreQR(){
+ if(qr.parentNode===$('scanSlot'))$('qrPanel').querySelector('.footqr').before(qr);
+}
+function closeScan(){
+ if(dialog.open)dialog.close();
+ restoreQR();
+}
+scan.addEventListener('click',()=>{
+ if(!current(generation)||scan.hidden||dialog.open)return;
+ for(const field of [secret,savedLink]){field.value='';field.hidden=true;}
+ $('scanSlot').append(qr);
+ try{dialog.showModal();}catch{restoreQR();qr.scrollIntoView({block:'center'});}
+});
+$('scanRefresh').addEventListener('click',()=>{
+ if(dialog.open&&current(generation)&&!refresh.disabled)void load();
+});
+$('closeScan').addEventListener('click',closeScan);
+dialog.addEventListener('close',()=>{if(!dialog.open)restoreQR();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)closeScan();});
+controls.append(scan,refresh,copy,save,secret,savedLink,status);$('loading').before(controls);
 $('error').setAttribute('role','alert');$('loading').setAttribute('role','status');
 function readToken(){
  const entries=[...new URLSearchParams(location.search).getAll('token'),...new URLSearchParams(location.hash.slice(1)).getAll('token')];
@@ -49,6 +71,7 @@ const number=v=>Number(v).toLocaleString('ar-EG');
 const money=v=>Number(v).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
 function current(ticket){return ticket===generation&&readyToken!==null&&readToken()===readyToken;}
 function clearCard(){
+ closeScan();scan.hidden=true;
  readyToken=null;copy.hidden=true;save.hidden=true;secret.hidden=true;secret.value='';savedLink.hidden=true;savedLink.value='';status.textContent='';
  for(const id of ['card','qrPanel','notice','tierPanel','stampProgress','creditPanel','referralPanel','cardCover','logo','customRewardText','legacyPointsNotice'])$(id).hidden=true;
  for(const id of ['store','customer','points','serial','tierLevel','tierNext','stampCount','stampReward','creditBalance','creditHint','referralText','referralStatus','customRewardText','headerBalanceValue','summaryProgress','summaryValue','summaryReward','legacyPointsNotice'])text(id,'');
@@ -146,7 +169,7 @@ function render(d,ticket,token){
    ?'اضغط تحديث الرصيد والأختام بعد اعتماد العملية من الكاشير. لا يمكن إضافة المكافآت من صفحة العميل.'
    :'اضغط تحديث الرصيد بعد اعتماد الفاتورة. لا يمكن إضافة النقاط من صفحة العميل.');
  $('card').hidden=false;$('qrPanel').hidden=false;$('notice').hidden=false;copy.hidden=false;save.hidden=false;
- try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:270,height:270,colorDark:'#111',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});}
+ try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:270,height:270,colorDark:'#111',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});scan.hidden=!qr.childElementCount;}
  catch{$('qrcode').replaceChildren();text('qrcode',TEXT.qr);}
  finally{$('qrcode').removeAttribute('title');} // QRCode.js adds the bearer token as a tooltip.
  status.textContent=TEXT.updated+new Date().toLocaleTimeString('ar-EG');
@@ -168,7 +191,8 @@ async function load(){
   if(ticket!==generation||readToken()!==token)return;
   if(abort.signal.aborted)throw Error('Request aborted');
   if(result?.success!==true||!result.card)throw Error('Invalid response');
-  render(result.card,ticket,token);refresh.textContent=TEXT.refresh;
+  render(result.card,ticket,token);
+  refresh.textContent=result.card.points_enabled===false?'تحديث الأختام':$('stampProgress').hidden?TEXT.refresh:'تحديث الرصيد والأختام';
  }catch(err){
   if(ticket!==generation||readToken()!==token)return;
   clearCard();text('error',timedOut?TEXT.timeout:err.status===429?TEXT.limited:[401,403,404,410].includes(err.status)?TEXT.unavailable:TEXT.failed);$('error').style.display='block';refresh.textContent=TEXT.retry;

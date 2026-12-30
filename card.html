@@ -64,9 +64,29 @@ body.velora-member{background:#101010;color:#f4f0e9}
 @media(max-width:420px){.velora-member .head{padding:15px;min-height:95px}.velora-member .head-brand{gap:4px}.velora-member .head .logo,.velora-member .head .fallback{width:59px;height:59px}.velora-member .head .store{font-size:14px}.velora-member .wallet-summary{gap:8px;padding:14px 16px 10px}.velora-member .wallet-summary-label{font-size:11px}.velora-member .wallet-summary-item strong{font-size:11px}.velora-member .member-identification{padding-inline:16px}.velora-member .card .qr{margin:18px 14px;padding:16px 6px}.velora-member .header-balance strong{font-size:25px}}
 .velora-member .card [hidden]{display:none!important}
 .velora-member .v-legacy-points{margin:12px 23px 0;padding:10px 14px;border:1px solid var(--card-accent);border-radius:12px;background:#ffffff14;color:var(--card-fg);font-size:12px;line-height:1.8}
+#memberControls:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+#memberControls>*{grid-column:1/-1;min-width:0}
+#memberControls button{min-height:46px;border-radius:13px;border:1px solid #547469;background:transparent;color:inherit;cursor:pointer;font:inherit;font-weight:700}
+#memberControls #showMemberQR,#scanDialog button{background:#a0f5cf;color:#103b30;border:0}
+#memberControls #copyMemberCode,#memberControls #saveCardLink{grid-column:auto;font-size:12px}
+#memberUpdate{margin:0;font-size:12px}
+#scanDialog{box-sizing:border-box;width:min(390px,96vw);max-width:96vw;max-height:94dvh;margin:auto;padding:20px 12px;border:1px solid #43675b;border-radius:24px;background:#102e26;color:#fff;text-align:center}
+#scanDialog::backdrop{background:#041a16ed}
+#scanDialog h2{font-size:20px;margin:0 0 6px}
+#scanDialog p{font-size:13px;color:#c4d9ce}
+#scanDialog #qrcode{box-sizing:border-box;min-height:0;background:white;padding:14%;border-radius:18px;width:min(100%,65dvh)}
+#scanDialog #closeScan{background:transparent;color:white;border:1px solid #547469;margin-top:8px}
+#scanDialog button{font:inherit;font-weight:700;border-radius:14px;width:100%;min-height:48px;cursor:pointer}
 </style></head>
 <body class="velora-ui velora-member"><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">V</div>VELORA</div><div class="powered">POWERED LOYALTY</div></header>
+<dialog id="scanDialog" aria-labelledby="scanTitle">
+<h2 id="scanTitle">اعرض الرمز للكاشير</h2>
+<div id="scanSlot"></div>
+<p>الرمز خاص بعضويتك. اقفل الشاشة بعد المسح.</p>
+<button id="scanRefresh" type="button">تحديث الكارت بعد المسح</button>
+<button id="closeScan" type="button" autofocus>الرجوع للكارت</button>
+</dialog>
 <div id="loading" class="loading"><div class="spinner"></div>جارٍ تحميل كارت الولاء...</div>
 <section id="card" class="card" hidden>
 <div class="head">

@@ -1,5 +1,8 @@
 # PROJECT_STATUS.md — Velora handoff
 2026-12-30 Cairo. Web MVP release candidate, NOT approved production. Integration velora-full-source-handoff, draft PR #2 open/unmerged. Code snapshot 4679c4e4c502e0fd5637be99ad9cda5e0327e68f. Recheck HEAD/CI each task.
+## Member QR quick view — follow-up to 7c46b08
+Single original QR in a modal, restored inline on close and scrubbed during refresh. Program-specific refresh labels and manual refresh from scan view. Manual copy fields cleared on opening. Added lifecycle checks including renderer failure. Node syntax checked. Chrome binary missing in workspace, see PR 3 Actions for browser and backend results. Real phone scan and staging pending.
+
 
 ## Latest development evidence — [draft PR #3](https://github.com/EchOoO97/velora-dashboard/pull/3)
 Merchant home. Four navigation groups with a collapsible mobile menu, all six lifetime metrics in three pairs, quick actions and direct POS access. The home chart uses the existing store-scoped analytics API for 7 or 30 inclusive Cairo dates, sales or completed invoices. It ignores superseded responses, handles empty results, and keeps the overview usable when the chart fails. No backend, signing or deployment changes. Local evidence includes 161 Node tests and 62 built dashboard Chromium cases (mock Auth/API, 390 and 1440). Rechecked dashboard layout after header spacing changes at 320, 390, 820 and 1440. Hosted staging and physical devices remain unverified. Next step is isolated first-store acceptance with real devices after staging approval.
