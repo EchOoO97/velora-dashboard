@@ -1,6 +1,9 @@
 -- Non-constraint indexes. Primary and unique indexes are supplied by 03_constraints.sql.
 
 CREATE INDEX idx_customers_store ON public.customers USING btree (store_id);
+-- Match the per-phone registration bucket and referral checks, even on concurrent signups.
+-- The Edge handler normalizes spacing, punctuation and Arabic/Persian digits before insert.
+CREATE UNIQUE INDEX customers_store_phone_digits_uidx ON public.customers (store_id, ltrim(phone,'+'));
 CREATE INDEX velora_customers_store_created ON public.customers USING btree (store_id, created_at);
 CREATE UNIQUE INDEX loyalty_programs_one_active_per_store_uidx ON public.loyalty_programs USING btree (store_id) WHERE is_active;
 CREATE INDEX idx_points_customer ON public.points_ledger USING btree (customer_id, created_at DESC);

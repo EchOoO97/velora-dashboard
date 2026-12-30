@@ -72,7 +72,9 @@ Deno.serve(async (req) => {
       }, 400);
     }
 
-    if (fullName.length > 120 || /[\u0000-\u001f\u007f]/.test(fullName) || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(storeSlug)) {
+    if (fullName.length > 120 || !/\p{L}/u.test(fullName) ||
+        /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(fullName) ||
+        !/^[a-z0-9][a-z0-9-]{0,99}$/.test(storeSlug)) {
       return response({ error: "Invalid input" }, 400);
     }
 
@@ -83,7 +85,8 @@ Deno.serve(async (req) => {
     if (
       email &&
       (email.length > 254 ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+        /[\p{Cc}\p{Cf}]|^\.|\.\.|\.$|\.@|@\./u.test(email))
     ) {
       return response({ error: "البريد الإلكتروني غير صحيح" }, 400);
     }

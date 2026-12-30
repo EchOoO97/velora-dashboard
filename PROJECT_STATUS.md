@@ -75,3 +75,11 @@ Update status after each coherent batch with verified SHA, test links, outcome a
 ## Cashier scanner
 - The scanner consumes one frame before the customer lookup, releases the stream on store changes and ignores callbacks from an earlier scan. Scanned credentials stay out of the text field. Switching the selected customer clears the previous member details and stale reward inputs.
 - Chromium with mock APIs passed the 32 cashier scenario runs and the locked html5-qrcode reader decoded QR pixels from a synthetic canvas stream at both widths. 181 Node tests passed and a synthetic preview build produced 20 files. Additional checks for stale fields and real local Auth + QR video + OCR will run in CI. Synthetic video cannot qualify a physical camera.
+
+## Confirmed at [51a82d6](https://github.com/EchOoO97/velora-dashboard/commit/51a82d6)
+- [Local stack + Chrome](https://github.com/EchOoO97/velora-dashboard/actions/runs/52662188097) passed at 390 and 1440. A branch-assigned cashier scanned a synthetic video through html5-qrcode, read a synthetic invoice PNG through Tesseract, reviewed and approved EGP 45, scanned again and verified the card and ledger. Also passed manual checkout, recovery, QR rotation, owner and superadmin. No physical camera, external tenant or hosted staging.
+- [Edge](https://github.com/EchOoO97/velora-dashboard/actions/runs/52662188194) passed including 37 concurrency checks with mixed-digit receipt collisions and idempotency. [Smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52662188127) passed.
+
+## Enrollment race follow-up
+- Added a per-store unique phone index matching the existing optional plus handling in referral and rate-limit logic. No country code inferred, no existing accounts merged. Review existing normalized phone collisions privately before any hosted rollout. Name validation requires a letter and rejects directional overrides. Email validation rejects invisible controls and empty dot segments.
+- Mock API enrollment checks passed 25 cases per viewport. Added real localhost Edge cases for simultaneous equivalent signups, error privacy, retry headers, tenant isolation and malformed identities. Await CI for this commit. No OTP, SMS, hosted writes or recovery changes.

@@ -127,9 +127,9 @@ $('form').addEventListener('submit',async event=>{
  const current=parseContext();if(!current||current.slug!==state.context.slug){void loadProfile();return;}
  const name=$('fullName').value.trim(),email=$('email').value.trim();
  const phone=$('phone').value.trim().replace(/[٠-٩]/g,x=>String(x.charCodeAt(0)-1632)).replace(/[۰-۹]/g,x=>String(x.charCodeAt(0)-1776)).replace(/[\s()-]/g,'');
- if(!name||name.length>120){status(messages.name,true);return;}
+ if(name.length>120||!/\p{L}/u.test(name)||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(name)){status(messages.name,true);return;}
  if(!/^\+?[0-9]{8,15}$/.test(phone)){status(messages.phone,true);return;}
- if(email&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))){status(messages.email,true);return;}
+ if(email&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||/[\p{Cc}\p{Cf}]|^\.|\.\.|\.$|\.@|@\./u.test(email))){status(messages.email,true);return;}
  if(!$('consent').checked){status(messages.consent,true);return;}
  if(!$('form').checkValidity()){$('form').reportValidity();return;}
  if(state.context.referral&&!/^[a-f0-9]{32}$/.test(state.context.referral)){status(messages.referral,true);return;}

@@ -27,7 +27,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  for(const width of [1440,390]){
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/register.html?store=qa-start',{width,height:width===390?844:1000});
-  assert.equal(result.success,true,JSON.stringify(result));assert.equal(result.checks.length,24);assert.equal(result.actualWidth,width);
+  assert.equal(result.success,true,JSON.stringify(result));assert.equal(result.checks.length,25);assert.equal(result.actualWidth,width);
   console.log('PASS enrollment browser '+width+' (mock API/clipboard, accelerated deadline, deployment headers): '+result.checks.join('; '));
  }
 }finally{await new Promise(r=>server.close(r));}

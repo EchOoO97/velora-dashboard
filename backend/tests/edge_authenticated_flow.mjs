@@ -22,7 +22,7 @@ async function req(route,data,key,token){
  assert.ok(response.status<300||response.status>=400,'Redirect forbidden');
  assert.equal(response.url,url);
  let body;try{body=JSON.parse((await response.text()).slice(0,16384))}catch{body={error:'Non-JSON response'}}
- return {status:response.status,body};
+ return {status:response.status,body,retryAfter:response.headers.get('retry-after'),cache:response.headers.get('cache-control')};
 }
 function expect(r,status,label){
  assert.equal(r.status,status,label+' status '+r.status+': '+String(r.body?.error||'').slice(0,110));
@@ -185,4 +185,38 @@ const blockedCashier=await req('/functions/v1/cashier-get-customer',{store_id:a,
 expect(blockedCashier,404,'Disabled QR unavailable at cashier');
 assert.equal(sql('SELECT points_balance FROM public.customers WHERE id='+q(customer)),'30','Card lifecycle changed points');checks++;
 await checkActivity(false,true,true,true);
+// Run after the disable checks so the extra card cannot affect the activity assertions.
+const enroll=(slug,phone)=>req('/functions/v1/register-customer',{
+ store_slug:slug,full_name:'عميل تجريبي',phone
+},anon);
+const variants=['+20 (100) 888-1122','٢٠١٠٠٨٨٨١١٢٢','+۲۰۱۰۰۸۸۸۱۱۲۲'];
+const race=await Promise.all(variants.map(phone=>enroll('qa-local-restaurant',phone)));
+assert.deepEqual(race.map(r=>r.status).sort(),[201,409,409],'Exactly one registration across digit forms');checks++;
+const winner=race.find(r=>r.status===201);
+assert.ok(/^[a-f0-9]{32}$/.test(winner.body.public_token),'One issued credential');checks++;
+for(const rejected of race.filter(r=>r.status===409)){
+ assert.deepEqual(Object.keys(rejected.body),['error'],'Duplicate response contains no membership fields');
+ assert.ok(!rejected.body.error.includes(winner.body.public_token),'No credential in duplicate message');checks+=2;
+}
+// Five attempts per ten-minute window. Allow a single boundary crossing.
+let limited;
+for(let i=0;i<8;i++){
+ const res=await enroll('qa-local-restaurant',variants[i%variants.length]);
+ if(res.status===429){limited=res;break;}
+ assert.equal(res.status,409,'Duplicate within the rate limit');
+ assert.deepEqual(Object.keys(res.body),['error']);
+}
+assert.ok(limited,'Formatting must not create a separate rate limit');checks++;
+assert.ok(Number.isInteger(limited.body.retry_after)&&limited.body.retry_after>=1&&limited.body.retry_after<=600);
+assert.equal(limited.retryAfter,String(limited.body.retry_after));
+assert.equal(limited.cache,'no-store');
+assert.deepEqual(Object.keys(limited.body).sort(),['error','retry_after']);checks+=4;
+assert.equal(sql("SELECT count(*) FROM public.customers c JOIN public.wallet_cards w ON w.customer_id=c.id AND w.store_id=c.store_id WHERE c.store_id="+q(a)+" AND ltrim(c.phone,'+')='201008881122' AND w.wallet_type='web'"),'1');checks++;
+const separate=await enroll('qa-local-foreign',variants[1]);
+expect(separate,201,'Same phone in a separate store is independent');
+assert.ok(separate.body.public_token&&separate.body.public_token!==winner.body.public_token,'Separate private credentials');checks++;
+const foreignLookup=await req('/functions/v1/cashier-get-customer',{
+ store_id:a,public_token:separate.body.public_token
+},anon,token);
+expect(foreignLookup,404,'Other store card rejected even for matching phone');
 console.log('PASS real local Auth+Edge+SQL: '+checks+' checks; registration, points, stamps, rewards, tenant isolation, QR reissue and disable. No real data.');

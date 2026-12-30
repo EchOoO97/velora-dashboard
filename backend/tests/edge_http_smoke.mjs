@@ -48,6 +48,12 @@ const base={store_slug:'qa-malformed-registration-no-store',full_name:'QA Synthe
 for(const [label,override] of [
  ['array name',{full_name:['QA Synthetic']}],
  ['numeric name',{full_name:123}],
+ ['digits only name',{full_name:'١٢٣٤'}],
+ ['invisible name',{full_name:'\u200b\u200d'}],
+ ['bidi override in name',{full_name:'QA\u202eMember'}],
+ ['invisible email',{email:'qa\u200b@example.invalid'}],
+ ['empty domain label',{email:'qa@example..invalid'}],
+ ['invalid local part',{email:'qa.@example.invalid'}],
  ['control character',{full_name:'QA\u0000Synthetic'}],
  ['array phone',{phone:['01012345678']}],
  ['letters in phone',{phone:'abc01012345678'}],

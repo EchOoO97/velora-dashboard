@@ -23,6 +23,14 @@ try{
  await open('&store=other');assert(phase()==='invalid'&&qa.log.length===0,'duplicate store');await open('&ref=a&ref=b');assert(phase()==='invalid'&&qa.log.length===0,'duplicate referral');checks.push('ambiguous store and referral parameters rejected without lookup');
  await open('','bad%20slug');assert(phase()==='invalid'&&qa.log.length===0,'malformed slug');checks.push('malformed store rejected before API');
  await open();fill();q('fullName').value='   ';submit();q('fullName').value='QA Member';q('phone').value='abc';submit();q('phone').value='+201000000001';q('consent').checked=false;submit();assert(signupCalls().length===0,'invalid form sent');checks.push('name phone and consent validated before registration');
+ await open();
+ for(const [field,value] of [['fullName','١٢٣٤'],['fullName','\u200b'],['fullName','QA\u202eMember'],['email','qa\u200b@example.invalid'],['email','qa@example..invalid'],['email','qa.@example.invalid']]){
+  fill();q(field).value=value;submit();
+  assert(signupCalls().length===0&&!marker()&&phase()==='ready','invalid identity reached registration');
+ }
+ fill();q('fullName').value='عميل تجريبي';submit();await wait(()=>phase()==='complete');
+ assert(signupCalls()[0].body.full_name==='عميل تجريبي','Arabic member name accepted');
+ checks.push('invisible identity fields blocked and Arabic name accepted');
  await open();fill();q('fullName').value='  QA Member  ';q('phone').value='+(20) 1000000001'.replace(/[0-9]/g,x=>String.fromCharCode(1632+Number(x)));q('email').value='';submit();await wait(()=>phase()==='complete');let payload=signupCalls()[0].body;assert(payload.phone==='+201000000001'&&payload.full_name==='QA Member'&&payload.email===null,'normalization');checks.push('Arabic digits normalized and optional email omitted as null');
  await open();fill();qa.nextSignup={hold:true};submit();submit();assert(phase()==='submitting'&&[...q('form').querySelectorAll('input,button')].every(x=>x.disabled),'form lock');assert(signupCalls().length===1,'duplicate request');qa.holds.shift()();await wait(()=>phase()==='complete');checks.push('double submission ignored and every field frozen in flight');
  assert(new URL(q('openCard').href).pathname==='/card.html'&&new URL(q('openCard').href).search===''&&new URL(q('openCard').href).hash==='#token='+'b'.repeat(32),'handoff');assert(noSecret(marker()),'persisted secret');submit();assert(signupCalls().length===1,'successful form replay');checks.push('success hands off private fragment link without persistent personal data');
