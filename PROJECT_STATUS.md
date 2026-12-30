@@ -71,3 +71,7 @@ Update status after each coherent batch with verified SHA, test links, outcome a
 ## Receipt image review
 - [6224e5c](https://github.com/EchOoO97/velora-dashboard/commit/6224e5c) manual cashier regression passed all 32 mock scenario runs. The next change limits OCR canvas size, handles cancellation, clears prior review on replacement, and offers manual completion with the preview on failure. Progress and results are tied to the active cashier session.
 - Chromium at 390 and 1440 read the synthetic 45.00 receipt with local Tesseract.js 5.1.1 and Arabic + English data. The receipt text is English. Mock API tests confirmed only sale fields left the UI. Simulated worker failure and late responses after reset and logout passed. Added a separate OCR sale to the real isolated workflow. Await the current PR run for SQL and OCR with Auth. No physical device or hosted tests.
+
+## Cashier scanner
+- The scanner consumes one frame before the customer lookup, releases the stream on store changes and ignores callbacks from an earlier scan. Scanned credentials stay out of the text field. Switching the selected customer clears the previous member details and stale reward inputs.
+- Chromium with mock APIs passed the 32 cashier scenario runs and the locked html5-qrcode reader decoded QR pixels from a synthetic canvas stream at both widths. 181 Node tests passed and a synthetic preview build produced 20 files. Additional checks for stale fields and real local Auth + QR video + OCR will run in CI. Synthetic video cannot qualify a physical camera.

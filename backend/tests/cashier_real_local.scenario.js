@@ -34,8 +34,13 @@
     [...branch.options].filter(option=>option.value).length===1,'only assigned branch visible and locked');
   }else assert(window.veloraEmployee.role==='owner','owner POS login');
   stage('qr_ready');
-  $('tokenInput').value='https://any-brand.example.invalid/card.html#token='+fixture.token;
-  $('loadCustomer').click();
+  if(fixture.phase==='ocr'){
+   await window.qaScan(fixture.token);
+   assert(!$('tokenInput').value,'synthetic video read by actual QR scanner without echoing the token');
+  }else{
+   $('tokenInput').value='https://any-brand.example.invalid/card.html#token='+fixture.token;
+   $('loadCustomer').click();
+  }
   await wait(()=>$('customerName').textContent==='QA Real Cashier Member'&&
    $('customerBox').style.display==='block'&&!$('loadCustomer').disabled,'real card QR lookup via Edge');
   assert($('customerName').textContent==='QA Real Cashier Member','real card token lookup');
@@ -98,7 +103,8 @@
    assert($('points').textContent.trim()==='45','real browser balance updated once');
    stage('sale_approved');
    // Valid reload must show the persisted value, not just optimistic DOM state.
-   $('loadCustomer').click();
+   if(fixture.phase==='ocr')await window.qaScan(fixture.token);
+   else $('loadCustomer').click();
    await wait(()=>$('points').textContent.trim()==='45'&&!$('loadCustomer').disabled,
     'reloaded balance from database');
    assert($('points').textContent.trim()==='45','real reload persists 45 points');

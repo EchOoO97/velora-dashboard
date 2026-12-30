@@ -205,6 +205,34 @@
   await load('https://merchant.example.invalid/card.html#token='+qa.tokens.a,'QA Member One');
   assert(calls('cashier-get-customer').at(-1).body.store_id===qa.ids.storeA,'branded card origin cannot change tenant scope');
   checks.push('raw QR, legacy query and branded fragment URLs resolve scoped customer');
+  // Controlled callbacks cover races that the real synthetic video test cannot time deterministically.
+  let scan,stopped=0;
+  window.Html5Qrcode=class {
+   async start(_camera,_options,callback){scan=callback;this.isScanning=true}
+   async stop(){this.isScanning=false;stopped++}
+  };
+  const countLookups=()=>calls('cashier-get-customer').length;
+  const previous=countLookups();
+  invoice('QA-PRIOR','3');set('stampReceipt','QA-VISIT');set('creditRef','QA-SPEND');
+  q('#startScan').click();await tick();
+  assert(q('#approve').disabled&&q('#customerBox').style.display==='none','old reviewed customer must be cleared on scan start');
+  assert(!q('#stampReceipt').value&&!q('#creditRef').value&&!q('#customerName').textContent&&!q('#reviewStatus').textContent,'previous customer details cleared on scanning');
+  const stale=scan;
+  q('#stopScan').click();stale(qa.tokens.b);await tick();
+  assert(countLookups()===previous&&stopped===1,'manual stop invalidates late callback');
+  q('#startScan').click();await tick();
+  const previousStore=scan;
+  await changeStore(qa.ids.storeB);previousStore(qa.tokens.c);
+  assert(!q('#startScan').disabled&&stopped===2&&countLookups()===previous,'store switch closes and invalidates active camera');
+  await changeStore(qa.ids.storeA);
+  q('#startScan').click();await tick();
+  qa.holdCustomer=qa.tokens.a;
+  scan(qa.tokens.a);scan(qa.tokens.b);
+  await wait(()=>qa.releaseCustomer,'scanner lookup in flight');
+  assert(stopped===3&&!q('#tokenInput').value&&countLookups()===previous+1,'stop before awaiting customer and ignore second frame');
+  qa.releaseCustomer();await wait(()=>q('#customerName').textContent==='QA Member One','one customer selected');await tick();
+  assert(writeCalls().length===0,'camera must not trigger writes');
+  checks.push('scanner ignores stale, cross-store and duplicate frames without exposing the bearer');
   invoice('QA-٠۰۱','١٬٢٣٤٫٥٠');
   assert(!q('#approve').disabled&&q('#invoiceNumber').value==='QA-001'&&q('#invoiceTotal').value==='1234.5','Arabic reference and decimal amount review');
   set('invoiceTotal','١٢٬٣٤');q('#reviewReady').click();

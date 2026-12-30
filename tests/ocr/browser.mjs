@@ -1,3 +1,4 @@
+import {localScanner} from '../qr/scanner.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
@@ -10,11 +11,11 @@ const files=new Map([
  ['/velora-ui.css',['text/css',read('../../velora-ui.css')]]
 ]);
 let html=read('../../velora-cashier-pos.html')
- .replace(/<script src="https:[^"]+(?:html5-qrcode.min.js|supabase-js@2.121.0)"><\/script>/g,'')
+ .replace(/<script src="https:[^"]+supabase-js@2.121.0"><\/script>/g,'')
  .replace(/<link[^>]+href="https:[^>]*>/g,'')
  .replace('<head>','<head><script src="/fixture.js"></script>')
  .replace('</body>','<script src="/check.js"></script></body>');
-html=localOcr(html,files);
+html=localOcr(localScanner(html,files),files);
 assert.doesNotMatch(html,/<(?:link|script)[^>]+(?:src|href)="https:/i);
 files.set('/pos',['text/html',html]);
 const requests=new Set();

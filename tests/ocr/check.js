@@ -8,7 +8,8 @@
  const output=document.createElement('pre');output.id='qa-result';
  try{
   await wait(()=>window.veloraEmployee?.branchReady&&$('cashierLogout'));
-  $('tokenInput').value=qa.tokens.a;$('loadCustomer').click();
+  await window.qaScan(qa.tokens.a);
+  check(qa.log.filter(c=>c.name==='cashier-get-customer').length===1&&!qa.sales.size,'synthetic video QR decoded once without writing');
   await wait(()=>$('customerName').textContent==='QA Member One'&&!$('loadCustomer').disabled);
   const ref=await window.qaReceipt();
   check(!qa.sales.size,'synthetic PNG recognized with no automatic sale');

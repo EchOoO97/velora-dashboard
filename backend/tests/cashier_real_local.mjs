@@ -1,3 +1,4 @@
+import {localScanner} from '../../tests/qr/scanner.mjs';
 // Acceptance of actual cashier browser -> Supabase Auth -> Edge -> PostgreSQL.
 // Explicit hard-stop unless Supabase API is disposable localhost.
 import assert from 'node:assert/strict';
@@ -52,7 +53,6 @@ assert.equal(html.split(pub).length,2,'Only one browser publishable key in sourc
 html=html.replace(prod,api).replace(pub,anon);
 assert.ok(!html.includes(prod)&&!html.includes(pub),'No production backend in test HTML');
 const scripts=[
- ['https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js','/__qa/inert-qrcode.js'],
  ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0','/__qa/supabase.js']
 ];
 for(const [from,to] of scripts){
@@ -64,10 +64,9 @@ html=html.replace('</body>','<script defer src="/__qa/real-pos.js"></script></bo
 const scenario=readFileSync(new URL('./cashier_real_local.scenario.js',import.meta.url),'utf8');
 const files=new Map([
  ['/__qa/supabase.js',['application/javascript',umd]],
- ['/__qa/inert-qrcode.js',['application/javascript','/* Camera not used in this test. */']],
  ['/__qa/real-pos.js',['application/javascript',scenario]]
 ]);
-files.set('/velora-cashier-pos.html',['text/html',localOcr(html,files)]);
+files.set('/velora-cashier-pos.html',['text/html',localOcr(localScanner(html,files),files)]);
 // Serve the real customer page and controller, changing only its local test endpoint.
 const readSource=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 const enrollment=readSource('assets/enrollment.js').replace(prod,api).replace(pub,anon);

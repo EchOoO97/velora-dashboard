@@ -181,10 +181,20 @@ const $ = id => document.getElementById(id);
 const cashierControlDefaults=new Map([...document.querySelectorAll('.wrap button,.wrap input,.wrap select')].map(el=>[el.id,el.disabled]));
 function hasCashierContext(){return cashierActive&&!!window.veloraEmployee;}
 function currentCashier(epoch,employee){return cashierActive&&epoch===cashierEpoch&&(!employee||employee===window.veloraEmployee);}
-async function stopCashierCamera(instance){
+async function stopCashierCamera(instance,host){
  if(!instance)return;
- try{if(instance.isScanning)await instance.stop();}catch(_){}
- try{if(!instance.isScanning&&(!scanner||scanner===instance))await instance.clear?.();}catch(_){}
+ // start() can resolve before the first playing frame flips isScanning.
+ const tracks=Array.from(host?.querySelectorAll("video")||[]).flatMap(video=>video.srcObject?.getTracks?.()||[]);
+ try{await instance.stop();}catch(_){}
+ for(const track of tracks)try{track.stop()}catch(_){}
+ try{if(!instance.isScanning)await instance.clear?.();}catch(_){}
+}
+function dismissScanner(){
+ const instance=scanner,host=$("reader").firstElementChild;
+ scanner=null;cameraAttempt++;cameraStarting=false;
+ if(hasCashierContext()){$("startScan").disabled=busy;$("stopScan").disabled=true;}
+ $("reader").replaceChildren();
+ void stopCashierCamera(instance,host);
 }
 $("cameraButton").onclick=()=>{if(!hasCashierContext()||busy||scanningInvoice)return;$("invoiceFile").setAttribute("capture","environment");$("invoiceFile").click();};
 $("chooseButton").onclick=()=>{if(!hasCashierContext()||busy||scanningInvoice)return;$("invoiceFile").removeAttribute("capture");$("invoiceFile").click();};
@@ -213,8 +223,8 @@ async function refreshCashierTier(){
 }
 async function fetchCustomer(raw){
   if(busy||!hasCashierContext())return;
-  const epoch=cashierEpoch,employee=window.veloraEmployee,request=++customerRequest,targetStoreId=employee.store_id;
-  selectedCustomer=null;reviewed=false;approved=false;$("customerBox").style.display="none";updateSummary();
+  clearScannedCustomer();
+  const epoch=cashierEpoch,employee=window.veloraEmployee,request=customerRequest,targetStoreId=employee.store_id;
   const token=tokenFromText(raw);
   if(!token){setStatus("customerStatus","رمز البطاقة غير صحيح.","bad");return;}
   setStatus("customerStatus","جاري تحميل بيانات العميل...");
@@ -225,7 +235,7 @@ async function fetchCustomer(raw){
     if(!currentCashier(epoch,employee)||request!==customerRequest)return;
     const card=data?.card;
     if(!data?.success||!card?.customer_id||card.store_id!==targetStoreId)throw Error("البطاقة غير متاحة لهذا المتجر.");
-    selectedCustomer={...card,public_token:token};
+    selectedCustomer=card;
     showCashierTier(card.tier);
     $("customerName").textContent=card.customer_name||"عميل";
     $("storeName").textContent=card.store_name||"";
@@ -234,28 +244,56 @@ async function fetchCustomer(raw){
     $("customerBox").style.display="block";setStatus("customerStatus","تم تحديد العميل بنجاح.","good");updateSummary();await Promise.all([reloadStamps(),reloadCredit()]);
   }catch(e){if(!currentCashier(epoch,employee)||request!==customerRequest)return;selectedCustomer=null;$("customerBox").style.display="none";setStatus("customerStatus",e.message||"حدث خطأ أثناء تحميل العميل.","bad");updateSummary();}
 }
-$("tokenInput").addEventListener("input",()=>{if(!hasCashierContext()||busy)return;customerRequest++;selectedCustomer=null;reviewed=false;approved=false;$("customerBox").style.display="none";updateSummary();});
+function clearScannedCustomer(){
+  customerRequest++;selectedCustomer=null;reviewed=false;approved=false;
+  $("customerBox").style.display="none";
+  for(const id of ["customerName","storeName","serial"])$(id).textContent="";
+  for(const id of ["reviewStatus","rewardStatus","approvalStatus","stampStatus","creditStatus"])setStatus(id,"");
+  for(const id of ["stampReceipt","creditAmount","creditRef"])$(id).value="";
+  $("points").textContent="0";showCashierTier(null);updateSummary();
+}
+$("tokenInput").addEventListener("input",()=>{
+  if(!hasCashierContext()||busy)return;
+  if(scanner)dismissScanner();
+  clearScannedCustomer();
+});
 $("startScan").onclick=async()=>{
-  if(!hasCashierContext()||busy||cameraStarting||scanner?.isScanning)return;
+  if(!hasCashierContext()||busy||cameraStarting||scanner)return;
   const epoch=cashierEpoch,employee=window.veloraEmployee,attempt=++cameraAttempt;
+  const host=document.createElement("div");host.id="cashier-reader-"+attempt;
+  $("reader").replaceChildren(host);$("tokenInput").value="";clearScannedCustomer();
+  cameraStarting=true;$("startScan").disabled=true;$("stopScan").disabled=false;
+  setStatus("customerStatus","اسمح باستخدام الكاميرا، أو أوقف المسح وأدخل كود العضوية.");
   let instance;
+  const active=()=>currentCashier(epoch,employee)&&attempt===cameraAttempt;
   try{
-    if(!scanner){const host=document.createElement('div');host.id='cashier-reader-'+attempt;$("reader").replaceChildren(host);scanner=new Html5Qrcode(host.id);}instance=scanner;cameraStarting=true;
-    await instance.start({facingMode:"environment"},{fps:10,qrbox:{width:240,height:240}},async decoded=>{
-      if(!currentCashier(epoch,employee)||scanner!==instance||attempt!==cameraAttempt)return;
-      $("tokenInput").value=decoded;
-      await fetchCustomer(decoded);
-      await stopCashierCamera(instance);
-      if(!currentCashier(epoch,employee)||scanner!==instance||attempt!==cameraAttempt)return;
-      $("startScan").disabled=busy;$("stopScan").disabled=true;
+    scanner=instance=new Html5Qrcode(host.id);
+    await instance.start({facingMode:"environment"},{fps:10,qrbox:(width,height)=>{
+      const size=Math.min(240,Math.floor(Math.min(width,height)*0.85));
+      return {width:size,height:size};
+    }},decoded=>{
+      if(!active()||busy)return;
+      // Consume the scan before any asynchronous lookup. Never echo a scanned bearer.
+      dismissScanner();
+      void fetchCustomer(decoded);
     });
-    if(!currentCashier(epoch,employee)||scanner!==instance||attempt!==cameraAttempt){await stopCashierCamera(instance);return;}
-    $("startScan").disabled=true;$("stopScan").disabled=false;setStatus("customerStatus","وجّه الكاميرا إلى QR العميل...");
-  }catch(e){if(currentCashier(epoch,employee))setStatus("customerStatus","تعذر تشغيل الكاميرا. اسمح للمتصفح باستخدام الكاميرا أو الصق التوكن يدويًا. "+e,"bad");}
-  finally{if(attempt===cameraAttempt)cameraStarting=false;}
+    if(!active()){await stopCashierCamera(instance,host);return;}
+    setStatus("customerStatus","وجّه الكاميرا إلى QR العميل...");
+  }catch{
+    if(!active())return;
+    dismissScanner();
+    setStatus("customerStatus","تعذر تشغيل الكاميرا. اسمح للمتصفح باستخدام الكاميرا أو الصق كود العضوية يدويًا.","bad");
+  }finally{if(active())cameraStarting=false;}
 };
-$("stopScan").onclick=async()=>{if(!hasCashierContext())return;const epoch=cashierEpoch,employee=window.veloraEmployee,instance=scanner;await stopCashierCamera(instance);if(!currentCashier(epoch,employee)||scanner!==instance)return;$("startScan").disabled=busy;$("stopScan").disabled=true;};
-$("loadCustomer").onclick=()=>fetchCustomer($("tokenInput").value);
+$("stopScan").onclick=()=>{
+  if(!hasCashierContext())return;
+  dismissScanner();setStatus("customerStatus","تم إيقاف المسح.");
+};
+$("loadCustomer").onclick=()=>{
+  if(!hasCashierContext()||busy)return;
+  if(scanner)dismissScanner();
+  return fetchCustomer($("tokenInput").value);
+};
 
 function clearReceiptFields(){
   invoiceData=null;reviewed=false;approved=false;
@@ -762,8 +800,7 @@ function lockCashier(message=cashierSessionMessage){
   $("summary").textContent="سجّل الدخول لبدء عملية جديدة.";
   setStatus('customerStatus','سجّل الدخول لاختيار العميل.');setStatus('ocrStatus','في انتظار صورة الفاتورة.');setStatus('approvalStatus','سجّل الدخول لمراجعة العملية.');
   // Preserve unresolved requests in their original actor/store storage namespaces.
-  for(const video of $('reader').querySelectorAll('video')){try{video.srcObject?.getTracks?.().forEach(track=>track.stop());}catch(_){}}
-  const oldScanner=scanner;scanner=null;cameraAttempt++;cameraStarting=false;void stopCashierCamera(oldScanner);$("reader").replaceChildren();
+  dismissScanner();
   loginScreen.style.display="block";$("veloraPassword").value="";$("veloraLoginBtn").disabled=!!loginInFlight;
   $("veloraLoginStatus").style.color="#ff8f8f";$("veloraLoginStatus").textContent=message;
   return cashierEpoch;
@@ -803,8 +840,9 @@ async function verifyVeloraEmployee(user,epoch){
       if(!currentCashier(epoch)||!authCurrent(epoch,user.id)||busy)return;
       const version=++contextVersion,store=stores.find(s=>s.id===id);if(!store)return;
       const member=members.find(m=>m.store_id===id);
-      customerRequest++;selectedCustomer=null;reviewed=false;approved=false;currency="";estimateRate=null;
-      $("customerBox").style.display="none";$("tokenInput").value="";$("resetInvoice").click();
+      if(scanner)dismissScanner();
+      clearScannedCustomer();currency="";estimateRate=null;
+      $("tokenInput").value="";$("resetInvoice").click();
       const employee={user_id:user.id,store_id:store.id,store_name:store.name,role:member.role,branch_id:null,branchReady:false};
       window.veloraEmployee=employee;
       branchChooser.disabled=true;branchChooser.replaceChildren();updateSummary();

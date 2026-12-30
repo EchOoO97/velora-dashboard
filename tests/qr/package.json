@@ -1,1 +1,1 @@
-{"name":"qr","private":true,"dependencies":{"jsqr":"1.4.0","qrcodejs":"1.0.0"}}
+{"name":"qr","private":true,"dependencies":{"html5-qrcode":"2.3.8","jsqr":"1.4.0","qrcodejs":"1.0.0"}}

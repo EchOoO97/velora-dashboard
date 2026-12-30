@@ -1,0 +1,37 @@
+// Inject only the camera input. Html5Qrcode must decode real pixels from <video>.
+(()=>{
+ let stream=null;
+ const media=navigator.mediaDevices;
+ if(!media)throw Error('MediaDevices required on localhost');
+ Object.defineProperty(media,'getUserMedia',{value:async constraints=>{
+  if(!constraints.video||constraints.audio||!stream)throw Error('No synthetic camera');
+  return stream;
+ }});
+ window.qaScan=async token=>{
+  const host=document.createElement('div');
+  new QRCode(host,{text:token,width:270,height:270,colorDark:'#111',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+  const canvas=document.createElement('canvas');
+  canvas.width=640;canvas.height=640;
+  const ctx=canvas.getContext('2d');
+  const paint=()=>{
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,640,640);
+   ctx.drawImage(host.querySelector('canvas'),185,185);
+  };
+  paint();
+  stream=canvas.captureStream(12);
+  const track=stream.getVideoTracks()[0];
+  const frames=setInterval(paint,80);
+  const $=id=>document.getElementById(id);
+  try{
+   $('startScan').click();
+   for(let n=0;n<200;n++){
+    if(track.readyState==='ended'&&$('customerBox').style.display==='block'){
+     if($('tokenInput').value||$('reader').children.length)throw Error('Scanned credential left in POS');
+     return;
+    }
+    await new Promise(resolve=>setTimeout(resolve,60));
+   }
+   throw Error('Synthetic video scan failed: '+track.readyState+' / '+$('customerStatus').className);
+  }finally{clearInterval(frames);track.stop();stream=null}
+ };
+})();
