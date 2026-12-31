@@ -216,6 +216,20 @@
     assert(root.querySelector('.v-preview-merchant strong').textContent==='Alpha Cafe','palette keeps store identity');
     choices[3].parentElement.nextElementSibling.click();
     assert(root.style.getPropertyValue('--preview-bg')===prior,'restore saved colors');
+    const editor=document.querySelector('.v-brand-editor form');
+    const [back,ink,accent]=editor.querySelectorAll('input[type=color]');
+    const [logo,cover]=editor.querySelectorAll('input[type=url]');
+    logo.value='https://qa.invalid/logo.png';cover.value='https://qa.invalid/cover.png';
+    ink.value=back.value;ink.dispatchEvent(new Event('input'));
+    const improve=textButton('اختيار لون نص أوضح');
+    assert(!improve.hidden,'low contrast guidance');
+    improve.click();
+    assert(improve.hidden&&ink.value==='#000000'&&back.value===prior&&document.activeElement===ink,'contrast correction changes only text color');
+    textButton('استعادة ألوان Velora').click();
+    assert(root.style.getPropertyValue('--preview-bg')==='#18382f'&&accent.value==='#e8bd71','Velora color defaults');
+    assert(root.querySelector('.v-preview-program').textContent==='QA Club'&&root.querySelector('.v-preview-marketing').textContent==='مكافأة خاصة','colors retain title and reward');
+    assert(logo.value.endsWith('/logo.png')&&cover.value.endsWith('/cover.png')&&editor.querySelector('select').value==='cover','color reset keeps unsaved images and cover layout');
+    assert(!calls('card-branding').some(c=>c.body.action==='save'),'preview must never persist without explicit save');
     const counter=root.querySelector('.v-preview-counter'),summary=root.querySelector('.v-preview-summary'),valueColumn=summary.querySelectorAll('.v-preview-summary-cell')[1];
     const demo=root.querySelector('.v-preview-stamps'),bar=demo.querySelector('progress');
     assert(demo.hidden===(qa.mode==='wallet-designer-points'),'only stamp programs show the stamp reward');
@@ -236,6 +250,13 @@
      assert(valueColumn.textContent.includes('حسب مكافآت المتجر'),'no monetary claim when rate cleared');
     }
     assert(root.scrollWidth<=root.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1,'Wallet designer fits actual viewport');
+    if(qa.mode==='designer-hybrid'){
+     editor.requestSubmit();
+     await wait(()=>calls('card-branding').some(c=>c.body.action==='save'));
+     const saved=calls('card-branding').find(c=>c.body.action==='save').body;
+     assert(saved.store_id==='store-a'&&saved.program_title==='QA Club'&&saved.reward_text==='مكافأة خاصة'&&saved.layout==='cover','save retains branded content and tenant');
+     assert(saved.logo_url==='https://qa.invalid/logo.png'&&saved.cover_url==='https://qa.invalid/cover.png'&&saved.background_color==='#18382f','palette save preserves new image URLs');
+    }
    }else if(['report-csv','stale-report','failed-report','viewport'].includes(qa.mode)){
     assert(calls('store-analytics').length===1,'one overview activity request before reports');
     if(qa.mode==='stale-report')qa.pause='store-analytics';nav('reports');

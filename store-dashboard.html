@@ -114,7 +114,7 @@
 .stamp-demo progress{display:block;width:100%;accent-color:#94e8c0;margin:14px 0}
 .stamp-demo .demo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 .stamp-demo small{color:#d2e7db}
-.v-wallet-preview [hidden]{display:none!important}
+.v-brand-editor [hidden]{display:none!important}
 .v-wallet-preview .v-preview-merchant>div{min-width:0;overflow-wrap:anywhere}
 .v-wallet-preview .v-preview-logo-fallback{color:var(--preview-accent-ink)}
 .v-wallet-preview .v-preview-stamps{margin:12px 16px 0;padding:12px;border:1px solid #8886;border-radius:16px;overflow-wrap:anywhere;font-size:13px}
@@ -885,6 +885,10 @@ const views={
   const luminance=hex=>{const rgb=hex.match(/[a-f0-9]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]};
   const contrast=node("div",{className:"notice",role:"status"});
   const palettes=node("div",{className:"v-palette-grid"}),savedColors=[bg.value,fg.value,accent.value];
+  const improveContrast=button("اختيار لون نص أوضح",()=>{
+   fg.value=luminance(bg.value)>.179?"#000000":"#ffffff";
+   sync();fg.focus();
+  });
   const themes=[
    ["زمرد","#123d35","#fffaf1","#edc785"],["إسبريسو","#38251f","#fff4df","#eda86c"],
    ["نيلي","#202657","#f6f5ff","#b5bcff"],["ورد","#fbe3ea","#541a38","#9e285d"],
@@ -919,7 +923,9 @@ const views={
     "≈ "+(Math.floor(250*rate*100+1e-8)/100).toFixed(2)+" ج.م":"حسب مكافآت المتجر";
    rewardSummary.textContent=stampsOnly?(validGoal?"مكافأة بعد "+goal+" ختم":stampText):hybrid?"نقاط وأختام":reward.value||"مكافآت المتجر";
    const a=luminance(bg.value),c=luminance(fg.value);
-   contrast.textContent=(Math.max(a,c)+.05)/(Math.min(a,c)+.05)<4.5?
+   const lowContrast=(Math.max(a,c)+.05)/(Math.min(a,c)+.05)<4.5;
+   improveContrast.hidden=!lowContrast;
+   contrast.textContent=lowContrast?
     "تنبيه: لون النص قريب من الخلفية. اختار تباين أقوى.":"تباين النص والخلفية مناسب للقراءة.";
   }
   function syncImages(){image(brandImg,logo.value||d.default_logo);image(photo,layout.value==="cover"?cover.value:"");}
@@ -927,7 +933,7 @@ const views={
   const stampsOnly=!!mode.enabled&&!mode.points_enabled;
   pointValue.disabled=stampsOnly;
   sync();syncImages();
-  const fields=node("div"),preview=node("div",{},node("h3",{text:"معاينة مباشرة"}),sample,contrast,notice("المعاينة بأرقام تجريبية، والـQR غير حقيقي. نوع برنامج النشاط: "+(mode.enabled?(mode.points_enabled?"Hybrid":"Stamps"):"Points")),button("تغيير نظام الولاء",()=>{settingsPane="program";return render("settings")}));
+  const fields=node("div"),preview=node("div",{},node("h3",{text:"معاينة مباشرة"}),sample,contrast,improveContrast,notice("المعاينة بأرقام تجريبية، والـQR غير حقيقي. نوع برنامج النشاط: "+(mode.enabled?(mode.points_enabled?"Hybrid":"Stamps"):"Points")),button("تغيير نظام الولاء",()=>{settingsPane="program";return render("settings")}));
   host.append(node("div",{className:"v-brand-editor"},fields,preview));
   let uploading=false;
   async function prepareBrandImage(file,kind){
@@ -945,7 +951,7 @@ const views={
    }finally{bitmap.close();}
   }
   function uploadField(kind,target){
-   const file=input("file",{accept:"image/png,image/jpeg,image/webp"}),status=node("div",{className:"notice",text:"PNG / JPG / WebP · حتى 10 MB قبل الضغط"});
+   const file=input("file",{accept:"image/png,image/jpeg,image/webp"}),status=node("div",{className:"notice",role:"status",text:"PNG / JPG / WebP · حتى 10 MB قبل الضغط"});
    const upload=button("رفع الصورة",async()=>{
     if(uploading)return;const selected=file.files?.[0];if(!selected)throw Error("اختار الصورة أولًا.");
     uploading=true;file.disabled=true;target.disabled=true;status.textContent="جارٍ تجهيز الصورة ورفعها...";
@@ -965,7 +971,9 @@ const views={
   form(fields,[field("اسم برنامج الولاء",title),uploadField("logo",logo),field("أو رابط اللوجو (اختياري)",logo),field("شكل الكارت",layout),uploadField("cover",cover),field("أو رابط الغلاف (اختياري)",cover),node("div",{className:"v-brand-colors"},field("الخلفية",bg),field("النص",fg),field("اللون المميز",accent)),field("رسالة المكافأة (اختياري)",reward),field("قيمة كل نقطة بالجنيه المصري عند الاستبدال (اختياري)",pointValue),notice(stampsOnly?"نظام النشاط الحالي أختام فقط؛ قيمة النقطة مخفية ومقفولة في المعاينة. القيمة القديمة محفوظة لو رجعت لنظام نقاط لاحقًا.":"مثال: 0.10 جنيه لكل نقطة يعني 500 نقطة قيمتها المرجعية 50 جنيه. ده عرض لقيمة المكافآت فقط، مش رصيد نقدي أو خصم تلقائي. اتركها فارغة لو مفيش اتفاق على التحويل.")],"حفظ تصميم الكارت",async()=>{if(uploading)throw Error("انتظر انتهاء رفع الصورة أولًا.");if(!confirm("تطبيق التصميم على كروت هذا النشاط فقط؟"))return;await call("card-branding",{action:"save",program_title:title.value.trim(),logo_url:logo.value.trim(),cover_url:cover.value.trim(),background_color:bg.value,text_color:fg.value,accent_color:accent.value,reward_text:reward.value.trim(),layout:layout.value,value_per_point:pointValue.value.trim()===""?null:pointValue.value.trim()});await reload()});
   fields.prepend(node("h3",{text:"اختار ألوان البراند"}),notice("اختار مجموعة أو عدّل كل لون بنفسك. اللوجو والغلاف والمكافآت هيفضلوا زي ما هم لحد ما تغيّرهم."),palettes,
    button("رجوع للألوان المحفوظة",()=>{[bg.value,fg.value,accent.value]=savedColors;sync()}));
-  fields.append(button("استعادة ألوان Velora",()=>{if(uploading)return;bg.value="#18382f";fg.value="#ffffff";accent.value="#e8bd71";title.value="";logo.value="";cover.value="";reward.value="";layout.value="classic";sync();syncImages()}));
+  fields.append(button("استعادة ألوان Velora",()=>{
+   bg.value="#18382f";fg.value="#ffffff";accent.value="#e8bd71";sync();
+  }));
  },
  async settings(root,call,store,reload){
 // Preview only. The existing settings form owns the only persistence path.
