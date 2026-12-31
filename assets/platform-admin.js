@@ -72,7 +72,7 @@ async function paged(host,opts,alive=()=>true){
   const oldButtons=[...host.querySelectorAll('button')];oldButtons.forEach(b=>b.disabled=true);
   try{
    let q=sb.from(opts.table).select(opts.columns,{count:'exact'});
-   if(opts.order)q=q.order(opts.order,{ascending:false,nullsFirst:false});
+   if(opts.order)q=q.order(opts.order,{ascending:opts.ascending===true,nullsFirst:false});
    q=q.order('id',{ascending:true}).range((page-1)*30,page*30-1);
    if(opts.filter)q=opts.filter(q);
    const r=await q;if(r.error)throw Error(r.error.message);
@@ -205,7 +205,15 @@ const views={
  async subscriptions(host,ctx){
   const scope=ctx.args.scope||null,results=el('div'),editor=card('اتفاق خاص مع نشاط'),heading=el('h3',{text:'تسجيل اتفاق'});
   host.replaceChildren();scopeBar(host,scope,'subscriptions');
-  host.append(card('اتفاقات الأنشطة',notice('لكل نشاط اتفاق مستقل. لا باقات ثابتة، ولا أسعار معلنة أو تحصيل تلقائي.'),button(scope?'تسجيل أو تعديل اتفاق النشاط':'تسجيل اتفاق جديد',()=>openAgreement(null,scope),'primary'),results),editor);
+  const windowFilter=select([['','كل الاتفاقات'],['7','تنتهي خلال ٧ أيام'],['30','تنتهي خلال ٣٠ يومًا'],['overdue','انتهى تاريخها وتحتاج مراجعة'],['open','سارية بلا تاريخ نهاية'],['future','تبدأ لاحقًا'],['expired','مسجلة كمنتهية'],['cancelled','ملغاة']],'');
+  const cycleFilter=select([['','كل الدوريات'],['monthly','شهري'],['yearly','سنوي'],['custom','بدون دورية محددة']],'');
+  windowFilter.id='agreementWindow';cycleFilter.id='agreementCycle';
+  const filterInfo=el('p',{className:'muted',role:'status'});
+  const filters=el('div',{className:'toolbar agreement-filters'},
+   field('متابعة الاتفاق',windowFilter),field('دورية الاتفاق',cycleFilter),
+   button('مسح الفلاتر',()=>{windowFilter.value='';cycleFilter.value='';return listAgreements()}));
+  for(const control of [windowFilter,cycleFilter])control.addEventListener('change',()=>void listAgreements());
+  host.append(card('اتفاقات الأنشطة',notice('لكل نشاط اتفاق مستقل. لا باقات ثابتة، ولا أسعار معلنة أو تحصيل تلقائي.'),button(scope?'تسجيل أو تعديل اتفاق النشاط':'تسجيل اتفاق جديد',()=>openAgreement(null,scope),'primary'),filters,filterInfo,results),editor);
   editor.hidden=true;editor.append(heading);
   const slug=input('text',{required:true,placeholder:'my-store'}),price=input('number',{min:0,max:1e8,step:0.01,placeholder:'اختياري'}),currency=input('text',{maxLength:3,pattern:'[A-Za-z]{3}',value:'EGP'}),period=select([['','حسب الاتفاق'],['monthly','شهري'],['yearly','سنوي']],''),status=select([['trial','تجريبي'],['active','نشط'],['expired','منتهي'],['cancelled','ملغى']],'active'),start=input('date',{required:true}),end=input('date');
   let original=null,selectedStore=null,opening=0;
@@ -229,7 +237,29 @@ const views={
    await rpc('platform_set_store_agreement',{p_store_id:store.id,p_status:values.status,p_starts_at:a.toISOString(),p_ends_at:b?b.toISOString():null,p_agreed_price:amount,p_currency:amount===null?null:values.currency,p_billing_period:amount===null?null:values.period});await ctx.refresh();
   },ctx.alive);
   editor.append(button('إغلاق التعديل',()=>{opening++;editor.hidden=true;selectedStore=null;original=null}),notice('حقول التواريخ حسب توقيت جهازك. تعديل السعر وحده يحافظ على التوقيت الأصلي للاتفاق. يمكن ترك المبلغ أو النهاية فارغين.'));
-  await paged(results,{table:'subscriptions',columns:'id,store_id,status,starts_at,ends_at,agreed_price,agreed_currency,billing_period,stores(name,slug)',headers:['النشاط','المبلغ المتفق عليه','الحالة','البداية · القاهرة','النهاية · القاهرة','الإجراء'],row:r=>[r.stores?.name||r.store_id,money(r.agreed_price,r.agreed_currency)+(r.billing_period==='monthly'?' / شهر':r.billing_period==='yearly'?' / سنة':''),badge(effectiveAgreement(r)),date(r.starts_at),date(r.ends_at),button('تعديل الاتفاق',()=>openAgreement(r))],filter:q=>scope?q.eq('store_id',scope.id):q},ctx.alive);
+  async function listAgreements(){
+   const windowKey=windowFilter.value,cycle=cycleFilter.value;
+   const now=Date.now(),stamp=new Date(now).toISOString();
+   const region=el('div',{},el('p',{role:'status',text:'جارٍ تحميل الاتفاقات...'}));
+   results.replaceChildren(region);
+   filterInfo.textContent=windowKey==='overdue'?'اتفاقات نشطة أو تجريبية تجاوزت تاريخ النهاية. لم تتغير حالة أي نشاط.':
+    ['7','30'].includes(windowKey)?'الاتفاقات النشطة والتجريبية السارية حاليًا، مرتبة حسب أقرب نهاية.':'';
+   const filter=query=>{
+    let q=scope?query.eq('store_id',scope.id):query;
+    if(cycle)q=cycle==='custom'?q.is('billing_period',null):q.eq('billing_period',cycle);
+    if(!windowKey)return q;
+    if(['expired','cancelled'].includes(windowKey))return q.eq('status',windowKey);
+    q=q.in('status',['active','trial']);
+    if(windowKey==='overdue')return q.lte('ends_at',stamp);
+    if(windowKey==='future')return q.gt('starts_at',stamp);
+    q=q.lte('starts_at',stamp);
+    if(windowKey==='open')return q.is('ends_at',null);
+    return q.gt('ends_at',stamp).lte('ends_at',new Date(now+Number(windowKey)*86400000).toISOString());
+   };
+   const order=windowKey==='future'?'starts_at':'ends_at';
+   await paged(region,{table:'subscriptions',columns:'id,store_id,status,starts_at,ends_at,agreed_price,agreed_currency,billing_period,stores(name,slug)',headers:['النشاط','المبلغ المتفق عليه','الحالة','البداية · القاهرة','النهاية · القاهرة','الإجراء'],row:r=>[r.stores?.name||r.store_id,money(r.agreed_price,r.agreed_currency)+(r.billing_period==='monthly'?' / شهر':r.billing_period==='yearly'?' / سنة':''),badge(effectiveAgreement(r)),date(r.starts_at),date(r.ends_at),button('تعديل الاتفاق',()=>openAgreement(r))],order,ascending:windowKey!=='overdue',filter},()=>ctx.alive()&&region.isConnected);
+  }
+  await listAgreements();
   if(ctx.args.edit&&scope&&ctx.alive())await openAgreement(null,scope);
  },
  async customers(host,ctx){await catalog(host,ctx,'customers','العملاء عبر الأنشطة','id,full_name,points_balance,status,stores(name)',['الاسم','النشاط','رصيد النقاط','الحالة'],r=>[r.full_name,r.stores?.name||'—',fmt(r.points_balance),badge(r.status)]);},

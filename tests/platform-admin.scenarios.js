@@ -34,6 +34,32 @@
   search.value='QA Coffee';q('.filters').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await wait(()=>all('tbody tr').length===1);byText('عرض النشاط').click();await wait(()=>!!q('.key-values')&&all('.stat').length===4);assert(q('#heading').textContent==='QA Coffee','profile heading');checks.push('consolidated merchant profile and counts');
   byText('العملاء',q('#content')).click();await wait(()=>!!q('.scope')&&!!q('tbody'));assert(q('tbody').textContent.includes('QA Member One')&&!q('tbody').textContent.includes('QA Member Two'),'store scope');assert(window.__qa.log.filter(x=>x.table==='customers').at(-1).filters.some(f=>f.k==='store_id'),'server query filter');checks.push('merchant customer query remains scoped');
   byText('كل الأنشطة').click();await wait(()=>all('tbody tr').length===2);assert(!q('.scope'),'scope reset');checks.push('all-merchant reset removes the filter');
+  await nav('subscriptions');
+  const qa=window.__qa,agreements=qa.tables.subscriptions,original=agreements.slice();
+  const iso=days=>new Date(Date.now()+days*86400000).toISOString();
+  agreements.splice(0,agreements.length,...[
+   [10,'active','monthly'],[3,'trial','yearly'],[-1,'active','monthly'],[null,'active',null],[2,'cancelled','monthly'],[32,'active','monthly'],[15,'active','yearly',5]
+  ].map(([days,status,billing_period,start=-20],i)=>({...original[0],id:'agreement-'+i,store_id:qa.tables.stores[i].id,
+   starts_at:iso(start),ends_at:days===null?null:iso(days),status,billing_period})));
+  const choose=(id,value)=>{const control=q('#agreement'+id);control.value=value;control.dispatchEvent(new Event('change'))};
+  const rows=()=>all('tbody tr').map(r=>r.cells[0].textContent);
+  const expectRows=async names=>{await wait(()=>q('#content .pagination'));assert(JSON.stringify(rows())===JSON.stringify(names),'agreement filter '+rows().join(','))};
+  const transactions=qa.rpcs,updates=qa.updates;
+  choose('Window','30');await expectRows(['QA Studio','QA Coffee']);
+  choose('Cycle','monthly');await expectRows(['QA Coffee']);
+  choose('Window','7');await expectRows([]);
+  choose('Cycle','');await expectRows(['QA Studio']);
+  choose('Window','overdue');await expectRows(['QA Store 3']);
+  choose('Window','open');await expectRows(['QA Store 4']);
+  choose('Window','future');await expectRows(['QA Store 7']);
+  qa.hold=null;qa.delayTable='subscriptions';choose('Window','30');await wait(()=>qa.hold);
+  choose('Window','cancelled');await expectRows(['QA Store 5']);qa.hold();qa.hold=null;
+  await new Promise(r=>setTimeout(r,20));await expectRows(['QA Store 5']);
+  assert(qa.rpcs===transactions&&qa.updates===updates,'filters never write');
+  assert(document.documentElement.scrollWidth<=innerWidth+1,'agreement viewport');
+  agreements.splice(0,agreements.length,...original);
+  byText('مسح الفلاتر').click();await expectRows(['QA Coffee']);
+  checks.push('agreement windows, billing cycle, stale responses and reset');
   await nav('stores');q('input[type=search]').value='QA Coffee';q('.filters').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await wait(()=>all('tbody tr').length===1);byText('عرض النشاط').click();await wait(()=>byText('عرض وتعديل الاتفاق'));byText('عرض وتعديل الاتفاق').click();await wait(()=>q('input[type=number]')&&!q('input[type=number]').closest('section').hidden);
   q('input[type=number]').value='900';window.confirm=()=>true;byText('حفظ الاتفاق').click();await wait(()=>window.__qa.log.some(x=>x.rpc==='platform_set_store_agreement'));
   const saved=window.__qa.log.filter(x=>x.rpc==='platform_set_store_agreement').at(-1).args;assert(saved.p_starts_at==='2026-12-01T17:36:22.000Z'&&saved.p_ends_at==='2027-01-10T09:24:00.000Z','timestamp preservation');assert(saved.p_agreed_price===900,'price update');checks.push('private agreement edit preserves exact dates');

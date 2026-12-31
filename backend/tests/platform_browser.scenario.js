@@ -29,7 +29,13 @@
   await nav('subscriptions');
   assert(q('#heading').textContent==='الاتفاقات الخاصة','Private agreement page unavailable');
   assert(!q('#content').textContent.includes('اختر باقة'),'No public subscription packages');
-  checks.push('commercial agreements remain private');
+  for(const key of ['30','open','overdue']){
+   const control=q('#agreementWindow');control.value=key;
+   control.dispatchEvent(new Event('change'));
+   await wait(()=>q('#content .pagination')||q('#content [role=alert]'));
+   assert(q('#content .pagination'),'Real agreement filter failed: '+key);
+  }
+  checks.push('commercial agreements remain private and renewal windows load');
   q('#themeBtn').click();
   assert(document.documentElement.dataset.theme==='dark'&&q('#themeBtn').getAttribute('aria-pressed')==='true','Dark mode accessibility');
   checks.push('accessible theme works with real session');

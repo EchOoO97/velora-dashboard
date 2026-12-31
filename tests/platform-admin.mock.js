@@ -7,6 +7,7 @@ const qa=window.__qa={tables,log:[],role:'super_admin',summaryFailure:false,dela
 function Query(name){this.name=name;this.filters=[];this.orders=[];this.start=0;this.end=1000;this.one=false;this.payload=null;this.options={};}
 Query.prototype.select=function(columns,options={}){this.columns=columns;this.options=options;return this};
 Query.prototype.eq=function(k,v){this.filters.push({type:'eq',k,v});return this};
+for(const type of ['gt','lte','in','is'])Query.prototype[type]=function(k,v){this.filters.push({type,k,v});return this};
 Query.prototype.ilike=function(k,v){this.filters.push({type:'ilike',k,v});return this};
 Query.prototype.limit=function(n){this.end=n-1;return this};
 Query.prototype.order=function(k,opts={}){this.orders.push({k,...opts});return this};
@@ -17,7 +18,9 @@ Query.prototype.then=function(resolve,reject){return this.execute().then(resolve
 Query.prototype.execute=async function(){
  qa.log.push({table:this.name,filters:this.filters,range:[this.start,this.end],columns:this.columns,write:!!this.payload});
  if(qa.delayTable===this.name){qa.delayTable=null;await new Promise(r=>qa.hold=r)}
- let rows=(tables[this.name]||[]).filter(row=>this.filters.every(f=>f.type==='eq'?row[f.k]===f.v:String(row[f.k]||'').toLowerCase().includes(f.v.slice(1,-1).replace(/\\([%_\\])/g,'$1').toLowerCase())));
+ let rows=(tables[this.name]||[]).filter(row=>this.filters.every(f=>f.type==='in'?f.v.includes(row[f.k]):
+ f.type==='is'?row[f.k]===f.v:f.type==='gt'?Date.parse(row[f.k])>Date.parse(f.v):
+ f.type==='lte'?Date.parse(row[f.k])<=Date.parse(f.v):f.type==='eq'?row[f.k]===f.v:String(row[f.k]||'').toLowerCase().includes(f.v.slice(1,-1).replace(/\\([%_\\])/g,'$1').toLowerCase())));
  if(this.payload){qa.updates++;for(const row of rows)Object.assign(row,this.payload)}
  for(const o of [...this.orders].reverse())rows.sort((a,b)=>String(a[o.k]).localeCompare(String(b[o.k]))*(o.ascending===false?-1:1));
  const count=rows.length;rows=rows.slice(this.start,this.end+1).map(r=>({...r,stores:stores.find(s=>s.id===r.store_id)}));
