@@ -28,7 +28,7 @@ const server=createServer((req,res)=>{
  res.setHeader('Content-Type',item[0]+'; charset=utf-8');res.end(item[1]);
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const cases=['loyalty-reconciliation','overview','premium-ui','launch-points','launch-stamps','launch-hybrid','admin','cashier','expired','sdk-missing','read-switch','stale-form','mutation-lock','mutation-logout','failed-write','signout-pending','signout-error','external-signout','login-race','page-restore','report-csv','stale-report','failed-report','wallet-link-refresh-failure','wallet-disable-refresh-failure','wallet-link-store-switch','wallet-designer-points','wallet-designer-stamps','designer-min','designer-hybrid','loyalty-points','loyalty-stamps','loyalty-hybrid','viewport'];
+const cases=['loyalty-retention','loyalty-reconciliation','overview','premium-ui','launch-points','launch-stamps','launch-hybrid','admin','cashier','expired','sdk-missing','read-switch','stale-form','mutation-lock','mutation-logout','failed-write','signout-pending','signout-error','external-signout','login-race','page-restore','report-csv','stale-report','failed-report','wallet-link-refresh-failure','wallet-disable-refresh-failure','wallet-link-store-switch','wallet-designer-points','wallet-designer-stamps','designer-min','designer-hybrid','loyalty-points','loyalty-stamps','loyalty-hybrid','viewport'];
 try{
  const responsive=cases.filter(name=>/^(premium-ui|launch-hybrid|loyalty-|wallet-designer-|designer-|viewport)/.test(name));
  for(const width of [1440,390,320,820])for(const name of (width===320||width===820?responsive:cases)){

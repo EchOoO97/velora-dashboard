@@ -18,7 +18,26 @@
   }else{
    await wait(()=>document.querySelectorAll('#homeContent .stat').length===6&&$('homeContent').getAttribute('aria-busy')==='false');
    assert($('storeName').textContent==='Alpha Cafe','initial store');
-   if(qa.mode==='premium-ui'){
+   if(qa.mode==='loyalty-retention'){
+    nav('notifications');await wait(()=>document.querySelector('.nt-grid'));
+    const choice=m=>document.querySelector('.nt-modes [value="'+m+'"]').click();
+    choice('return_visit');textButton('صالون · ٢١ يوم').click();
+    const days=$('returnDays'),clock=$('draftClock'),preview=document.querySelector('.nt-audience');
+    const edit=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))};
+    assert(days.value==='21'&&!preview.hidden&&document.querySelector('.nt-preview').textContent.includes('قصّة جديدة'),'salon preset');
+    edit(clock,'08:59');assert(!clock.checkValidity(),'quiet hours');
+    edit(clock,'20:59');assert(clock.checkValidity(),'last minute');
+    textButton('معاينة أعداد العملاء').click();await wait(()=>preview.querySelectorAll('.stat').length===4);
+    assert(JSON.stringify(calls('store-analytics').at(-1).body)===JSON.stringify({action:'return_visit',interval_days:21,store_id:'store-a'}),'scoped aggregate only');
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'retention layout fits');
+    edit(days,'22');assert(!preview.querySelector('.stat'),'expire old audience');
+    qa.pause='store-analytics';textButton('معاينة أعداد العملاء').click();await wait(()=>qa.hold);
+    choice('periodic');qa.hold();await tick();
+    assert(preview.hidden&&!preview.querySelector('.stat')&&!clock.min,'late result discarded');
+    choice('return_visit');textButton('كافيه · ٧ أيام').click();assert(days.value==='7','cafe preset');
+    textButton('متجر · ٣٠ يوم').click();assert(days.value==='30','retail preset');
+   }
+   else if(qa.mode==='premium-ui'){
     const sidebar=document.querySelector('.sidebar'),welcome=document.querySelector('.welcome');
     assert(getComputedStyle(sidebar).backgroundImage.includes('gradient'),'merchant premium sidebar background');
     assert(getComputedStyle(welcome).backgroundImage.includes('gradient'),'merchant branded welcome panel');

@@ -157,6 +157,17 @@ const script=String.raw`(async()=>{
   await wait(()=>!within('.nt-grid')&&within('.nt-row').textContent.includes('دوري'));
   if(document.documentElement.scrollWidth>innerWidth+1)throw Error('Draft editor overflow');
   checks.push('real manager saves and edits a notification draft without dispatch');
+  button('إشعار جديد').click();
+  within('.nt-modes [value="return_visit"]').click();
+  within('.nt-presets button').click();
+  button('معاينة أعداد العملاء').click();
+  await wait(()=>within('.nt-audience .stat'));
+  if(within('#returnDays').value!=='21')throw Error('Missing salon interval');
+  within('.nt-grid form').requestSubmit();
+  await wait(()=>!within('.nt-grid')&&within('.nt-row').textContent.includes('رجوع العملاء'));
+  await openDrafts();
+  if(!within('.nt-row').textContent.includes('رجوع العملاء'))throw Error('Missing saved return reminder');
+  checks.push('persisted return draft and tenant-scoped aggregate preview');
   $('storeTheme').click();
   if(document.documentElement.dataset.theme!=='dark'||$('storeTheme').getAttribute('aria-pressed')!=='true')throw Error('Theme toggle broken');
   checks.push('accessible dark mode toggles');
@@ -192,7 +203,7 @@ try{
     preloadScript:'window.__LOCAL_BROWSER_CREDENTIALS='+JSON.stringify({email,password})+';'});
   assert.equal(result.success,true,JSON.stringify(result).slice(0,700));
   assert.equal(result.actualWidth,width);
-  assert.equal(result.checks.length,10);
+  assert.equal(result.checks.length,11);
   assert.equal(sql("SELECT count(*) FROM public.notification_drafts WHERE store_id='"+store+"' AND mode='periodic' AND branch_id IS NULL AND radius_m IS NULL"),width===1440?'1':'2');
   assert.equal(sql("SELECT count(*) FROM velora_private.card_actions WHERE store_id='"+store+"' AND action='reissue'"),width===1440?'1':'2','One rotation per handoff');
   assert.equal(sql("SELECT points_balance FROM public.customers WHERE id='"+customer+"'"),'25','Owner handoff preserved points');

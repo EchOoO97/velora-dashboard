@@ -361,12 +361,14 @@ CREATE TABLE IF NOT EXISTS public.notification_drafts (
  created_at timestamptz NOT NULL DEFAULT now(),
  title text NOT NULL CHECK (char_length(btrim(title)) BETWEEN 1 AND 60 AND title ~ '[^[:space:]]'),
  message text NOT NULL CHECK (char_length(btrim(message)) BETWEEN 1 AND 240 AND message ~ '[^[:space:]]'),
- mode text NOT NULL CHECK (mode IN ('periodic','nearby','hybrid')),
+ mode text NOT NULL CHECK (mode IN ('periodic','nearby','hybrid','return_visit')),
  branch_id uuid,
  radius_m integer CHECK (radius_m BETWEEN 50 AND 5000),
  interval_days integer CHECK (interval_days BETWEEN 1 AND 365),
  send_time time CHECK (send_time < time '24:00' AND extract(second FROM send_time)=0),
  CHECK ((mode='periodic' AND branch_id IS NULL AND radius_m IS NULL AND interval_days IS NOT NULL AND send_time IS NOT NULL)
+     OR (mode='return_visit' AND branch_id IS NULL AND radius_m IS NULL AND interval_days IS NOT NULL
+         AND send_time IS NOT NULL AND send_time>=time '09:00' AND send_time<time '21:00')
      OR (mode='nearby' AND branch_id IS NOT NULL AND radius_m IS NOT NULL AND interval_days IS NULL AND send_time IS NULL)
      OR (mode='hybrid' AND branch_id IS NOT NULL AND radius_m IS NOT NULL AND interval_days IS NOT NULL AND send_time IS NULL))
 );

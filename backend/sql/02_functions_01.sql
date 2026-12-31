@@ -892,3 +892,50 @@ BEGIN
 END; $function$;
 REVOKE ALL ON FUNCTION public.reconcile_standalone_receipt(uuid,uuid,text,text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.reconcile_standalone_receipt(uuid,uuid,text,text) TO service_role;
+
+-- public.preview_return_visits(p_store_id uuid, p_actor_id uuid, p_days integer)
+CREATE OR REPLACE FUNCTION public.preview_return_visits(p_store_id uuid,p_actor_id uuid,p_days integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql STABLE
+ SET search_path TO ''
+AS $function$
+DECLARE today date:=(now() AT TIME ZONE 'Africa/Cairo')::date; result jsonb;
+BEGIN
+ IF NOT EXISTS(SELECT FROM public.store_members m JOIN public.stores s ON s.id=m.store_id
+  WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.role IN ('owner','admin')
+    AND m.status='active' AND s.status='active') THEN
+  RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';
+ END IF;
+ IF p_days IS NULL OR p_days NOT BETWEEN 1 AND 365 THEN
+  RAISE EXCEPTION 'Invalid interval' USING ERRCODE='22023';
+ END IF;
+ -- Counts describe visits only. No recipient list, consent inference or dispatch.
+ WITH events AS (
+  SELECT customer_id,created_at,reference_number FROM public.transactions
+   WHERE store_id=p_store_id AND status='completed' AND created_at<=now()
+  UNION ALL
+  SELECT e.customer_id,e.created_at,e.reference_number FROM velora_private.stamp_events e
+   WHERE e.store_id=p_store_id AND e.event_type='earn' AND e.created_at<=now()
+     AND NOT EXISTS(SELECT FROM public.transactions t WHERE t.store_id=p_store_id
+       AND t.customer_id=e.customer_id AND upper(btrim(t.reference_number))=upper(btrim(e.reference_number)))
+     AND NOT EXISTS(SELECT FROM velora_private.stamp_events x WHERE x.store_id=p_store_id
+       AND x.reverses_event_id=e.id AND x.event_type='reverse_earn')
+ ), visits AS (
+  SELECT e.customer_id,(e.created_at AT TIME ZONE 'Africa/Cairo')::date AS visit_day
+  FROM events e
+  WHERE NOT EXISTS(SELECT FROM velora_private.issued_receipts r
+   WHERE r.store_id=p_store_id AND r.verification_code=upper(btrim(e.reference_number)) AND r.voided_at IS NOT NULL)
+ ), history AS (
+  SELECT customer_id,min(visit_day) first_day,max(visit_day) last_day FROM visits GROUP BY customer_id
+ )
+ SELECT jsonb_build_object('success',true,'interval_days',p_days,'as_of',today,
+   'due',count(*) FILTER (WHERE last_day<=today-p_days),
+   'recent',count(*) FILTER (WHERE last_day>today-p_days),
+   'no_visit',count(*) FILTER (WHERE last_day IS NULL),
+   'returning',count(*) FILTER (WHERE first_day<last_day))
+ INTO result FROM public.customers c LEFT JOIN history h ON h.customer_id=c.id
+ WHERE c.store_id=p_store_id AND c.status='active';
+ RETURN result;
+END; $function$;
+REVOKE ALL ON FUNCTION public.preview_return_visits(uuid,uuid,integer) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.preview_return_visits(uuid,uuid,integer) TO service_role;

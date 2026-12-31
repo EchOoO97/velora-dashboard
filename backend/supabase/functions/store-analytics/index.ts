@@ -16,6 +16,15 @@ Deno.serve(async req=>{
  if(Number(req.headers.get("content-length")||0)>4096)return send({error:"Request too large"},413);
  const raw=await req.text();if(raw.length>4096)return send({error:"Request too large"},413);
  let b;try{b=JSON.parse(raw)}catch(_){return send({error:"Invalid JSON"},400)}
+ if(b?.action==="return_visit"){
+  if(!uuid(b.store_id)||!Number.isInteger(b.interval_days)||b.interval_days<1||b.interval_days>365||
+     Object.keys(b).some(k=>!["store_id","action","interval_days"].includes(k)))return send({error:"Invalid preview input"},400);
+  const {data,error}=await db.rpc("preview_return_visits",{
+   p_store_id:b.store_id,p_actor_id:auth.user.id,p_days:b.interval_days
+  });
+  if(error)return send({error:error.code==="42501"?"Access denied":"تعذر تحميل معاينة الزيارات"},error.code==="42501"?403:500);
+  return send(data);
+ }
  if(!b||!uuid(b.store_id)||!day(b.from_date)||!day(b.to_date)||(b.branch_id!=null&&!uuid(b.branch_id)))return send({error:"Invalid report input"},400);
  const tz=b.timezone??"Africa/Cairo";if(!["Africa/Cairo","UTC"].includes(tz))return send({error:"Invalid timezone"},400);
  const {data,error}=await db.rpc("get_store_analytics",{p_store_id:b.store_id,p_actor_id:auth.user.id,p_from:b.from_date,p_to:b.to_date,p_timezone:tz,p_branch_id:b.branch_id??null});

@@ -148,6 +148,19 @@ expect(await saveDraft({},B.token),403,'Other merchant cannot write drafts');
 for(const [jwt,n] of [[A.token,3],[B.token,0],[cashier.token,0]]){
  check((await visibleIds('notification_drafts','limit=10',jwt)).length===n,'Only active managers see their drafts');
 }
+const comeback={mode:'return_visit',radius_m:null,branch_id:null,interval_days:21,send_time:'12:00'};
+expect(await saveDraft(comeback),201,'Return reminder draft');
+for(const bad of [{send_time:'08:59'},{send_time:'21:00'},{interval_days:0},{branch_id:branch},{radius_m:100}]){
+ expect(await saveDraft({...comeback,...bad}),400,'Return draft bounds enforced');
+}
+const previewInput={store_id:alpha,action:'return_visit',interval_days:21};
+const audience=ok(await edge('store-analytics',previewInput),'Owner aggregate visit preview');
+assert.deepEqual(Object.keys(audience).sort(),['as_of','due','interval_days','no_visit','recent','returning','success']);
+check(audience.recent>=1&&audience.interval_days===21,'Active member completed a sale');
+expect(await edge('store-analytics',previewInput,cashier.token),403,'Cashier cannot inspect audience');
+expect(await edge('store-analytics',previewInput,B.token),403,'No cross-store preview');
+expect(await edge('store-analytics',{...previewInput,interval_days:366}),400,'Bounded return interval');
+expect(await edge('store-analytics',{...previewInput,actor_id:A.id}),400,'Reject supplied identity');
 const directory=()=>visibleIds('store_branches','order=code');
 assert.deepEqual(await directory(),[branch],'Only assigned branch visible');
 assert.deepEqual(await visibleIds('store_branches','order=code',A.token),[branch,other],'Owner sees both branches');

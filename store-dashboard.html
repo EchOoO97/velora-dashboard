@@ -51,6 +51,13 @@
 @media(max-width:970px){.wc-columns{grid-template-columns:minmax(0,1fr)}.wc-search{grid-template-columns:repeat(2,minmax(0,1fr))}.wc-search label:nth-child(2){order:1;grid-column:1/-1}.wc-search button{order:2}}
 @media(max-width:560px){.wc-type{display:none}.wc-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.wc-person{grid-column:1/-1}.wc-badge{justify-self:start}.wc-detail{padding:12px}.wc-member{padding:15px}}
 .nt-modes,.nt-fields,.nt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.nt-modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nt-grid>*{min-width:0}
+.nt-presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.nt-audience{display:grid;gap:12px;margin-top:16px;line-height:1.7}
+.nt-audience .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nt-audience .stat{padding:12px;overflow-wrap:anywhere}
+.nt-audience[hidden],.nt-presets[hidden]{display:none}
 .nt-modes button{background:var(--surface);color:var(--text);text-align:right;padding:15px;border-radius:14px;border:1px solid var(--line);line-height:1.7}
 .nt-modes button[aria-pressed=true]{background:var(--brand2);color:#fff;box-shadow:inset 0 -4px #e5c184}
 .nt-modes small{display:block;font-size:12px;opacity:.88}
@@ -63,7 +70,7 @@
 .nt-message{background:#fffffff5;border-radius:16px;color:#16372d;padding:18px;margin:18px 0 6px;white-space:pre-wrap}
 .nt-preview p{border-top:1px solid #ffffff45;padding-top:12px;margin-bottom:0}
 .nt-preview small{color:#ffdda0}
-@media(max-width:820px){.nt-grid{grid-template-columns:minmax(0,1fr)}.nt-modes{gap:6px}.nt-modes button{padding:10px 6px;font-size:13px;text-align:center}.nt-modes small{font-size:11px}}
+@media(max-width:820px){.nt-grid{grid-template-columns:minmax(0,1fr)}.nt-modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.nt-modes button{padding:10px 6px;font-size:13px;text-align:center}.nt-modes small{font-size:11px}}
 @media(max-width:560px){.wc-row.nt-row{grid-template-columns:1fr auto auto}.nt-fields{grid-template-columns:minmax(0,1fr)}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="velora-ui.css"><style>.v-upload-field{border:1px dashed #9daaa1;border-radius:14px;padding:12px;margin:10px 0}.v-upload-field .notice{font-size:12px;margin:8px 0}.v-upload-field .btn{margin:4px 0 0 5px}.v-brand-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}.v-brand-preview{border:1px solid;border-radius:22px;padding:20px;overflow:hidden;max-width:380px;margin:auto;box-shadow:0 12px 30px #0002;overflow-wrap:anywhere}.v-preview-head{display:flex;align-items:center;gap:12px}.v-preview-logo{width:54px;height:54px;object-fit:contain;border-radius:12px;background:#fff}.v-preview-cover{width:calc(100% + 40px);max-width:none;margin:16px -20px 0;height:150px;object-fit:cover}.v-preview-balance{margin:16px 0;padding:16px;border-radius:14px;font-size:23px;font-weight:800}.v-preview-qr{width:144px;height:144px;margin:20px auto 0;background:#fff;color:#222;border-radius:12px;display:grid;place-items:center;text-align:center;font-size:12px;border:2px dashed #b6b6b6}.v-brand-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v-brand-colors input[type=color]{height:44px;padding:4px;width:100%}@media(max-width:850px){.v-brand-editor{grid-template-columns:1fr}.v-brand-editor>div:last-child{grid-row:1}}</style><style>.v-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.v-settings-heading h3{margin:0 0 4px}.v-settings-heading p{margin:0;font-size:13px;opacity:.82}.v-settings-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #9daaa155;padding:0 0 14px;margin-bottom:20px}.v-settings-tabs .btn{margin:0;min-height:42px}.v-settings-tabs .btn.selected{background:#18594e;color:#fff;border-color:#18594e;box-shadow:0 0 0 1px #18594e}.v-settings-pane{min-height:120px}.v-settings-pane>h3:first-child{margin-top:0}@media(max-width:560px){.v-settings-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v-settings-tabs .btn{width:100%;padding:10px 5px;font-size:13px}}</style><style>.v-report-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.v-report-comparison{display:block;font-size:11px;margin-top:6px;opacity:.8;line-height:1.7}.v-report-meta{font-size:13px;padding:14px 0;overflow-wrap:anywhere}.v-chart-panel{border:1px solid #9daaa155;border-radius:16px;padding:18px;margin:18px 0}.v-chart-header,.v-chart-axis{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}.v-sales-chart{height:150px;display:flex;align-items:stretch;gap:2px;margin:15px 0;direction:ltr;border-bottom:1px solid #9daaa1}.v-sales-column{flex:1;min-width:0;display:flex;align-items:flex-end}.v-sales-bar{width:100%;background:#218b74;border-radius:2px 2px 0 0}.v-chart-axis{direction:ltr}@media(max-width:550px){.v-report-filters{grid-template-columns:1fr}}@media print{body.velora-dashboard .sidebar,body.velora-dashboard .top,body.velora-dashboard .welcome,body.velora-dashboard .toolbar,body.velora-dashboard form,body.velora-dashboard button{display:none!important}body.velora-dashboard .wrap,body.velora-dashboard .layout,body.velora-dashboard .main{display:block!important;width:100%!important;max-width:none!important;padding:0!important}body.velora-dashboard .panel,body.velora-dashboard .stat{box-shadow:none!important;break-inside:avoid}.v-sales-bar{print-color-adjust:exact}}</style><style>.v-launch-summary{border:1px solid #9daaa155;border-radius:14px;padding:16px;margin:14px 0;display:grid;gap:12px}.v-launch-progress{width:100%;height:12px;accent-color:#218b74}.v-launch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.v-launch-item{border:1px solid #9daaa155;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:flex-start}.v-launch-item h3{margin:8px 0}.v-launch-item p{font-size:13px;line-height:1.7;flex:1}.v-launch-state{font-size:12px;color:inherit;opacity:.8}.v-launch-item .btn{margin-top:8px}</style><style>
@@ -641,7 +648,7 @@ const views={
   if(!alive())return;
   if(branches.error||drafts.error)throw Error("تعذر تحميل مسودات الإشعارات والفروع.");
   const active=branches.data.filter(b=>b.is_active);
-  const modes={periodic:["دوري","كل فترة في وقت محدد"],nearby:["عند الاقتراب","عند دخول نطاق الفرع"],hybrid:["هجين","دخول النطاق بعد فترة انتظار"]};
+  const modes={return_visit:["رجوع العملاء","بعد آخر زيارة مكتملة"],periodic:["دوري","كل فترة في وقت محدد"],nearby:["عند الاقتراب","عند دخول نطاق الفرع"],hybrid:["هجين","دخول النطاق بعد فترة انتظار"]};
   const editor=node("div"),list=node("div"),feedback=node("p",{className:"muted",role:"status"});
   const records=drafts.data;
   let busy=false;
@@ -652,6 +659,7 @@ const views={
   const columns="id,title,message,mode,branch_id,radius_m,interval_days,send_time,revision";
   function explain(d){
    const span=d.interval_days===1?"يوم":d.interval_days===2?"يومين":fmt(d.interval_days)+(d.interval_days<=10?" أيام":" يوم");
+   if(d.mode==="return_visit")return "بعد "+span+" من آخر زيارة، الساعة "+d.send_time.slice(0,5)+" بتوقيت القاهرة. زيارة جديدة تبدأ المدة من الأول.";
    if(d.mode==="periodic")return "كل "+span+" الساعة "+d.send_time.slice(0,5)+" بتوقيت القاهرة";
    const b=branches.data.find(item=>item.id===d.branch_id);
    const near="عند دخول نطاق "+fmt(d.radius_m)+" متر من "+(b?.name||"الفرع")+(b?.is_active?"":" (غير متاح)");
@@ -711,22 +719,58 @@ const views={
     node("div",{className:"nt-message"},titlePreview,bodyPreview),counter,rule);
    const choices=node("div",{className:"nt-modes",role:"group"});
    let mode=existing?.mode||"periodic";
+   const geoMode=()=>mode==="nearby"||mode==="hybrid";
+   const presets=node("div",{className:"nt-presets"});
+   const counts=node("div",{role:"status"});
+   let generation=0,lastKey="";
+   let defaultDays=!existing;
+   days.addEventListener("input",()=>{defaultDays=false});
+   const audience=node("div",{className:"nt-audience"},
+    notice("الزيارة بيع مكتمل أو ختم مستقل. بنحسب الزيارات بالأيام بتوقيت القاهرة ونستبعد الإيصالات الملغاة. الأعداد للعملاء النشطين فقط، ومش دليل على موافقتهم على الإرسال."),
+    button("معاينة أعداد العملاء",async()=>{
+     if(mode!=="return_visit"||!days.reportValidity())return;
+     const seq=++generation,interval_days=days.valueAsNumber;
+     counts.textContent="جارٍ حساب الزيارات…";
+     try{
+      const d=await call("store-analytics",{action:"return_visit",interval_days});
+      if(!alive()||!counts.isConnected||seq!==generation)return;
+      if(d.interval_days!==interval_days||![d.due,d.recent,d.no_visit,d.returning].every(v=>Number.isSafeInteger(v)&&v>=0))throw Error();
+      counts.replaceChildren(node("div",{className:"stats"},
+       metric("مرّت المدة من آخر زيارة",d.due),metric("زاروا المتجر مؤخرًا",d.recent),
+       metric("بدون زيارة مسجّلة",d.no_visit),metric("زاروا في يومين مختلفين أو أكثر",d.returning)),
+       node("small",{text:"آخر رقم يشمل عملاء من أول مجموعتين. المعاينة لا ترسل رسائل."}));
+     }catch{if(alive()&&seq===generation)counts.textContent="تعذّر حساب الزيارات. جرّب مرة تانية."}
+    }),counts);
+   for(const [label,delay,heading,copy] of [
+    ["صالون · ٢١ يوم",21,"ميعاد التغيير؟","وحشتنا زيارتك، مستنيينك في قصّة جديدة."],
+    ["كافيه · ٧ أيام",7,"قهوتك مستنياك","عدّي علينا في أي وقت واستمتع بمشروبك المفضل."],
+    ["متجر · ٣٠ يوم",30,"وحشتنا زيارتك","يسعدنا نشوفك تاني في المتجر."]
+   ])presets.append(button(label,()=>{
+    if((title.value.trim()||message.value.trim())&&!confirm("استبدال العنوان والرسالة والمدة بالقالب المختار؟"))return;
+    defaultDays=false;title.value=heading;message.value=copy;days.value=delay;update();
+   }));
+   days.id="returnDays";time.id="draftClock";
    for(const [value,[name,hint]] of Object.entries(modes)){
-    const option=node("button",{type:"button",value,onClick:()=>{mode=value;update()}},node("strong",{text:name}),node("small",{text:hint}));
+    const option=node("button",{type:"button",value,onClick:()=>{if(defaultDays)days.value=value==="return_visit"?21:7;mode=value;update()}},node("strong",{text:name}),node("small",{text:hint}));
     choices.append(option);
    }
    function values(){
     return {title:title.value.trim(),message:message.value.trim(),mode,
-     branch_id:mode==="periodic"?null:branch.value,radius_m:mode==="periodic"?null:radius.valueAsNumber,
-     interval_days:mode==="nearby"?null:days.valueAsNumber,send_time:mode==="periodic"?time.value:null};
+     branch_id:geoMode()?branch.value:null,radius_m:geoMode()?radius.valueAsNumber:null,
+     interval_days:mode==="nearby"?null:days.valueAsNumber,send_time:geoMode()?null:time.value};
    }
    function update(){
     for(const b of choices.children)b.setAttribute("aria-pressed",String(b.value===mode));
-    const geo=mode!=="periodic",period=mode!=="nearby";
+    const geo=geoMode(),period=mode!=="nearby",retention=mode==="return_visit";
+    presets.hidden=audience.hidden=!retention;
+    time.min=retention?"09:00":"";time.max=retention?"20:59":"";
+    clock.firstElementChild.textContent=retention?"التوقيت في القاهرة (٩ ص إلى قبل ٩ م)":"الساعة بتوقيت القاهرة";
+    const key=mode+":"+days.value;
+    if(key!==lastKey){generation++;counts.replaceChildren();lastKey=key}
     area.hidden=!geo||!active.length;missing.hidden=!geo||!!active.length;
-    interval.hidden=!period;clock.hidden=mode!=="periodic";
-    interval.firstElementChild.textContent=mode==="hybrid"?"أقل مدة بين إشعارين بالأيام":"كل كام يوم؟";
-    for(const [el,enabled] of [[branch,geo],[radius,geo],[days,period],[time,mode==="periodic"]]){
+    interval.hidden=!period;clock.hidden=geo;
+    interval.firstElementChild.textContent=retention?"عدد الأيام بعد آخر زيارة":mode==="hybrid"?"أقل مدة بين إشعارين بالأيام":"كل كام يوم؟";
+    for(const [el,enabled] of [[branch,geo],[radius,geo],[days,period],[time,!geo]]){
      el.disabled=!enabled;el.required=enabled;
     }
     titlePreview.textContent=title.value.trim()||"عنوان الإشعار";
@@ -734,15 +778,15 @@ const views={
     counter.textContent=fmt(message.value.length)+" / ٢٤٠ حرف";
     rule.textContent=[branch,radius,days,time].every(el=>el.disabled||el.validity.valid)?explain(values()):"كمّل إعدادات الإشعار لمعاينة توقيت وصوله.";
    }
-   const fields=node("div"),grid=node("div",{className:"nt-grid"},fields,preview);
+   const fields=node("div",{},presets),grid=node("div",{className:"nt-grid"},fields,node("div",{},preview,audience));
    const f=form(fields,[field("عنوان الإشعار",title),field("نص الرسالة",message),area,missing,
     node("div",{className:"nt-fields"},interval,clock)],"حفظ المسودة",async()=>{
     const content=values();
     if(!content.title||!content.message)throw Error("اكتب عنوان الإشعار ونص الرسالة.");
-    if(mode!=="periodic"&&!content.branch_id)throw Error("اختار فرع نشط.");
+    if(geoMode()&&!content.branch_id)throw Error("اختار فرع نشط.");
     await mutate(async()=>{
      const revision=crypto.randomUUID();
-     choices.inert=true;
+     presets.inert=choices.inert=true;
      try{
       const write=existing?table().update({...content,revision}).eq("id",id).eq("store_id",store.id).eq("revision",existing.revision)
        :table().insert({...content,revision,id,store_id:store.id});
@@ -752,7 +796,7 @@ const views={
       if(existing)records.splice(records.indexOf(existing),1,data);else records.unshift(data);
       feedback.textContent="اتحفظت المسودة في المتجر. لم يُرسل أي إشعار.";
       editor.replaceChildren();renderList();feedback.scrollIntoView({block:"nearest"});
-     }finally{choices.inert=false}
+     }finally{presets.inert=choices.inert=false}
     });
    });
    f.addEventListener("input",update);f.addEventListener("change",update);

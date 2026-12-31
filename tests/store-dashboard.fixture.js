@@ -13,7 +13,7 @@
  class Query{
   constructor(table){this.table=table;this.filters=[]}
   select(){return this}order(){return this}limit(){return this}eq(key,value){this.filters.push(r=>r[key]===value);return this}in(key,values){this.filters.push(r=>values.includes(r[key]));return this}
-  async run(){qa.calls.push({table:this.table});await pause(this.table);const rows=({store_members:members,stores,store_branches:branches,store_cashier_branches:[]})[this.table];if(!rows)throw Error('Unexpected table '+this.table);return {data:structuredClone(rows.filter(r=>this.filters.every(f=>f(r)))),error:null}}
+  async run(){qa.calls.push({table:this.table});await pause(this.table);const rows=({store_members:members,stores,store_branches:branches,store_cashier_branches:[],notification_drafts:[]})[this.table];if(!rows)throw Error('Unexpected table '+this.table);return {data:structuredClone(rows.filter(r=>this.filters.every(f=>f(r)))),error:null}}
   then(ok,bad){return this.run().then(ok,bad)}async maybeSingle(){const r=await this.run();return {...r,data:r.data[0]||null}}
  }
  const summary={sales:300,transactions:2,average_invoice:150,points_earned:600,purchasing_customers:1};
@@ -46,6 +46,7 @@
   if(name==='get-wallet-card-details')return {data:{success:true,wallet_card:{id:'qa-card',card_version:1,serial_number:'QA-001',wallet_type:'web',status:'active',customer_id:'qa-member',customers:{full_name:'Fixture Member',points_balance:300}}}};
   if(name==='manage-web-card')return {data:body.action==='reissue'?{success:true,status:'active',public_token:'a'.repeat(32)}:{success:true,status:'disabled'}};
   if(name==='store-analytics'){
+   if(body.action==='return_visit')return {data:{success:true,interval_days:body.interval_days,due:4,recent:5,no_visit:2,returning:3}};
    if(qa.reportFailure)return {error:{message:'Report unavailable'}};
    return {data:{success:true,summary,previous:{...summary,sales:150},from:body.from_date,to:body.to_date,timezone:body.timezone,branch_id:body.branch_id,currency:'EGP',repeat_customers:1,cancelled_transactions:0,daily:[{day:body.from_date,transactions:1,sales:100,points:200},{day:body.to_date,transactions:1,sales:200,points:400}],store_wide:{new_customers:1,active_customers:11,redemptions:{completed:0,cancelled:0,points_spent:0},stamps:{earned:5,reversed:2,redeemed:0}}}};
   }
