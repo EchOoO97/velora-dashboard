@@ -42,10 +42,10 @@ try{
  ]){
   const sourceWithContact=compileSalesContact(html,resolveSalesContact(variant.env));
   contents.set('/velora-home.html',['text/html',sourceWithContact]);
- for(const width of [1440,390]){
+ for(const width of variant.name==='no-contact'?[1440,820,390,320]:[1440,390]){
   const external=[];
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/velora-home.html',{
-   width,height:width===390?844:1000,timeout:35000,
+   width,height:width===320?568:width===390?844:width===820?1180:1000,timeout:35000,
    interceptRequest:request=>{
     if(new URL(request.url).hostname==='127.0.0.1')return null;
     external.push(request.url);throw Error('Marketing tried to contact an external server');

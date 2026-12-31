@@ -8,6 +8,11 @@
  const faces=await document.fonts.load('750 36px Alexandria','كل زيارة');
  assert(faces.length>0&&faces.every(face=>face.status==='loaded')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Alexandria'),'local Arabic variable font actually loaded');
  assert(document.querySelector('h1')?.textContent.includes('زيارة'),'marketing headline');
+ assert(document.documentElement.scrollWidth<=innerWidth+1,'initial page fits viewport with Arabic font loaded');
+ const headline=document.querySelector('h1').getBoundingClientRect();
+ assert(headline.left>=-1&&headline.right<=innerWidth+1&&headline.height>0,'Arabic headline fits its viewport');
+ $('brandName').focus();assert(document.activeElement===$('brandName'),'designer input supports keyboard focus');
+ assert(getComputedStyle($('brandName')).fontFamily.includes('Alexandria'),'Arabic typography also used in designer fields');
  assert(!!$('designForm')&&!!$('previewCard'),'designer and card live');
  assert(get().mode==='points'&&$('balanceValue').textContent==='250','default points preset');
  assert($('stampOptions').hidden,'points does not show stamp settings');
@@ -51,7 +56,9 @@
  let png;
  try{
   HTMLAnchorElement.prototype.click=function(){png=this.href};
-  $('saveDesign').click();await new Promise(resolve=>setTimeout(resolve,30));
+  $('saveDesign').click();
+  for(let i=0;i<100&&!png;i++)await new Promise(resolve=>setTimeout(resolve,20));
+  assert(typeof png==='string'&&png.startsWith('data:image/png'),'export waits for loaded font and produces PNG');
  }finally{HTMLAnchorElement.prototype.click=original}
  const exported=new Image();exported.src=png;await exported.decode();
  assert(exported.width===1080&&exported.height===1200,'valid design PNG');
@@ -125,7 +132,7 @@
  assert(document.documentElement.scrollWidth<=innerWidth+1,'no horizontal viewport overflow');
  $('brandName').value='New brand';$('brandName').dispatchEvent(new Event('input',{bubbles:true}));
  assert(!$('copyFallback')&&sales.getAttribute('href')==='#','edits remove stale copy and outbound details');
- if(innerWidth===390){
+ if(innerWidth<=960){
   $('menuToggle').click();
   assert($('menuToggle').getAttribute('aria-expanded')==='true'&&$('nav').classList.contains('open'),'mobile menu opens accessibly');
   $('nav').querySelector('a[href="#designer"]').click();

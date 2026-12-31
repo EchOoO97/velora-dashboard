@@ -90,3 +90,7 @@ Baseline [bcd0a1e](https://github.com/EchOoO97/velora-dashboard/commit/bcd0a1eff
 
 ## 2026-12-31 — Arabic landing typography correction
 Owner rejected the screenshot typography. Prior [ce9f3ed](https://github.com/EchOoO97/velora-dashboard/commit/ce9f3ed04a9d4ea5f27ea17907125bfc0b07d9cd) passed all four workflows. Public home/designer now use local Alexandria Variable (OFL), a calibrated Arabic display/body hierarchy, mobile scale and canvas export font. Binary asset is pinned and preserved by static build; offline export embeds licensed bytes without remote requests. Browser scenarios require loaded font and existing privacy checks. New CI and visual acceptance pending; authenticated dashboards unchanged, no production release.
+
+
+## 2026-12-31 — UI/Smoke regression repair
+At [0548f66](https://github.com/EchOoO97/velora-dashboard/commit/0548f662445038ae5aff28600b2caec97d20b7f7) PostgreSQL, Edge and full-stack cashier passed; [smoke 52997171023](https://github.com/EchOoO97/velora-dashboard/actions/runs/52997171023) failed in compiled deployment isolation because the fixture copied the pinned binary font using UTF-8. The production build and binary validation are unchanged. The fixture now copies raw bytes, serves font MIME and checks exact HTTP byte identity and OFL license in blocked/staging builds. Marketing browser QA adds 320 and 820 px, font-loaded layout and keyboard focus assertions, and event-based PNG export wait. Existing cases and security checks retained. Fresh CI required; no production or hosted data changes.
