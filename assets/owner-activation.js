@@ -20,8 +20,38 @@ const copy={
  closed:'تم إغلاق جلسة التفعيل على هذه الصفحة. استخدم صفحة الدخول، أو افتح دعوة صالحة من البريد.'
 };
 let stage='checking',epoch=0,client=null,userId=null,active=null,disposed=false;
+const english={
+ invalid:'This invitation is invalid or expired. Ask Velora for a new invitation.',
+ checking:'Checking invitation…',
+ ready:'Choose a strong password with at least 12 characters. Your store needs separate activation.',
+ validation:'Enter matching passwords of 12 to 256 characters.',
+ saving:'Saving password…',
+ rejected:'This password does not meet the security requirements. Choose another and try again.',
+ unavailable:'Could not verify this invitation. Reopen the email link when connected or request a new invitation.',
+ uncertain:'Your password may have changed. Try signing in with the new password or contact Velora. We will not retry automatically.',
+ success:'Password saved. Sign in to continue. Store access depends on permissions and activation.',
+ cleanup:'Password saved. We could not confirm that the invitation session ended. Close this page and sign in again.',
+ closed:'This activation session has ended. Sign in or open a valid invitation from your email.'
+};
+const labels=[
+ ['h1','Activate owner account'],['label[for=password]','New password'],['label[for=confirm]','Confirm password'],
+ ['#passwordHelp','Use at least 12 characters. Keep your password and invitation link private.'],
+ ['#submit','Save password'],['#reveal','Show password'],['#login','Sign in to the store dashboard'],
+ ['.notice','This invitation sets up your account. Velora manages store ownership and activation.']
+].map(([selector,en])=>{const el=document.querySelector(selector);return {el,en,ar:el.textContent}});
+let inEnglish=false,messageKey='checking';
+$('language').addEventListener('click',()=>{
+ inEnglish=!inEnglish;
+ document.documentElement.lang=inEnglish?'en':'ar';
+ document.documentElement.dir=inEnglish?'ltr':'rtl';
+ for(const {el,en,ar} of labels)el.textContent=inEnglish?en:ar;
+ document.title='Velora | '+labels[0].el.textContent;
+ $('language').lang=inEnglish?'ar':'en';
+ $('language').textContent=inEnglish?'العربية':'English';
+ $('status').textContent=(inEnglish?english:copy)[messageKey];
+});
 const memory=new Map();
-function status(kind,text,bad=false){stage=kind;$('status').dataset.state=kind;$('status').textContent=text;$('status').className=bad?'error':'message';}
+function status(kind,text,bad=false){stage=kind;$('status').dataset.state=kind;messageKey=Object.keys(copy).find(key=>copy[key]===text);$('status').textContent=inEnglish?english[messageKey]:text;$('status').className=bad?'error':'message';}
 function wipePasswords(){for(const id of ['password','confirm']){$(id).value='';$(id).type='password';}$('reveal').setAttribute('aria-pressed','false');}
 function lock(value){for(const id of ['password','confirm','submit','reveal'])$(id).disabled=value;$('form').setAttribute('aria-busy',String(value));}
 function terminal(kind,text,bad=true){epoch++;active?.abort();active=null;memory.clear();client=null;userId=null;wipePasswords();lock(true);$('account').textContent='';$('form').hidden=true;$('login').hidden=false;status(kind,text,bad);}
