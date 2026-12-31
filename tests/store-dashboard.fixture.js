@@ -40,6 +40,16 @@
   if(name==='update-loyalty-settings')return {data:{success:true}};
   if(name==='store-launch-readiness')return {data:{success:true,mode:qa.mode.slice(7),activity:qa.mode==='launch-points'?undefined:{web_card:true,stamp_earned:true,stamps_redeemed:false,points_redeemed:false},program_ready:true,branding_saved:false,has_logo:false,active_rewards:qa.mode==='launch-stamps'?0:1,staff:1,branches:0,customers:1,completed_sales:0}};
   if(name==='get-store-overview')return {data:{success:true,customers_total:body.store_id==='store-a'?11:22,customers_active:1,completed_transactions:2,total_sales:300,points_earned_from_sales:600,customers_points_balance:400}};
+  if(mode==='customer-activity'){
+   const members=['first','second'].map(id=>({id,full_name:id+' member',status:'active',phone:'01000000000'}));
+   const row={customer_id:body.customer_id,store_id:body.store_id,created_at:'2026-12-01T10:00:00Z',status:'completed'};
+   if(name==='list-customers')return {data:{success:true,customers:members}};
+   if(name==='get-customer-details')return {data:{success:true,customer:members.find(c=>c.id===body.customer_id),
+    transactions:[{...row,reference_number:'VL-'+'B'.repeat(32),points_earned:5,amount:10}],
+    points_history:[{...row,points_change:-4,reason:'reviewed debit'}]}};
+   if(name==='membership-tiers'||name==='cashback-loyalty')return {data:{success:true}};
+   if(name==='list-redemptions')return {data:{success:true,total:qa.empty?0:21,redemptions:qa.empty?[]:[{...row,customer_id:qa.foreign?'first':body.customer_id,points_spent:body.page===1?40:80}]}};
+  }
   if(name==='list-customers')return {data:{success:true,customers:[{id:'member-a',full_name:body.store_id==='store-a'?'Alpha Member':'Beta Member',phone:'01000000000',points_balance:50,status:'active'}],pagination:{page:1,total:1,total_pages:1}}};
   if(name==='list-rewards')return {data:{success:true,rewards:[]}};
   if(name==='list-wallet-cards')return qa.failWalletRefresh?{error:{message:'Fixture wallet list unavailable'}}:{data:{success:true,page:1,page_size:20,total:1,wallet_cards:[{id:'qa-card',serial_number:'QA-001',wallet_type:'web',status:qa.mode==='wallet-disable'?'disabled':'active',created_at:'2026-12-01T10:00:00Z'}]}};

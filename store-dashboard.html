@@ -72,6 +72,7 @@
 .nt-preview small{color:#ffdda0}
 @media(max-width:820px){.nt-grid{grid-template-columns:minmax(0,1fr)}.nt-modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.nt-modes button{padding:10px 6px;font-size:13px;text-align:center}.nt-modes small{font-size:11px}}
 @media(max-width:560px){.wc-row.nt-row{grid-template-columns:1fr auto auto}.nt-fields{grid-template-columns:minmax(0,1fr)}}
+[aria-controls="customerActivity"][aria-pressed="true"]{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="velora-ui.css"><style>.v-upload-field{border:1px dashed #9daaa1;border-radius:14px;padding:12px;margin:10px 0}.v-upload-field .notice{font-size:12px;margin:8px 0}.v-upload-field .btn{margin:4px 0 0 5px}.v-brand-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}.v-brand-preview{border:1px solid;border-radius:22px;padding:20px;overflow:hidden;max-width:380px;margin:auto;box-shadow:0 12px 30px #0002;overflow-wrap:anywhere}.v-preview-head{display:flex;align-items:center;gap:12px}.v-preview-logo{width:54px;height:54px;object-fit:contain;border-radius:12px;background:#fff}.v-preview-cover{width:calc(100% + 40px);max-width:none;margin:16px -20px 0;height:150px;object-fit:cover}.v-preview-balance{margin:16px 0;padding:16px;border-radius:14px;font-size:23px;font-weight:800}.v-preview-qr{width:144px;height:144px;margin:20px auto 0;background:#fff;color:#222;border-radius:12px;display:grid;place-items:center;text-align:center;font-size:12px;border:2px dashed #b6b6b6}.v-brand-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v-brand-colors input[type=color]{height:44px;padding:4px;width:100%}@media(max-width:850px){.v-brand-editor{grid-template-columns:1fr}.v-brand-editor>div:last-child{grid-row:1}}</style><style>.v-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.v-settings-heading h3{margin:0 0 4px}.v-settings-heading p{margin:0;font-size:13px;opacity:.82}.v-settings-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #9daaa155;padding:0 0 14px;margin-bottom:20px}.v-settings-tabs .btn{margin:0;min-height:42px}.v-settings-tabs .btn.selected{background:#18594e;color:#fff;border-color:#18594e;box-shadow:0 0 0 1px #18594e}.v-settings-pane{min-height:120px}.v-settings-pane>h3:first-child{margin-top:0}@media(max-width:560px){.v-settings-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v-settings-tabs .btn{width:100%;padding:10px 5px;font-size:13px}}</style><style>.v-report-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.v-report-comparison{display:block;font-size:11px;margin-top:6px;opacity:.8;line-height:1.7}.v-report-meta{font-size:13px;padding:14px 0;overflow-wrap:anywhere}.v-chart-panel{border:1px solid #9daaa155;border-radius:16px;padding:18px;margin:18px 0}.v-chart-header,.v-chart-axis{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}.v-sales-chart{height:150px;display:flex;align-items:stretch;gap:2px;margin:15px 0;direction:ltr;border-bottom:1px solid #9daaa1}.v-sales-column{flex:1;min-width:0;display:flex;align-items:flex-end}.v-sales-bar{width:100%;background:#218b74;border-radius:2px 2px 0 0}.v-chart-axis{direction:ltr}@media(max-width:550px){.v-report-filters{grid-template-columns:1fr}}@media print{body.velora-dashboard .sidebar,body.velora-dashboard .top,body.velora-dashboard .welcome,body.velora-dashboard .toolbar,body.velora-dashboard form,body.velora-dashboard button{display:none!important}body.velora-dashboard .wrap,body.velora-dashboard .layout,body.velora-dashboard .main{display:block!important;width:100%!important;max-width:none!important;padding:0!important}body.velora-dashboard .panel,body.velora-dashboard .stat{box-shadow:none!important;break-inside:avoid}.v-sales-bar{print-color-adjust:exact}}</style><style>.v-launch-summary{border:1px solid #9daaa155;border-radius:14px;padding:16px;margin:14px 0;display:grid;gap:12px}.v-launch-progress{width:100%;height:12px;accent-color:#218b74}.v-launch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.v-launch-item{border:1px solid #9daaa155;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:flex-start}.v-launch-item h3{margin:8px 0}.v-launch-item p{font-size:13px;line-height:1.7;flex:1}.v-launch-state{font-size:12px;color:inherit;opacity:.8}.v-launch-item .btn{margin-top:8px}</style><style>
 /* Loyalty card designer: match the customer-facing Wallet-style hierarchy without embedding credentials. */
@@ -430,9 +431,74 @@ const views={
   host.append(node("h3",{text:"إضافة موظف"}));form(host,[field("الاسم",name),field("البريد",email),field("كلمة مرور مؤقتة",password),field("الصلاحية",role)],"إنشاء الموظف",async()=>{await call("create-employee",{store_slug:store.slug,full_name:name.value.trim(),email:email.value.trim(),password:password.value,role:role.value});password.value="";await reload()});
  },
  async customers(host,call,store,reload){
-  host.replaceChildren(node("h3",{text:"العملاء"}));const search=input("search",{placeholder:"الاسم أو رقم الهاتف",maxLength:100}),results=node("div"),detail=node("div");let revision=0;
+  host.replaceChildren(node("h3",{text:"العملاء"}));const search=input("search",{ariaLabel:"بحث بالاسم أو رقم الهاتف",placeholder:"الاسم أو رقم الهاتف",maxLength:100}),results=node("div"),detail=node("div");let revision=0,selection=0;
   async function load(page=1){const v=++revision;results.replaceChildren(notice("جارٍ التحميل..."));detail.replaceChildren();try{const term=search.value.trim();const d=term?await call("search-customers",{search:term}):await call("list-customers",{page,limit:20});if(v!==revision)return;results.replaceChildren(table(["الاسم","الهاتف","النقاط","الحالة","التفاصيل"],(d.customers||[]).map(r=>[r.full_name,r.phone,fmt(r.points_balance),statusText(r.status),button("عرض",()=>edit(r.id,v))])));pagination(results,d.pagination,load)}catch(e){if(v===revision)results.replaceChildren(notice(e.message))}}
-  async function edit(id,v){const d=await call("get-customer-details",{customer_id:id});if(v!==revision)return;const c=d.customer;if(!c)throw Error("لم يتم العثور على العميل.");detail.replaceChildren(node("h3",{text:"بيانات العميل"}),button("عرض كروت العميل",()=>render("wallet",{id,name:c.full_name})));if(c.status==="active"){const tierBox=node("div");detail.append(tierBox);try{const tr=await call("membership-tiers",{action:"customer",customer_id:id});if(v!==revision)return;const t=tr.tier;if(t)tierBox.append(notice("المستوى: "+t.level+" · إجمالي الإنفاق: "+fmt(t.lifetime_spend)+" "+(t.currency||"")+(t.next_level?" · المتبقي إلى "+t.next_level+": "+fmt(t.remaining):"")));}catch(_){tierBox.append(notice("تعذر تحميل مستوى العضوية."))}}if(c.status==="active"){try{const cb=await call("cashback-loyalty",{action:"state",customer_id:id});if(v!==revision)return;if(cb.enabled||Number(cb.balance)>0)detail.append(notice("رصيد الخصومات: "+Number(cb.balance).toLocaleString("ar-EG",{maximumFractionDigits:2})+" "+(cb.currency||"")));}catch(_){if(v===revision)detail.append(notice("تعذر تحميل رصيد الخصومات."))}}const n=input("text",{required:true,value:c.full_name||""}),p=input("tel",{required:true,value:c.phone||""}),e=input("email",{value:c.email||""}),b=input("date",{value:c.birthday||""});form(detail,[field("الاسم",n),field("الهاتف",p),field("البريد",e),field("تاريخ الميلاد",b)],"حفظ البيانات",async()=>{await call("update-customer",{customer_id:id,full_name:n.value,phone:p.value,email:e.value||null,birthday:b.value||null});await load()});detail.append(button(c.status==="active"?"حظر العميل":"إعادة تفعيل العميل",async()=>{if(!confirm("تغيير حالة العميل؟"))return;await call("update-customer-status",{customer_id:id,status:c.status==="active"?"blocked":"active"});await load()}))}
+  async function edit(id,v){
+   if(v!==revision)return;
+   const ticket=++selection;
+   const current=()=>ticket===selection&&v===revision&&detail.isConnected;
+   detail.replaceChildren(node("p",{role:"status",text:"جارٍ تحميل بيانات العميل..."}));
+   let d;
+   try{
+    d=await call("get-customer-details",{customer_id:id});
+    if(!current())return;
+    if(d.customer?.id!==id)throw Error();
+   }catch{
+    if(current())detail.replaceChildren(notice("تعذر تحميل بيانات العميل."),button("إعادة المحاولة",()=>edit(id,v)));
+    return;
+   }
+   const c=d.customer;
+   const heading=node("h3",{text:"بيانات العميل · "+c.full_name,tabIndex:-1});
+   detail.replaceChildren(heading,button("عرض كروت العميل",()=>render("wallet",{id,name:c.full_name})));
+   heading.focus();
+   const activity=node("section",{ariaLabel:"نشاط العميل"});
+   const panel=node("div",{id:"customerActivity",ariaLive:"polite"});
+   const options=node("div",{className:"toolbar"});
+   let request=0;
+   const views=[["sales","الفواتير"],["points","حركة النقاط"],["rewards","الاستبدالات"]];
+   async function show(kind,page=1){
+    if(!current())return;
+    const seq=++request;
+    const active=()=>current()&&seq===request;
+    for(const el of options.children)el.setAttribute("aria-pressed",String(el.value===kind));
+    panel.replaceChildren(node("p",{role:"status",text:"جارٍ التحميل..."}));
+    try{
+     let rows,headers,values,pages,caption;
+     if(kind==="sales"){
+      rows=d.transactions||[];
+      headers=["التاريخ","الفاتورة","القيمة","النقاط","الحالة"];
+      values=r=>[date(r.created_at),receiptLabel(r.reference_number),fmt(r.amount),fmt(r.points_earned),statusText(r.status)];
+      caption="أحدث الفواتير (حتى ٥٠ فاتورة)";
+     }else if(kind==="points"){
+      const res=page===1&&d.points_history?.length<50?null:await call("list-points-history",{customer_id:id,page,limit:50});
+      rows=res?res.points_history:d.points_history;
+      pages=res?.pagination;
+      headers=["التاريخ","التغيير","السبب"];
+      values=r=>[date(r.created_at),fmt(r.points_change),r.reason];
+      caption="حركة النقاط";
+     }else{
+      const res=await call("list-redemptions",{customer_id:id,page,page_size:20});
+      rows=res.redemptions;
+      pages={page,total_pages:Math.ceil(res.total/20)};
+      headers=["التاريخ","النقاط المستبدلة","الحالة"];
+      values=r=>[date(r.created_at),fmt(r.points_spent),statusText(r.status)];
+      caption="استبدالات المكافآت";
+     }
+     if(!active())return;
+     if(!Array.isArray(rows)||rows.some(r=>r.customer_id!==id||(r.store_id&&r.store_id!==store.id)))throw Error();
+     panel.replaceChildren(node("h4",{text:caption}),table(headers,rows.map(values)));
+     if(pages?.total_pages>1)pagination(panel,pages,next=>show(kind,next));
+    }catch{
+     if(active())panel.replaceChildren(notice("تعذر تحميل سجل العميل."),button("إعادة تحميل السجل",()=>show(kind,page)));
+    }
+   }
+   for(const [kind,label] of views){
+    const control=button(label,()=>show(kind));
+    control.value=kind;control.setAttribute("aria-controls",panel.id);options.append(control);
+   }
+   activity.append(options,panel);detail.append(activity);show("sales");
+   if(c.status==="active"){const tierBox=node("div");detail.append(tierBox);try{const tr=await call("membership-tiers",{action:"customer",customer_id:id});if(!current())return;const t=tr.tier;if(t)tierBox.append(notice("المستوى: "+t.level+" · إجمالي الإنفاق: "+fmt(t.lifetime_spend)+" "+(t.currency||"")+(t.next_level?" · المتبقي إلى "+t.next_level+": "+fmt(t.remaining):"")));}catch(_){tierBox.append(notice("تعذر تحميل مستوى العضوية."))}}if(c.status==="active"){try{const cb=await call("cashback-loyalty",{action:"state",customer_id:id});if(!current())return;if(cb.enabled||Number(cb.balance)>0)detail.append(notice("رصيد الخصومات: "+Number(cb.balance).toLocaleString("ar-EG",{maximumFractionDigits:2})+" "+(cb.currency||"")));}catch(_){if(current())detail.append(notice("تعذر تحميل رصيد الخصومات."))}}if(!current())return;const n=input("text",{required:true,value:c.full_name||""}),p=input("tel",{required:true,value:c.phone||""}),e=input("email",{value:c.email||""}),b=input("date",{value:c.birthday||""});form(detail,[field("الاسم",n),field("الهاتف",p),field("البريد",e),field("تاريخ الميلاد",b)],"حفظ البيانات",async()=>{await call("update-customer",{customer_id:id,full_name:n.value,phone:p.value,email:e.value||null,birthday:b.value||null});await load()});detail.append(button(c.status==="active"?"حظر العميل":"إعادة تفعيل العميل",async()=>{if(!confirm("تغيير حالة العميل؟"))return;await call("update-customer-status",{customer_id:id,status:c.status==="active"?"blocked":"active"});await load()}))
+  }
   const searchButton=button("بحث",()=>load()),clear=button("عرض الكل",()=>{search.value="";return load()});host.append(node("div",{className:"toolbar"},search,searchButton,clear),results,detail);search.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();load()}});await load();
  },
  async points(host,call){

@@ -18,7 +18,27 @@
   }else{
    await wait(()=>document.querySelectorAll('#homeContent .stat').length===6&&$('homeContent').getAttribute('aria-busy')==='false');
    assert($('storeName').textContent==='Alpha Cafe','initial store');
-   if(qa.mode==='loyalty-retention'){
+   if(qa.mode==='customer-activity'){
+    nav('customers');await wait(()=>textButton('عرض'));
+    const members=[...document.querySelectorAll('#sectionContent button')].filter(el=>el.textContent==='عرض');
+    qa.pause='get-customer-details';members[0].click();await wait(()=>qa.hold);
+    members[1].click();await wait(()=>$('customerActivity')&&textButton('حفظ البيانات'));
+    qa.hold();await tick();
+    const panel=$('customerActivity');
+    assert(document.querySelector('#sectionContent form input').value==='second member','late customer cannot replace editor');
+    assert(panel.textContent.includes('VL-…BBBBBB')&&!panel.textContent.includes('B'.repeat(32)),'short receipt reference');
+    qa.pause='list-redemptions';textButton('الاستبدالات').click();await wait(()=>qa.hold);
+    textButton('حركة النقاط').click();qa.hold();await tick();
+    assert(panel.textContent.includes('reviewed debit'),'late reward cannot replace points');
+    qa.foreign=true;textButton('الاستبدالات').click();await wait(()=>textButton('إعادة تحميل السجل'));
+    assert(!panel.querySelector('table'),'reject mixed members');
+    qa.foreign=false;textButton('إعادة تحميل السجل').click();await wait(()=>textButton('التالي'));
+    textButton('التالي').click();await wait(()=>panel.textContent.includes((80).toLocaleString('ar-EG')));
+    const reads=calls('list-redemptions');
+    assert(reads.every(c=>c.body.store_id==='store-a'&&c.body.customer_id==='second')&&reads.at(-1).body.page===2,'scoped history page');
+    qa.empty=true;textButton('الاستبدالات').click();await wait(()=>panel.textContent.includes('لا توجد بيانات'));
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'activity fits viewport');
+   }else if(qa.mode==='loyalty-retention'){
     nav('notifications');await wait(()=>document.querySelector('.nt-grid'));
     const choice=m=>document.querySelector('.nt-modes [value="'+m+'"]').click();
     choice('return_visit');textButton('صالون · ٢١ يوم').click();

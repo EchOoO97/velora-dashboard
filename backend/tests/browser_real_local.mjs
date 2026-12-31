@@ -111,7 +111,12 @@ const script=String.raw`(async()=>{
    document.querySelector('#nav [data-section="customers"]').click();
    await wait(()=>button('عرض'));
    button('عرض').click();
-   await wait(()=>button('عرض كروت العميل'));
+   await wait(()=>button('عرض كروت العميل')&&$('customerActivity')?.textContent.includes('QA-BROWSER-001'));
+   button('حركة النقاط').click();
+   await wait(()=>$('customerActivity').querySelector('tbody td:nth-child(2)')?.textContent===(25).toLocaleString('ar-EG'));
+   button('الاستبدالات').click();
+   await wait(()=>$('customerActivity').textContent.includes('لا توجد بيانات'));
+   checks.push('customer activity shows the recorded invoice, earned points and empty redemption history');
    button('عرض كروت العميل').click();
    await wait(()=>$('sectionContent').textContent.includes('كروت العميل · QA Browser Member'));
   }else document.querySelector('#nav [data-section="wallet"]').click();
@@ -203,7 +208,7 @@ try{
     preloadScript:'window.__LOCAL_BROWSER_CREDENTIALS='+JSON.stringify({email,password})+';'});
   assert.equal(result.success,true,JSON.stringify(result).slice(0,700));
   assert.equal(result.actualWidth,width);
-  assert.equal(result.checks.length,11);
+  assert.equal(result.checks.length,width===390?12:11);
   assert.equal(sql("SELECT count(*) FROM public.notification_drafts WHERE store_id='"+store+"' AND mode='periodic' AND branch_id IS NULL AND radius_m IS NULL"),width===1440?'1':'2');
   assert.equal(sql("SELECT count(*) FROM velora_private.card_actions WHERE store_id='"+store+"' AND action='reissue'"),width===1440?'1':'2','One rotation per handoff');
   assert.equal(sql("SELECT points_balance FROM public.customers WHERE id='"+customer+"'"),'25','Owner handoff preserved points');
