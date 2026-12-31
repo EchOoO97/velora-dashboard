@@ -159,6 +159,12 @@
       assert(!stampFields().checkValidity()&&stampFields().getAttribute('aria-invalid')==='true'&&preview.querySelector('progress').hidden,'invalid stamp target blocked');
       stampFields().form.requestSubmit();
      }
+     for(let goal=2;goal<=100;goal++){
+      stampFields().value=String(goal);stampFields().dispatchEvent(new Event('input'));
+      const bar=preview.querySelector('progress');
+      assert(stampFields().checkValidity()&&bar.max===goal&&bar.value===0&&!bar.hidden,'every integer goal starts empty: '+goal);
+      assert(preview.querySelector('.demo-grid').childElementCount===(goal<=20?goal:0),'stamp grid bounded: '+goal);
+     }
      preview.querySelector('button[value="2"]').click();
      assert(stampFields().checkValidity()&&preview.querySelector('.demo-grid').childElementCount===2,'minimum goal');
      preview.querySelector('button[value="5"]').click();
@@ -182,10 +188,14 @@
     assert(stampFields().disabled===(target==='points'),'switch immediately locks unrelated stamp inputs');
     assert(!!document.querySelector('#sectionContent .v-mode-chosen'),'selected option has visible state');
     const form=document.querySelector('#sectionContent input[name="loyaltyMode"]').closest('form');
+    if(target==='stamps'){
+     stampFields().value=expected==='hybrid'?'100':'2';stampFields().dispatchEvent(new Event('input'));
+    }
     submit(form);
     await wait(()=>calls('stamp-loyalty').some(c=>c.body.action==='mode'));
     const change=calls('stamp-loyalty').find(c=>c.body.action==='mode');
     assert(change.body.mode===target&&change.body.store_id==='store-a','save scoped to merchant and selected mode');
+    if(target==='stamps')assert(change.body.stamps_required===(expected==='hybrid'?100:2),'save uses the exact chosen goal');
     assert(!calls('update-loyalty-settings').length,'switch does not accidentally change points rate');
     await wait(()=>qa.loyaltyMode===target);
     assert(document.documentElement.scrollWidth<=innerWidth+1,'loyalty mode settings fit actual viewport');

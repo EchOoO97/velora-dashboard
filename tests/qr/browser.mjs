@@ -78,7 +78,7 @@ try{
  const capturePNG=`const create=URL.createObjectURL.bind(URL);
  URL.createObjectURL=blob=>{window.__downloadPNG=blob;return window.__downloadURL=create(blob)};`;
  for(const width of [320,390,820,1440])for(const query of ['store=QA-shop&name=QA&token=ignore#private','store=first&store=second']){
-  const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/registration-qr.html?'+query,{width,height:width===320?568:width===390?844:width===820?1180:1000,preloadScript:capturePNG});
+  const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/registration-qr.html?'+query,{width,height:width===320?568:width===390?844:width===820?1180:1000,preloadScript:capturePNG,checkPosterPrint:width===1440&&query.startsWith("store=QA-shop")});
   assert.equal(result.actualWidth,width);
   assert.equal(result.success,true,'printable registration QR, slug isolation and A5');
  }
@@ -89,5 +89,5 @@ try{
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/registration-qr.html?store=qa-shop',{width:320,height:568,preloadScript});
   assert.equal(result.success,true,'poster fallback on renderer or export failure');
  }
- console.log('PASS poster QR and exported PNG pixels at 320/390/820/1440, public URL only, A4/A5 preview and failures');
+ console.log('PASS poster QR and exported PNG pixels at 320/390/820/1440, public URL only, single-page A4/A5 PDF dimensions and failures');
 }finally{server.close();}
