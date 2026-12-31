@@ -47,7 +47,16 @@ jobs:
       - name: Verify event-driven Chrome CDP acceptance on desktop and mobile
         run: node tests/chrome-console-browser.mjs
       - name: Offline public marketing website and live card designer, desktop and mobile
+        env:
+          VELORA_PUBLIC_QA_SCREENSHOTS: ${{ runner.temp }}/velora-public-visual
         run: node tests/marketing-browser.mjs
+      - name: Preserve synthetic public visual evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: velora-public-visual-${{ github.sha }}
+          path: ${{ runner.temp }}/velora-public-visual/*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Browser enrollment smoke (mock API)
         run: node tests/browser-smoke.mjs
       - name: Platform admin desktop and mobile browser checks (mock API)

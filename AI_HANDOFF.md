@@ -94,3 +94,7 @@ Owner rejected the screenshot typography. Prior [ce9f3ed](https://github.com/Ech
 
 ## 2026-12-31 — UI/Smoke regression repair
 At [0548f66](https://github.com/EchOoO97/velora-dashboard/commit/0548f662445038ae5aff28600b2caec97d20b7f7) PostgreSQL, Edge and full-stack cashier passed; [smoke 52997171023](https://github.com/EchOoO97/velora-dashboard/actions/runs/52997171023) failed in compiled deployment isolation because the fixture copied the pinned binary font using UTF-8. The production build and binary validation are unchanged. The fixture now copies raw bytes, serves font MIME and checks exact HTTP byte identity and OFL license in blocked/staging builds. Marketing browser QA adds 320 and 820 px, font-loaded layout and keyboard focus assertions, and event-based PNG export wait. Existing cases and security checks retained. Fresh CI required; no production or hosted data changes.
+
+
+## 2026-12-31 — Goal checkpoint and visual evidence
+Baseline eb65f36 all four workflows green. Added public-only Chromium screenshot capture to marketing acceptance for home/designer at 320/390/820/1440, with PNG signature/dimension checks, same local font and no external requests; CI publishes seven-day artifact. Updated active MVP goal and priorities. New CI pending. No production/merchant data capture or writes; real visual approval still outstanding.

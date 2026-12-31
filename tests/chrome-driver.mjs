@@ -1,10 +1,10 @@
 import {spawn} from 'node:child_process';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 // Dependency-free CDP runner: emulate the real viewport instead of Chrome CLI's minimum window width.
-export async function runChromePage(url,{width=1440,height=1000,timeout=25000,startupTimeout=25000,commandTimeout=10000,preloadScript=null,interceptRequest=null,resultViaConsole=false,expectedConfirmText=null,checkPosterPrint=false}={}){
+export async function runChromePage(url,{width=1440,height=1000,timeout=25000,startupTimeout=25000,commandTimeout=10000,preloadScript=null,interceptRequest=null,resultViaConsole=false,expectedConfirmText=null,checkPosterPrint=false,publicScreenshotPath=null}={}){
  if(![1440,390,320,820].includes(width)||!Number.isInteger(height)||height<500)throw Error('Unsupported QA viewport');
  if(!Number.isInteger(startupTimeout)||startupTimeout<1000||startupTimeout>45000)throw Error('Invalid Chrome startup window');
  if(!Number.isInteger(commandTimeout)||commandTimeout<1000||commandTimeout>45000)throw Error('Invalid CDP command deadline');
@@ -15,6 +15,9 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
  if(confirmations.some(label=>typeof label!=='string'||label.length<5||label.length>180))throw Error('Invalid expected browser confirmation');
  const origin=new URL(url);if(origin.hostname!=='127.0.0.1')throw Error('QA browser is restricted to the local fixture server');
  if(checkPosterPrint&&origin.pathname!=='/registration-qr.html')throw Error('Only synthetic public posters can use the print check');
+ // Never capture authenticated pages, real member cards or user-controlled URLs.
+ if(publicScreenshotPath!==null&&(typeof publicScreenshotPath!=='string'||resultViaConsole||origin.pathname!=='/velora-home.html'||origin.search||!['','#designer'].includes(origin.hash)||!interceptRequest||preloadScript!==null))
+  throw Error('Screenshots are restricted to the isolated public marketing fixture');
  const profile=await mkdtemp(path.join(tmpdir(),'velora-chrome-'));
  const child=spawn(process.env.CHROME_BIN||'google-chrome',[
   '--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-gpu',
@@ -116,6 +119,13 @@ export async function runChromePage(url,{width=1440,height=1000,timeout=25000,st
        if(pages!==1||!box||Math.abs(Number(box[1])-w)>3||Math.abs(Number(box[2])-h)>3)
         throw Error('Unexpected '+size+' print dimensions or page count: '+JSON.stringify([box?.slice(1),pages]));
       }
+     }
+     if(result.success&&publicScreenshotPath!==null){
+      const shot=await call('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false},sessionId);
+      const bytes=Buffer.from(shot.data,'base64');
+      if(bytes.length<1000||bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||bytes.readUInt32BE(16)!==width||bytes.readUInt32BE(20)!==height)
+       throw Error('Unexpected public preview screenshot dimensions or format');
+      await writeFile(publicScreenshotPath,bytes,{flag:'wx'});
      }
      return {...result,actualWidth:metrics.result.value};
     }
