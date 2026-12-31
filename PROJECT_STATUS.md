@@ -197,6 +197,11 @@ No approved staging target configured locally. GitHub secret listing returned 40
 - d2b3a34 corrects standalone invoice numbers, ambiguous totals, replacement races and clearing private review fields. Real local Tesseract read synthetic Arabic and English images at widths 390 and 1440. Delayed completion tested with a simulated worker. Synthetic staging build, six size budgets and 63 smoke/config tests passed.
 - Physical camera, actual POS receipt quality, provider delivery and hosted staging remain unverified. No production changes.
 
+## Agent C — authenticated activity and installation
+
+- 753e131 passed [disposable Supabase browser checks](https://github.com/EchOoO97/velora-dashboard/actions/runs/52971418685) and [smoke, QR and standalone OCR](https://github.com/EchOoO97/velora-dashboard/actions/runs/52971418707). The mobile merchant view showed the persisted invoice, 25 earned points and empty redemption history. Scoped customer views reject stale responses. Public card history still requires an authorized API.
+- 999f47b adds merchant-only standalone installation. Local Chromium returned no manifest or installability errors with a fresh persistent profile. Simulated install prompts and activity passed at four widths. All 28 compiled isolation checks and 195 Node checks passed, plus a new icon integrity test in the 20-test deployment suite. No service worker or offline writes. See docs/AGENT_C.md for physical device steps. Recheck latest CI. Hosted staging, real providers and device installation remain open.
+
 ## 2026-12-31 — Agent A full-production migration preflight
 Baseline [21730f1](https://github.com/EchOoO97/velora-dashboard/commit/21730f1cc5e0287a5cd8941353ff8a7da66991e3) has four successful PR workflows (GitHub verified). Added a count-only legacy migration preflight, synthetic collision/cross-store/hybrid rollback fixture and PostgreSQL 17 CI check. New run is not yet verified; this is not a hosted migration. See backend/migrations/README.md for limitations. No frontend changes, hosted access, payment activation or production deployment. Continue reviewed schema/backfill, security and financial regression gates after CI. Existing product rule: private negotiated agreements only; automated billing/payment activation needs explicit approval.
 
