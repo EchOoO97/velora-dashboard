@@ -224,3 +224,7 @@ Baseline eb65f36 all four workflows green. Added public-only Chromium screenshot
 
 ## 2026-12-31 — Merchant Card Studio incremental upgrade
 Baseline [a280e04](https://github.com/EchOoO97/velora-dashboard/commit/a280e04ee92bfdd70beb9b8bca9cc117a20f84b3) all four workflows passed; [visual artifact](https://github.com/EchOoO97/velora-dashboard/actions/runs/53012419061/artifacts/18349298254) exists. Merchant branding UI now groups stages, indicates unsaved edits, mirrors member-card foreground fallback, displays bounded actual-threshold stamps, exposes existing public registration poster, guards stale image preview/upload context, and uses app-owned save confirmation. Existing store session compiler, protected save fields and financial rules unchanged. Added mock browser assertions. CI pending; no hosted writes, new stamp icon persistence, custom crop persistence or actual staging verification.
+
+
+## 2026-12-31 — Merchant cover crop and upload acceptance
+Baseline [8b50daa](https://github.com/EchOoO97/velora-dashboard/commit/8b50daaeaeabb3a9348c569da29b7984efaedad9) all four workflows passed (PG 53015769596, Edge 53015769605, smoke 53015769603, cashier 53015769597). New local cover crop UI produces 1300×500 encoded image; explicit scoped upload then explicit save; invalid or failed upload does not replace previous URL. Mock browser scenario inspects real encoded pixels at four viewport sizes. No schema changes, new provider activation, production or live data. New CI pending. Custom stamp artwork persistence still open.

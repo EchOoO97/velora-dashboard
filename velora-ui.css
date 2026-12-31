@@ -402,3 +402,12 @@ body.velora-signup{min-height:100vh;background:radial-gradient(ellipse at 82% 0%
 .merchant .v-studio-dialog{background:var(--surface);color:var(--text,var(--v-ink))}
 .merchant .v-studio-dialog p{color:inherit}
 @media(max-width:850px){.merchant .v-studio-heading h3{font-size:20px}.merchant .v-studio-preview .v-brand-preview{max-width:100%}}
+
+/* Local cover crop editor: keyboard-controlled, no changes until upload and save. */
+.merchant .v-studio-crop{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--v-line);border-radius:12px;min-width:0}
+.merchant .v-studio-crop[hidden]{display:none}
+.merchant .v-studio-crop-canvas{display:block;width:100%;height:auto;aspect-ratio:13/5;border-radius:9px;background:#e3e6e2}
+.merchant .v-studio-crop .notice{margin:0;padding:8px;line-height:1.7}
+.merchant .v-studio-crop .field{margin:2px 0}
+.merchant .v-studio-crop input[type=range]{width:100%;min-height:44px;accent-color:var(--v-green);padding:0}
+.merchant .v-studio-crop .btn{min-height:44px;white-space:normal}

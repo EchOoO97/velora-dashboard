@@ -20,3 +20,5 @@ Public home/designer use Alexandria variable Arabic/Latin, weights 100–900, se
 
 ## Merchant card studio
 Three labeled stages in the existing authenticated dashboard: palette, identity/media, reward and apply. Existing Cairo and dashboard theme tokens remain unchanged; reuse wallet preview hierarchy, with readable ink, bounded stamp marks and explicit demo label. Registration poster is a distinct public action, not the sample membership QR.
+
+Merchant cover upload includes a local 2.6:1 crop canvas with axis sliders and reset; the actual encoded crop is the uploaded asset. Existing remote URL entry and card renderer remain unchanged; exact display framing varies with viewport.

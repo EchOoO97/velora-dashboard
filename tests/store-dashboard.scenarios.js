@@ -252,6 +252,39 @@
     assert(!calls('update-loyalty-settings').length,'switch does not accidentally change points rate');
     await wait(()=>qa.loyaltyMode===target);
     assert(document.documentElement.scrollWidth<=innerWidth+1,'loyalty mode settings fit actual viewport');
+   }else if(qa.mode==='designer-cover-crop'){
+    nav('branding');await wait(()=>document.querySelector('.v-cover-upload'));
+    const panel=document.querySelector('.v-cover-upload'),editor=document.querySelector('.v-brand-editor form'),file=panel.querySelector('input[type=file]'),crop=panel.querySelector('.v-studio-crop'),canvas=crop.querySelector('canvas'),y=crop.querySelector('.v-crop-y');
+    const oldCover=editor.querySelectorAll('input[type=url]')[1].value;
+    const image=document.createElement('canvas');image.width=image.height=400;
+    const ctx=image.getContext('2d');ctx.fillStyle='#ff0000';ctx.fillRect(0,0,400,200);ctx.fillStyle='#0000ff';ctx.fillRect(0,200,400,200);
+    const blob=await new Promise(resolve=>image.toBlob(resolve,'image/png'));
+    function pick(f){const data=new DataTransfer();data.items.add(f);file.files=data.files;file.dispatchEvent(new Event('change',{bubbles:true}))}
+    pick(new File([blob],'cover.png',{type:'image/png'}));await wait(()=>!crop.hidden);
+    assert(!qa.uploads?.length,'selection and crop make no upload');
+    assert(canvas.width===1300&&canvas.height===500&&crop.querySelector('.v-crop-x').disabled&&!y.disabled,'wide crop and relevant axis');
+    y.value='0';y.dispatchEvent(new Event('input'));let pixel=canvas.getContext('2d').getImageData(650,250,1,1).data;
+    assert(pixel[0]>240&&pixel[2]<10,'top crop shows red');
+    y.value='100';y.dispatchEvent(new Event('input'));pixel=canvas.getContext('2d').getImageData(650,250,1,1).data;
+    assert(pixel[2]>240&&pixel[0]<10,'bottom crop shows blue');
+    editor.requestSubmit();await wait(()=>editor.querySelector('.error').textContent.includes('الغلاف الجديد'));
+    assert(!calls('card-branding').some(c=>c.body.action==='save'),'unuploaded crop cannot silently save');
+    const upload=[...panel.querySelectorAll('button')].find(b=>b.textContent==='رفع الصورة');
+    qa.failUpload=true;upload.click();await wait(()=>panel.textContent.includes('Rejected fixture upload'));
+    assert(!crop.hidden&&editor.querySelectorAll('input[type=url]')[1].value===oldCover,'failed upload preserves draft and prior URL');
+    qa.failUpload=false;upload.click();await wait(()=>crop.hidden&&qa.uploads.length===2);
+    const sent=qa.uploads[1],bitmap=await createImageBitmap(sent.blob);const sample=document.createElement('canvas');sample.width=bitmap.width;sample.height=bitmap.height;
+    sample.getContext('2d').drawImage(bitmap,0,0);bitmap.close();
+    pixel=sample.getContext('2d').getImageData(650,250,1,1).data;
+    assert(sent.bucket==='velora-brand-assets'&&sent.objectPath.startsWith('store-a/cover/')&&sent.options.upsert===false&&sample.width===1300&&sample.height===500&&pixel[2]>220&&pixel[0]<30,'uploaded encoded bytes contain chosen crop in scoped object');
+    assert(!calls('card-branding').some(c=>c.body.action==='save'),'upload does not publish branding');
+    const newUrl=editor.querySelectorAll('input[type=url]')[1].value;
+    pick(new File(['bad'],'bad.png',{type:'image/png'}));await wait(()=>file.value==='');
+    assert(crop.hidden&&editor.querySelectorAll('input[type=url]')[1].value===newUrl,'invalid replacement preserves uploaded crop URL');
+    editor.requestSubmit();await wait(()=>document.querySelector('.v-studio-dialog')?.open);
+    document.querySelector('.v-studio-dialog').querySelectorAll('button')[1].click();
+    await wait(()=>calls('card-branding').some(c=>c.body.action==='save'));
+    assert(calls('card-branding').find(c=>c.body.action==='save').body.cover_url===newUrl,'explicit save uses cropped uploaded asset');
    }else if(['wallet-designer-points','wallet-designer-stamps','designer-min','designer-hybrid'].includes(qa.mode)){
     nav('branding');await wait(()=>document.querySelector('#sectionContent .v-wallet-preview'));
     const root=document.querySelector('#sectionContent .v-wallet-preview');
