@@ -12,6 +12,15 @@ async function sign(payload,account){
 // Bound each request well inside the database lease. Never forward credentials to redirects.
 const bounded=send=>(url,options)=>send(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
 const api="https://walletobjects.googleapis.com/walletobjects/v1";
+function objectPath(id,classId){
+ if(typeof id!=="string"||!/^\d+\.[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)||
+    typeof classId!=="string"||!/^\d+\.[a-z0-9_.-]+$/i.test(classId)||classId.split(".")[0]!==id.split(".")[0])throw Error("Invalid wallet identity");
+ return api+"/genericObject/"+encodeURIComponent(id);
+}
+async function checkObject(existing,id,classId){
+ const current=existing.ok?await existing.json():null;
+ if(current?.id!==id||current.classId!==classId)throw Error("Wallet identity or class mismatch");
+}
 async function accessToken(account,fetcher){
  const now=Math.floor(Date.now()/1000),endpoint="https://oauth2.googleapis.com/token";
  const assertion=await sign({iss:account.client_email,scope:"https://www.googleapis.com/auth/wallet_object.issuer",aud:endpoint,iat:now,exp:now+300},account);
@@ -20,8 +29,9 @@ async function accessToken(account,fetcher){
 }
 export async function upsertGoogleObject(object,bearer,fetcher=fetch){
  const headers={Authorization:"Bearer "+bearer,"Content-Type":"application/json"};
- const path=api+"/genericObject/"+encodeURIComponent(object.id),collection=api+"/genericObject";
- const update=async existing=>{if(!existing.ok||(await existing.json()).classId!==object.classId)throw Error("Wallet class mismatch");const r=await fetcher(path,{method:"PUT",headers,body:JSON.stringify(object)});if(!r.ok)throw Error("Google Wallet update failed")};
+ fetcher=bounded(fetcher);
+ const path=objectPath(object.id,object.classId),collection=api+"/genericObject";
+ const update=async existing=>{await checkObject(existing,object.id,object.classId);const r=await fetcher(path,{method:"PUT",headers,body:JSON.stringify(object)});if(!r.ok)throw Error("Google Wallet update failed")};
  const existing=await fetcher(path,{headers});
  if(existing.ok)await update(existing);
  else if(existing.status===404){
@@ -34,9 +44,8 @@ export async function upsertGoogleObject(object,bearer,fetcher=fetch){
 export async function issueGoogleWallet(snapshot,config,fetcher=fetch){
  if(config?.enabled!==true)throw Error("Google Wallet not enabled");
  if(snapshot?.active!==true)throw Error("Active membership required");
- fetcher=bounded(fetcher);
  const object=googlePassObject(snapshot,config),account=config.serviceAccount;
- const bearer=await accessToken(account,fetcher);
+ const bearer=await accessToken(account,bounded(fetcher));
  await upsertGoogleObject(object,bearer,fetcher);
  const jwt=await sign({iss:account.client_email,aud:"google",typ:"savetowallet",iat:Math.floor(Date.now()/1000),origins:[],payload:{genericObjects:[{id:object.id}]}},account);
  if(jwt.length>1800)throw Error("Google Wallet link too long");
@@ -49,16 +58,16 @@ export async function syncGoogleWallet(snapshot,config,fetcher=fetch){
  if(!/^\d+$/.test(issuer)||!classId.startsWith(issuer+".")||!/^[A-Za-z0-9_.-]+$/.test(classId)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(snapshot?.issuance_id||""))throw Error("Invalid issuer or issuance");
  if(typeof snapshot.active!=="boolean")throw Error("Invalid sync state");
  const object=snapshot.active?googlePassObject(snapshot,config):null;
- fetcher=bounded(fetcher);
- const bearer=await accessToken(config.serviceAccount,fetcher);
+ const bearer=await accessToken(config.serviceAccount,bounded(fetcher));
  if(object)return upsertGoogleObject(object,bearer,fetcher);
  return deactivateGoogleObject(issuer+"."+snapshot.issuance_id,classId,bearer,fetcher);
 }
 export async function deactivateGoogleObject(id,classId,bearer,fetcher=fetch){
- const headers={Authorization:"Bearer "+bearer,"Content-Type":"application/json"},path=api+"/genericObject/"+encodeURIComponent(id);
+ const headers={Authorization:"Bearer "+bearer,"Content-Type":"application/json"},path=objectPath(id,classId);
+ fetcher=bounded(fetcher);
  const existing=await fetcher(path,{headers});
  if(existing.status===404)return id;
- if(!existing.ok||(await existing.json()).classId!==classId)throw Error("Wallet lookup or class mismatch");
+ await checkObject(existing,id,classId);
  const result=await fetcher(path,{method:"PATCH",headers,body:JSON.stringify({state:"INACTIVE"})});
  if(!result.ok)throw Error("Google Wallet deactivation failed");
  return id;
