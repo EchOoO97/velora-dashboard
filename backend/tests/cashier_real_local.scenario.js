@@ -40,7 +40,7 @@
    stage('video_decoded');
    assert(!$('tokenInput').value,'synthetic video read by actual QR scanner without echoing the token');
   }else{
-   $('tokenInput').value='https://any-brand.example.invalid/card.html#token='+fixture.token;
+   $('tokenInput').value='https://any-brand.example.invalid/card.html'+(innerWidth===390?'?lang=en':'')+'#token='+fixture.token;
    $('loadCustomer').click();
   }
   await wait(()=>$('customerName').textContent==='QA Real Cashier Member'&&

@@ -18,6 +18,10 @@
   $('fullName').value='QA Real Cashier Member';
   $('phone').value=innerWidth===390?'٠١٠٩٨٨٨٠٠٠٢':'01098880001';
   $('consent').checked=true;
+  if(innerWidth===390){
+   $('languageToggle').click();
+   if(document.documentElement.lang!=='en'||!$('consent').checked||$('submit').textContent!=='Create my card')throw Error('Language switch');
+  }
   const send=window.fetch.bind(window);
   const statuses=[];
   window.fetch=async (...args)=>{
@@ -29,7 +33,7 @@
   await wait(()=>$('openCard').hasAttribute('href'));
   if(statuses.length!==1||statuses[0]!==201)throw Error('Expected one registration');
   const link=new URL($('openCard').href);
-  if(link.origin!==location.origin || link.pathname!=='/card.html' || link.search ||
+  if(link.origin!==location.origin || link.pathname!=='/card.html' || link.search!==(innerWidth===390?'?lang=en':'') ||
      !/^#token=[a-f0-9]{32}$/.test(link.hash) || $('phone').value || $('fullName').value)
    throw Error('Invalid handoff');
   out.textContent=JSON.stringify({success:true,token:link.hash.slice(7)});

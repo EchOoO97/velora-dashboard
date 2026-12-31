@@ -108,6 +108,9 @@ files.set('/__qa/real-card.js',['application/javascript',`
  const points=()=>Number($('headerBalanceValue').textContent.replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632)));
  try{
   await ready();
+  check(innerWidth===390
+   ?location.search==='?lang=en'&&document.documentElement.lang==='en'&&$('showMemberQR').textContent==='Show QR to cashier'
+   :!location.search&&document.documentElement.lang==='ar'&&$('showMemberQR').textContent==='عرض QR للكاشير','Localized private card');
   check(points()===expected,'Customer card header matches persisted points');
   check($('programTitle').textContent==='QA Club'&&$('card').style.getPropertyValue('--card-accent')==='#A2B3C4','Store branding');
   check($('customer').textContent==='QA Real Cashier Member','Correct customer name');
@@ -131,7 +134,7 @@ files.set('/__qa/real-card.js',['application/javascript',`
 async function checkMemberCard(token,width,points,stamps=0){
  assert.ok(/^[a-f0-9]{32}$/i.test(token),'Invalid test membership');
  const origin='http://127.0.0.1:'+server.address().port;
- const result=await runChromePage(origin+'/card.html#token='+token,{
+ const result=await runChromePage(origin+'/card.html'+(width===390?'?lang=en':'')+'#token='+token,{
   width,height:width===390?844:1000,timeout:40000,startupTimeout:35000,commandTimeout:30000,
   preloadScript:'window.__QA_EXPECTED_POINTS='+points+';window.__QA_STAMPS='+stamps+';',
   interceptRequest:req=>{
@@ -142,7 +145,7 @@ async function checkMemberCard(token,width,points,stamps=0){
  });
  assert.equal(result.success,true,JSON.stringify(result).slice(0,850));
  assert.equal(result.actualWidth,width);
- assert.equal(result.checks.length,12);
+ assert.equal(result.checks.length,13);
  console.log('PASS REAL CUSTOMER CARD '+width+' '+points+' points: '+result.checks.join('; '));
 }
 const server=createServer((req,res)=>{

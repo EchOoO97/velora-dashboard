@@ -78,14 +78,14 @@ try{
   assert.equal(result.actualWidth,width);
   console.log('PASS QR pixels, rotated token and revocation (mock API)',width);
  }
- for(const [width,height] of [[320,568],[390,844],[820,1180],[1440,1000]]){
+ for(const english of [false,true])for(const [width,height] of [[320,568],[390,844],[820,1180],[1440,1000]]){
   const journey=await runChromePage('http://127.0.0.1:'+server.address().port+'/register.html?store=qa-coffee',{
-   width,height,preloadScript:read('enroll-card.js'),resultViaConsole:true
+   width,height,preloadScript:'window.__qaEnglish='+english+';'+read('enroll-card.js'),resultViaConsole:true
   });
   assert.equal(journey.success,true,'signup to card failed at '+journey.checks[0]);
   assert.deepEqual(journey.checks,['enrollment_to_qr_refresh']);
   assert.equal(journey.width,width);
-  console.log('PASS Arabic signup to branded card, private QR decode and hybrid refresh (mock API)',width);
+  console.log('PASS '+(english?'English':'Arabic')+' signup to branded card, private QR decode and hybrid refresh (mock API)',width);
  }
  const capturePNG=`const create=URL.createObjectURL.bind(URL);
  URL.createObjectURL=blob=>{window.__downloadPNG=blob;return window.__downloadURL=create(blob)};`;

@@ -1,5 +1,8 @@
 // Test-only CDP preload, active across real same-tab navigation on localhost.
 (() => {
+ const english=!!window.__qaEnglish;
+ const locale=english?'en-US':'ar-EG';
+ const lang=english?'?lang=en':'';
  const signup=location.pathname==='/register.html';
  if(!signup&&location.pathname!=='/card.html')return;
  window.__enrollJourney=true;
@@ -45,26 +48,48 @@
    if(signup){
     await wait(()=>document.body.dataset.enrollmentState==='ready');
     if(q('storeName').textContent!==profile.store_name||q('programName').textContent!==profile.branding.program_title)throw Error();
-    q('fullName').value='عضو تجريبي';q('phone').value='٠١٠٠٠٠٠٠٠٠١';q('consent').click();q('submit').click();
+    q('fullName').value='عضو تجريبي';q('phone').value='٠١٠٠٠٠٠٠٠٠١';q('consent').click();
+    if(english){
+     step='language_switch';
+     q('phone').value='123';q('submit').click();
+     q('languageToggle').click();
+     if(q('fieldError').hidden||!q('fieldError').textContent.includes('8 to 15')||writes)throw Error();
+     q('phone').value='٠١٠٠٠٠٠٠٠٠١';
+     q('languageToggle').click();q('languageToggle').click();
+     if(document.documentElement.lang!=='en'||document.documentElement.dir!=='ltr'||
+        !q('consent').checked||q('phone').value!=='٠١٠٠٠٠٠٠٠٠١'||q('fullName').value!=='عضو تجريبي'||
+        !q('modeSummary').textContent.includes('6 stamps')||q('submit').textContent!=='Create my card'||
+        location.search!=='?store=qa-coffee&lang=en'||document.documentElement.scrollWidth>innerWidth+1)throw Error();
+    }
+    q('submit').click();
     step='handoff';
     await wait(()=>document.body.dataset.enrollmentState==='complete');
     const link=q('openCard');
-    if(writes!==1||document.activeElement!==link||link.href!==location.origin+'/card.html#token='+token)throw Error();
+    if(english){
+     if(link.textContent!=='Open your card')throw Error();
+     q('languageToggle').click();
+     if(link.search)throw Error();
+     q('languageToggle').click();link.focus();
+    }
+    if(writes!==1||document.activeElement!==link||link.href!==location.origin+'/card.html'+lang+'#token='+token)throw Error();
     link.click();
     return;
    }
    step='private_card';
    await wait(()=>window.checkMemberQR());
-   if(location.search||location.hash!=='#token='+token||document.referrer||reads!==1)throw Error();
+   if(location.search!==lang||location.hash!=='#token='+token||document.referrer||reads!==1)throw Error();
    if(q('store').textContent!==profile.store_name||q('customer').textContent!=='عضو تجريبي'||
       q('programTitle').textContent!==profile.branding.program_title||q('stampBar').value!==1||
-      q('headerBalanceValue').textContent!==(10).toLocaleString('ar-EG'))throw Error();
+      q('headerBalanceValue').textContent!==(10).toLocaleString(locale))throw Error();
+   if(english&&(document.documentElement.lang!=='en'||document.documentElement.dir!=='ltr'||
+      q('showMemberQR').textContent!=='Show QR to cashier'||!q('stampReward').textContent.includes('5 stamps')||
+      q('scanRefresh').textContent!=='Refresh card after scan'||q('languageToggle').textContent!=='العربية'))throw Error();
    step='refresh';
    q('showMemberQR').click();
    if(!q('scanDialog').open||!window.checkMemberQR())throw Error();
    q('scanRefresh').click();
    await wait(()=>reads===2&&!q('refreshCard').disabled&&window.checkMemberQR());
-   if(q('scanDialog').open||q('stampBar').value!==2||q('headerBalanceValue').textContent!==(25).toLocaleString('ar-EG')||
+   if(q('scanDialog').open||q('stampBar').value!==2||q('headerBalanceValue').textContent!==(25).toLocaleString(locale)||
       document.querySelectorAll('#qrcode canvas').length!==1||document.documentElement.scrollWidth>innerWidth+1)throw Error();
    report(true,'enrollment_to_qr_refresh');
   }catch{report(false,step)}

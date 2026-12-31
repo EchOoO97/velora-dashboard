@@ -4,7 +4,43 @@
 const $=id=>document.getElementById(id);
 const API='https://tmxdujzbhbygywxccoye.supabase.co/functions/v1/get-customer-card';
 const KEY='sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6';
-const TEXT={
+const en=new URLSearchParams(location.search).get('lang')==='en';
+const t=(ar,eng)=>en?eng:ar;
+const locale=t('ar-EG','en-US');
+const languageQuery=en?'?lang=en':'';
+if(en){
+ document.documentElement.lang='en';document.documentElement.dir='ltr';
+ $('languageToggle').textContent='العربية';$('languageToggle').lang='ar';
+ for(const el of document.querySelectorAll('[data-en]'))el.textContent=el.dataset.en;
+ for(const attr of ['alt','aria-label']){
+  const key='data-en-'+attr;
+  for(const el of document.querySelectorAll('['+key+']'))el.setAttribute(attr,el.getAttribute(key));
+ }
+}
+$('languageToggle').addEventListener('click',()=>{
+ const token=readToken();
+ // Do not forward arbitrary query strings or pick a winner among competing tokens.
+ location.replace(location.origin+location.pathname+(en?'':'?lang=en')+(token?'#token='+token:''));
+});
+const TEXT=en?{
+ invalid:'Invalid card link. Use the membership link from your store.',
+ unavailable:'Card unavailable. Contact your store or use your new link.',
+ failed:'Could not load your card. Check your connection and try again.',
+ timeout:'The request timed out. Please try again.',
+ limited:'Too many attempts. Try again later.',
+ refresh:'Refresh balance',retry:'Try again',copy:'Copy member code',
+ save:'Copy private card link',saved:'Card link copied. Keep it private.',saveManual:'Copy the link and save it somewhere safe. Keep it private.',
+ copied:'Copied. Only share this code with the cashier.',manual:'Copy this code for the cashier only.',
+ qr:'QR unavailable. Use Copy member code instead.',
+ updated:'Last updated: ',point:'points',stamp:'stamps',
+ gift:'Reward available: ',remaining:'You need ',for:' for ',
+ highest:'You have reached the top tier',to:' to reach ',
+ credit:'% store credit on purchases · In-store use only',
+ retained:'Your previous credit is available in store.',earn:'Earn ',
+ referral:' points when your friend spends ',
+ review:' or more on a qualifying purchase and the store approves it. Share only the invitation link. Keep your card private.',
+ linkCopied:'Invitation link copied.',linkManual:'Copy the invitation link below.'
+}:{
  invalid:'رابط الكارت غير صحيح. استخدم رابط العضوية من المتجر.',
  unavailable:'الكارت غير متاح. راجع المتجر أو استخدم الرابط الجديد.',
  failed:'تعذر تحميل الكارت. تحقق من الاتصال وأعد المحاولة.',
@@ -36,7 +72,7 @@ copy.id='copyMemberCode';copy.type='button';copy.textContent=TEXT.copy;copy.hidd
 secret.id='memberCode';secret.readOnly=true;secret.hidden=true;secret.dir='ltr';secret.setAttribute('aria-label',TEXT.copy);secret.style.width='100%';
 status.id='memberUpdate';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
 const scan=document.createElement('button'),dialog=$('scanDialog'),qr=$('qrcode');
-scan.id='showMemberQR';scan.type='button';scan.textContent='عرض QR للكاشير';scan.hidden=true;
+scan.id='showMemberQR';scan.type='button';scan.textContent=t('عرض QR للكاشير','Show QR to cashier');scan.hidden=true;
 scan.setAttribute('aria-haspopup','dialog');
 // Move the original QR so a refresh can never leave a second credential behind.
 function restoreQR(){
@@ -68,8 +104,8 @@ function readToken(){
 function text(id,value){$(id).textContent=String(value??'');}
 function integer(v){return v!==null&&v!==undefined&&v!==''&&(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isSafeInteger(Number(v))&&Number(v)>=0;}
 function amount(v){return v!==null&&v!==undefined&&v!==''&&(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))&&Number(v)>=0;}
-const number=v=>Number(v).toLocaleString('ar-EG');
-const money=v=>Number(v).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
+const number=v=>Number(v).toLocaleString(locale);
+const money=v=>Number(v).toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2});
 function current(ticket){return ticket===generation&&readyToken!==null&&readToken()===readyToken;}
 let copyAttempt=0;
 function clearManualCopy(){
@@ -102,32 +138,32 @@ function image(id,value,ticket){
 function render(d,ticket,token){
  if(!d||typeof d!=='object'||!integer(d.points_balance))throw Error('invalid card payload');
  readyToken=token;
- text('store',d.store_name||'النشاط');text('customer',d.customer_name||'عميلنا العزيز');text('points',number(d.points_balance));text('serial',d.serial_number||'—');
+ text('store',d.store_name||t('النشاط','Store'));text('customer',d.customer_name||t('عميلنا العزيز','Member'));text('points',number(d.points_balance));text('serial',d.serial_number||'—');
  // The number of points earned per EGP spent is NOT their redemption value.
  // Never manufacture a monetary balance from an earning rate or marketing copy.
  text('headerBalanceLabel','POINTS');text('headerBalanceValue',number(d.points_balance));
- text('summaryProgressLabel','PROGRESS');text('summaryProgress',number(d.points_balance)+' نقطة');
- text('summaryValue','حسب مكافآت المتجر');text('summaryReward','اسأل المتجر عن الاستبدال');
+ text('summaryProgressLabel','PROGRESS');text('summaryProgress',number(d.points_balance)+' '+TEXT.point);
+ text('summaryValue',t('حسب مكافآت المتجر','Depends on rewards'));text('summaryReward',t('اسأل المتجر عن الاستبدال','Ask about redemption'));
  $('memberPoints').hidden=d.points_enabled===false;
  const st=d.stamps;
  const validStamps=!!(st?.enabled&&integer(st.balance)&&integer(st.stamps_required)&&Number(st.stamps_required)>=2&&Number(st.stamps_required)<=100);
  if(d.points_enabled===false&&!validStamps)throw Error('Stamp program state unavailable');
  if(validStamps){
-  const count=Number(st.balance),goal=Number(st.stamps_required),gift=st.reward_name||'مكافأة المتجر';
+  const count=Number(st.balance),goal=Number(st.stamps_required),gift=st.reward_name||t('مكافأة المتجر','a store reward');
   text('stampCount',number(count)+' / '+number(goal)+' '+TEXT.stamp);
-  text('stampReward',count>=goal?TEXT.gift+gift:TEXT.remaining+number(goal-count)+' '+TEXT.stamp+TEXT.for+gift);
+  text('stampReward',count>=goal?TEXT.gift+gift:TEXT.remaining+number(goal-count)+' '+(en&&goal-count===1?'stamp':TEXT.stamp)+TEXT.for+gift);
   $('stampBar').max=goal;$('stampBar').value=Math.min(count,goal);
   if(d.points_enabled===false){
    if(Number(d.points_balance)>0){
-    text('legacyPointsNotice','نقاط سابقة محفوظة: '+number(d.points_balance)+' نقطة. الكارت الحالي يعمل بالأختام.');
+    text('legacyPointsNotice',t('نقاط سابقة محفوظة: ','Previous points saved: ')+number(d.points_balance)+t(' نقطة. الكارت الحالي يعمل بالأختام.',' points. This card now earns stamps.'));
     $('legacyPointsNotice').hidden=false;
    }
    text('headerBalanceLabel','STAMPS');text('headerBalanceValue',number(count));
-   text('summaryProgressLabel','PROGRESS');text('summaryProgress',number(count)+' / '+number(goal)+' ختم');
-   text('summaryReward',st.reward_name||'مكافأة عند اكتمال الأختام');
+   text('summaryProgressLabel','PROGRESS');text('summaryProgress',number(count)+' / '+number(goal)+' '+TEXT.stamp);
+   text('summaryReward',st.reward_name||t('مكافأة عند اكتمال الأختام','Reward when complete'));
    $('summaryValueColumn').hidden=true;$('walletSummary').classList.add('stamps-mode');
   }else{
-   text('summaryReward',st.reward_name?'أختام أيضًا: '+st.reward_name:'نقاط وأختام');
+   text('summaryReward',st.reward_name?t('أختام أيضًا: ','Stamp reward: ')+st.reward_name:t('نقاط وأختام','Points and stamps'));
   }
   $('stampGrid').hidden=goal>20;
   if(goal<=20)$('stampGrid').replaceChildren(...Array.from({length:goal},(_,i)=>{const e=document.createElement('span');e.className='v-stamp'+(i<count?' earned':'');e.textContent=i<count?'✓':i===goal-1?'★':'·';return e;}));
@@ -156,8 +192,8 @@ function render(d,ticket,token){
    const [whole,fraction='']=rate.split('.');
    const micros=BigInt(whole)*1000000n+BigInt(fraction.padEnd(6,'0'));
    const cents=BigInt(d.points_balance)*micros/10000n;
-   const major=(cents/100n).toLocaleString('ar-EG'),minor=String(cents%100n).padStart(2,'0');
-   text('summaryValue','≈ '+major+'.'+minor+' ج.م');
+   const major=(cents/100n).toLocaleString(locale),minor=String(cents%100n).padStart(2,'0');
+   text('summaryValue','≈ '+major+'.'+minor+t(' ج.م',' EGP'));
   }
   if(b.program_title)text('programTitle',b.program_title);
   if(b.reward_text){text('customRewardText',b.reward_text);$('customRewardText').hidden=false;if(d.points_enabled!==false)text('summaryReward',b.reward_text);}
@@ -167,30 +203,30 @@ function render(d,ticket,token){
  image('logo',b?.logo_url||d.store_logo,ticket);
  const ref=d.referral;
  if(ref&&/^[a-f0-9]{32}$/.test(ref.code||'')&&/^[a-z0-9][a-z0-9-]{0,99}$/.test(ref.store_slug||'')&&integer(ref.bonus_points)&&amount(ref.min_purchase)){
-  const share=new URL('register.html',location.href);share.searchParams.set('store',ref.store_slug);share.searchParams.set('ref',ref.code);
+  const share=new URL('register.html',location.href);share.searchParams.set('store',ref.store_slug);share.searchParams.set('ref',ref.code);if(en)share.searchParams.set('lang','en');
   text('referralText',TEXT.earn+ref.bonus_points+TEXT.referral+ref.min_purchase+TEXT.review);$('referralLink').value=share.href;$('referralPanel').hidden=false;
   $('copyReferral').onclick=async()=>{if(!current(ticket))return;try{await navigator.clipboard.writeText(share.href);if(current(ticket))text('referralStatus',TEXT.linkCopied);}catch{if(current(ticket)){$('referralLink').hidden=false;$('referralLink').select();text('referralStatus',TEXT.linkManual);}}};
  }
  text('notice',d.points_enabled===false
-  ?'اضغط تحديث الأختام بعد اعتماد زيارتك من الكاشير. لا يمكن إضافة الأختام من صفحة العميل.'
+  ?t('اضغط تحديث الأختام بعد اعتماد زيارتك من الكاشير. لا يمكن إضافة الأختام من صفحة العميل.','Refresh stamps after the cashier confirms your visit. You cannot add stamps here.')
   :validStamps
-   ?'اضغط تحديث الرصيد والأختام بعد اعتماد العملية من الكاشير. لا يمكن إضافة المكافآت من صفحة العميل.'
-   :'اضغط تحديث الرصيد بعد اعتماد الفاتورة. لا يمكن إضافة النقاط من صفحة العميل.');
+   ?t('اضغط تحديث الرصيد والأختام بعد اعتماد العملية من الكاشير. لا يمكن إضافة المكافآت من صفحة العميل.','Refresh your balance and stamps after the cashier confirms. You cannot add rewards here.')
+   :t('اضغط تحديث الرصيد بعد اعتماد الفاتورة. لا يمكن إضافة النقاط من صفحة العميل.','Refresh your balance after the cashier confirms the receipt. You cannot add points here.'));
  $('card').hidden=false;$('qrPanel').hidden=false;$('notice').hidden=false;copy.hidden=false;save.hidden=false;
  try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:270,height:270,colorDark:'#111',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});if(!qr.childElementCount)throw Error('QR unavailable');scan.hidden=false;}
  catch{$('qrcode').replaceChildren();text('qrcode',TEXT.qr);}
  finally{
   qr.removeAttribute('title');
-  const img=qr.querySelector('img');if(img)img.alt='رمز العضوية الخاص للكاشير';
+  const img=qr.querySelector('img');if(img)img.alt=t('رمز العضوية الخاص للكاشير','Private member QR for the cashier');
  } // QRCode.js adds the bearer token as a tooltip.
- status.textContent=TEXT.updated+new Date().toLocaleTimeString('ar-EG');
+ status.textContent=TEXT.updated+new Date().toLocaleTimeString(locale);
 }
 async function load(){
  const ticket=++generation;controller?.abort();controller=null;clearCard();
  const token=readToken();controls.hidden=!token;refresh.disabled=true;$('loading').hidden=!token;
  if(!token){text('error',TEXT.invalid);$('error').style.display='block';return;}
  // Move legacy query credentials into a fragment before any API/image request.
- try{history.replaceState(null,'',location.pathname+'#token='+token);}catch{}
+ try{history.replaceState(null,'',location.pathname+languageQuery+'#token='+token);}catch{}
  const abort=new AbortController();controller=abort;let timedOut=false;
  const timer=setTimeout(()=>{timedOut=true;abort.abort();},15000);
  try{
@@ -203,7 +239,7 @@ async function load(){
   if(abort.signal.aborted)throw Error('Request aborted');
   if(result?.success!==true||!result.card)throw Error('Invalid response');
   render(result.card,ticket,token);
-  refresh.textContent=result.card.points_enabled===false?'تحديث الأختام':$('stampProgress').hidden?TEXT.refresh:'تحديث الرصيد والأختام';
+  refresh.textContent=result.card.points_enabled===false?t('تحديث الأختام','Refresh stamps'):$('stampProgress').hidden?TEXT.refresh:t('تحديث الرصيد والأختام','Refresh balance and stamps');
  }catch(err){
   if(ticket!==generation||readToken()!==token)return;
   clearCard();text('error',timedOut?TEXT.timeout:err.status===429?TEXT.limited:[401,403,404,410].includes(err.status)?TEXT.unavailable:TEXT.failed);$('error').style.display='block';refresh.textContent=TEXT.retry;
@@ -222,7 +258,7 @@ copy.addEventListener('click',async()=>{
 save.addEventListener('click',async()=>{
  const ticket=generation,token=readyToken;if(!current(ticket))return;
  // The card link is a private credential, not the public referral link.
- const url=new URL(location.pathname,location.origin);url.hash='token='+token;
+ const url=new URL(location.pathname,location.origin);url.search=languageQuery;url.hash='token='+token;
  const link=url.href;clearManualCopy();const attempt=copyAttempt;
  try{await navigator.clipboard.writeText(link);if(current(ticket)&&attempt===copyAttempt)status.textContent=TEXT.saved;}
  catch{if(current(ticket)&&attempt===copyAttempt){savedLink.value=link;savedLink.hidden=false;savedLink.focus();savedLink.select();status.textContent=TEXT.saveManual;}}

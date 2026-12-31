@@ -6,7 +6,7 @@ const API='https://tmxdujzbhbygywxccoye.supabase.co/functions/v1/';
 const KEY='sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6';
 const DEADLINE=15000;
 const state={epoch:0,context:null,profile:null,phase:'loading',controller:null,link:null,cooldown:0,tick:null,gone:false};
-const messages={
+const arabic={
  invalid:'رابط التسجيل غير صالح أو يحتوي على بيانات متعارضة. اطلب الرابط الصحيح من المتجر.',
  loading:'جارٍ تحميل برنامج الولاء...',
  ready:'سجّل بياناتك للحصول على كارت الولاء الرقمي.',
@@ -27,6 +27,44 @@ const messages={
  copied:'تم نسخ رابط الكارت الخاص بك.',
  manualCopy:'النسخ التلقائي غير متاح. انسخ الرابط من الحقل الظاهر واحتفظ به لنفسك.'
 };
+const english={
+ invalid:'Invalid or conflicting registration details. Ask the store for a valid link.',
+ loading:'Loading the loyalty program…',
+ ready:'Enter your details to get your digital loyalty card.',
+ profileError:'Could not load the loyalty program. Check your connection and try again.',
+ unavailable:'This store is currently closed for registration. Please contact the store.',
+ uncertain:'We could not confirm your registration. You may already be a member. Check with the store before trying again. We will not resend your request automatically.',
+ duplicate:'This phone number is already registered here. Use your previous card link or ask the store for help. A phone number alone cannot unlock a card.',
+ completed:'You created a membership in this session. Use the card link you received. If you lost it, contact the store before registering again.',
+ reset:'Have you checked with the store? Continuing opens a new registration. It cannot cancel an existing membership or recover its link.',
+ name:'Enter a valid name of up to 120 characters.',
+ phone:'Enter 8 to 15 digits, including the country code if needed.',
+ email:'Check your email address or leave it blank.',
+ consent:'Agree to the store saving your membership details first.',
+ referral:'Invalid invitation. You can join without it.',
+ rejected:'Check your details. The invitation may be invalid or ineligible. Correct your details and try again manually.',
+ sending:'Creating your membership. Keep this page open until you see the result.',
+ success:'Your loyalty card is ready. Open it and keep the link private.',
+ copied:'Private card link copied.',
+ manualCopy:'Automatic copying is unavailable. Copy the link below and keep it private.'
+};
+let en=new URLSearchParams(location.search).get('lang')==='en';
+let messages=en?english:arabic;
+const t=(ar,eng)=>en?eng:ar;
+// Only localize fixed UI strings. Never store form values, credentials or merchant text.
+const labels=[];
+for(const attr of ['textContent','alt','aria-label']){
+ const key=attr==='textContent'?'data-en':'data-en-'+attr;
+ for(const el of document.querySelectorAll('['+key+']')){
+  const original=attr==='textContent'?el.textContent:el.getAttribute(attr);
+  labels.push(()=>{const value=t(original,el.getAttribute(key));if(attr==='textContent')el.textContent=value;else el.setAttribute(attr,value);});
+ }
+}
+function translate(){
+ document.documentElement.lang=t('ar','en');document.documentElement.dir=t('rtl','ltr');
+ $('languageToggle').textContent=t('English','العربية');$('languageToggle').lang=t('en','ar');
+ for(const update of labels)update();
+}
 function status(text,bad=false){$('status').textContent=text;$('status').className=bad?'error':'message';}
 function parseContext(){
  const p=new URLSearchParams(location.search),stores=p.getAll('store'),refs=p.getAll('ref');
@@ -66,11 +104,11 @@ function fieldError(id,message){
  error.hidden=false;error.textContent=message;
  status(messages.ready);input.focus();
 }
-const validationMessages={fullName:messages.name,phone:messages.phone,email:messages.email,consent:messages.consent};
+const validationKey={fullName:'name',phone:'phone',email:'email',consent:'consent'};
 $('form').addEventListener('invalid',event=>{
  event.preventDefault();
  const first=$('form').querySelector('input:invalid');
- if(first===event.target)fieldError(first.id,validationMessages[first.id]);
+ if(first===event.target)fieldError(first.id,messages[validationKey[first.id]]);
 },true);
 $('form').addEventListener('input',event=>{if(event.target===invalidField)clearFieldError();});
 function sync(){
@@ -78,8 +116,8 @@ function sync(){
  $('enrollSteps').hidden=!done&&!['ready','submitting'].includes(state.phase);
  $(done?'detailsStep':'cardStep').removeAttribute('aria-current');
  $(done?'cardStep':'detailsStep').setAttribute('aria-current','step');
- $('enrollTitle').textContent=done?'كارتك جاهز':'انضم لبرنامج الولاء';
- $('submit').textContent=state.phase==='submitting'?'جارٍ إنشاء كارتك…':'إنشاء كارت الولاء';
+ $('enrollTitle').textContent=done?t('كارتك جاهز','Your card is ready'):t('انضم لبرنامج الولاء','Join the loyalty program');
+ $('submit').textContent=state.phase==='submitting'?t('جارٍ إنشاء كارتك…','Creating your card…'):t('إنشاء كارت الولاء','Create my card');
  const editable=state.phase==='ready'&&Date.now()>=state.cooldown&&!state.gone;
  document.body.dataset.enrollmentState=state.phase;
  $('form').setAttribute('aria-busy',String(state.phase==='submitting'));
@@ -93,7 +131,7 @@ function sync(){
 }
 function clearPrivateView(){
  clearFieldError();$('enrollSteps').hidden=true;
- $('copyCard').disabled=false;$('copyCard').textContent='نسخ رابط الكارت الخاص';
+ $('copyCard').disabled=false;$('copyCard').textContent=t('نسخ رابط الكارت الخاص','Copy private card link');
  state.link=null;$('form').reset();$('result').hidden=true;$('openCard').removeAttribute('href');
  $('copyFallback').value='';$('copyFallback').hidden=true;$('resultStore').textContent='';
 }
@@ -121,7 +159,7 @@ const text=(value,max)=>typeof value==='string'?value.slice(0,max):'';
 function renderProfile(profile,epoch){
  if(!profile||typeof profile!=='object'||!text(profile.store_name,120).trim()||!['points','stamps','hybrid','none'].includes(profile.mode))throw Error('profile');
  const branding=profile.branding&&typeof profile.branding==='object'?profile.branding:{};
- clearBrand();$('storeName').textContent=text(profile.store_name,120);$('programName').textContent=text(branding.program_title,80)||'برنامج الولاء';$('store').textContent='عضويتك خاصة بـ '+text(profile.store_name,120);
+ clearBrand();$('storeName').textContent=text(profile.store_name,120);
  for(const [key,value] of [['--enroll-bg',branding.background_color],['--enroll-fg',branding.text_color],['--enroll-accent',branding.accent_color]])if(typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value))$('enrollmentBrand').style.setProperty(key,value);
  function image(id,value){
   if(typeof value!=='string'||value.length>2048)return;
@@ -130,10 +168,15 @@ function renderProfile(profile,epoch){
   }catch(_){}
  }
  image('enrollmentLogo',profile.logo_url);if(branding.layout==='cover')image('enrollmentCover',branding.cover_url);
+ renderRules(profile,branding);
+}
+function renderRules(profile,branding){
+ $('programName').textContent=text(branding.program_title,80)||t('برنامج الولاء','Loyalty program');
+ $('store').textContent=t('عضويتك خاصة بـ ','Membership at ')+text(profile.store_name,120);
  const rules=[],rate=Number(profile.points_rate),goal=Number(profile.stamps_required);
- if(['points','hybrid'].includes(profile.mode)&&Number.isFinite(rate)&&rate>0)rules.push('اكسب '+rate+' نقطة لكل وحدة من '+(text(profile.currency,12)||'عملة النشاط'));
- if(['stamps','hybrid'].includes(profile.mode)&&Number.isInteger(goal)&&goal>=2&&goal<=100)rules.push('اجمع '+goal+' ختم للحصول على '+(text(profile.stamp_reward,120)||'مكافأة'));
- $('modeSummary').textContent=rules.join(' · ')||'عضوية الولاء الرقمية';$('rewardSummary').textContent=text(branding.reward_text,180);$('rewardSummary').hidden=!$('rewardSummary').textContent;$('enrollmentBrand').hidden=false;
+ if(['points','hybrid'].includes(profile.mode)&&Number.isFinite(rate)&&rate>0)rules.push(t('اكسب '+rate+' نقطة لكل وحدة من ','Earn '+rate+' '+(rate===1?'point':'points')+' per unit of ')+(text(profile.currency,12)||t('عملة النشاط','store currency')));
+ if(['stamps','hybrid'].includes(profile.mode)&&Number.isInteger(goal)&&goal>=2&&goal<=100)rules.push(t('اجمع '+goal+' ختم للحصول على ','Collect '+goal+' stamps for ')+(text(profile.stamp_reward,120)||t('مكافأة','a reward')));
+ $('modeSummary').textContent=rules.join(' · ')||t('عضوية الولاء الرقمية','Digital loyalty membership');$('rewardSummary').textContent=text(branding.reward_text,180);$('rewardSummary').hidden=!$('rewardSummary').textContent;$('enrollmentBrand').hidden=false;
 }
 function blocked(context,reason){
  setMarker(context,reason);clearPrivateView();state.phase='blocked';$('registrationReviewText').textContent=reason==='duplicate'?messages.duplicate:reason==='completed'?messages.completed:messages.uncertain;
@@ -156,8 +199,10 @@ async function loadProfile(){
 function rateLimited(raw){
  const value=typeof raw==='number'&&Number.isFinite(raw)?raw:600;
  const seconds=Math.max(1,Math.min(3600,Math.ceil(value)));state.cooldown=Date.now()+seconds*1000;state.phase='ready';
- const tick=()=>{const remaining=Math.max(0,Math.ceil((state.cooldown-Date.now())/1000));status(remaining?'محاولات كثيرة. جرّب يدويًا بعد '+remaining+' ثانية.':'انتهت مهلة المحاولات. يمكنك المحاولة يدويًا.',remaining>0);sync();if(!remaining){clearInterval(state.tick);state.tick=null;}};
  tick();state.tick=setInterval(tick,1000);
+}
+function tick(){
+ const remaining=Math.max(0,Math.ceil((state.cooldown-Date.now())/1000));status(remaining?t('محاولات كثيرة. جرّب يدويًا بعد '+remaining+' ثانية.','Too many attempts. Try again manually in '+remaining+' seconds.'):t('انتهت مهلة المحاولات. يمكنك المحاولة يدويًا.','You can now try again manually.'),remaining>0);sync();if(!remaining){state.cooldown=0;clearInterval(state.tick);state.tick=null;}
 }
 $('form').addEventListener('submit',async event=>{
  event.preventDefault();
@@ -183,7 +228,7 @@ $('form').addEventListener('submit',async event=>{
   if(response.status===409){blocked(context,'duplicate');return;}
   if(response.status===429){setMarker(context,null);rateLimited(body?.retry_after);return;}
   if(!response.ok||body?.success!==true||typeof body.public_token!=='string'||!/^[a-f0-9]{32}$/i.test(body.public_token)){blocked(context,'uncertain');return;}
-  const url=new URL('card.html',location.href);url.hash='token='+body.public_token.toLowerCase();
+  const url=new URL('card.html',location.href);if(en)url.search='?lang=en';url.hash='token='+body.public_token.toLowerCase();
   setMarker(context,'completed');state.link=url.href;state.phase='complete';$('form').reset();$('openCard').href=state.link;$('resultStore').textContent=text(body.store_name,120)||text(state.profile.store_name,120);status(messages.success);sync();$('openCard').focus();
  }catch(_){if(epoch===state.epoch&&!state.gone)blocked(context,'uncertain');}
 });
@@ -206,14 +251,35 @@ $('resetRegistration').addEventListener('click',()=>{
 $('copyCard').addEventListener('click',async()=>{
  const link=state.link,epoch=state.epoch;if(state.phase!=='complete'||!link||state.gone)return;
  $('copyFallback').value='';$('copyFallback').hidden=true;
- $('copyCard').disabled=true;$('copyCard').textContent='جارٍ النسخ…';
- try{await navigator.clipboard.writeText(link);if(epoch===state.epoch&&!state.gone){status(messages.copied);$('copyCard').textContent='تم النسخ · نسخ مرة أخرى';}}
- catch(_){if(epoch===state.epoch&&!state.gone){$('copyCard').textContent='إعادة محاولة النسخ';$('copyFallback').value=link;$('copyFallback').hidden=false;$('copyFallback').focus();$('copyFallback').select();status(messages.manualCopy);}}
+ $('copyCard').disabled=true;$('copyCard').textContent=t('جارٍ النسخ…','Copying…');
+ try{await navigator.clipboard.writeText(link);if(epoch===state.epoch&&!state.gone){status(messages.copied);$('copyCard').textContent=t('تم النسخ · نسخ مرة أخرى','Copied · Copy again');}}
+ catch(_){if(epoch===state.epoch&&!state.gone){$('copyCard').textContent=t('إعادة محاولة النسخ','Try copying again');$('copyFallback').value=link;$('copyFallback').hidden=false;$('copyFallback').focus();$('copyFallback').select();status(messages.manualCopy);}}
  finally{if(epoch===state.epoch)$('copyCard').disabled=false;}
 });
 window.addEventListener('beforeunload',event=>{if(state.phase==='submitting'){event.preventDefault();event.returnValue='';}});
 window.addEventListener('pagehide',()=>{state.gone=true;state.epoch++;endRequest();clearInterval(state.tick);clearPrivateView();clearBrand();$('form').hidden=true;$('referralNotice').hidden=true;$('skipReferral').hidden=true;$('registrationReview').hidden=true;status('');});
 window.addEventListener('pageshow',event=>{if(event.persisted){state.phase='loading';void loadProfile();}});
 window.addEventListener('popstate',()=>{state.phase='loading';void loadProfile();});
+$('languageToggle').addEventListener('click',()=>{
+ if(state.gone||$('copyCard').disabled)return;
+ const key=Object.keys(messages).find(k=>messages[k]===$('status').textContent);
+ en=!en;messages=en?english:arabic;translate();
+ const url=new URL(location.href);
+ if(en)url.searchParams.set('lang','en');else url.searchParams.delete('lang');
+ history.replaceState(null,'',url.pathname+url.search+url.hash);
+ if(state.profile)renderRules(state.profile,state.profile.branding||{});
+ if(invalidField)$('fieldError').textContent=messages[validationKey[invalidField.id]];
+ if(key)$('status').textContent=messages[key];
+ if(state.phase==='blocked')$('registrationReviewText').textContent=$('status').textContent;
+ if(state.cooldown&&state.phase==='ready')tick();
+ $('copyCard').textContent=t('نسخ رابط الكارت الخاص','Copy private card link');
+ if(state.link){
+  const card=new URL(state.link);card.search=en?'?lang=en':'';
+  state.link=card.href;$('openCard').href=state.link;
+  if(!$('copyFallback').hidden)$('copyFallback').value=state.link;
+ }
+ sync();
+});
+translate();
 void loadProfile();
 })();

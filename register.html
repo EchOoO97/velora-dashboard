@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>Velora | تسجيل العضوية</title>
+<meta name="referrer" content="no-referrer"><title data-en="Velora | Join the loyalty program">Velora | تسجيل العضوية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="velora-ui.css">
 <style>
@@ -26,29 +26,31 @@
 .velora-entry :is(#store,#resultStore,.review-note,#status){overflow-wrap:anywhere}
 .velora-entry :is(#retryProfile,#resetRegistration,#openCard,#copyCard){min-height:46px}
 @media(max-width:450px){.velora-entry input:not([type=checkbox]){font-size:16px}}
+#languageToggle{margin:0;margin-inline-start:auto;font-size:14px;padding:8px 10px;background:#edf6f0;color:#18594e;border:1px solid #b2d6c7}
+@media(max-width:360px){.v-brandline .v-eyebrow{display:none}}
 </style>
 <script defer src="assets/enrollment.js"></script>
 </head>
 <body class="velora-ui velora-entry"><main>
-<div class="v-brandline"><span class="v-brandmark">V</span><div><div class="v-wordmark">Velora</div><div class="v-eyebrow">Loyalty made simple</div></div></div>
-<section id="enrollmentBrand" class="enrollment-brand" hidden><div class="enrollment-head"><img id="enrollmentLogo" alt="شعار النشاط" hidden><div><div id="storeName" class="enrollment-store"></div><div id="programName" class="enrollment-program"></div></div></div><img id="enrollmentCover" class="enrollment-cover" alt="غلاف برنامج الولاء" hidden><div id="modeSummary" class="enrollment-mode"></div><p id="rewardSummary" hidden></p></section>
-<div id="enrollSteps" hidden><span id="detailsStep"><b>١</b>بياناتك</span><i></i><span id="cardStep"><b>٢</b>كارتك</span></div>
+<div class="v-brandline"><span class="v-brandmark">V</span><div><div class="v-wordmark">Velora</div><div class="v-eyebrow">Loyalty made simple</div></div><button id="languageToggle" type="button" lang="en">English</button></div>
+<section id="enrollmentBrand" class="enrollment-brand" hidden><div class="enrollment-head"><img id="enrollmentLogo" alt="شعار النشاط" data-en-alt="Store logo" hidden><div><div id="storeName" class="enrollment-store"></div><div id="programName" class="enrollment-program"></div></div></div><img id="enrollmentCover" class="enrollment-cover" alt="غلاف برنامج الولاء" data-en-alt="Loyalty program cover" hidden><div id="modeSummary" class="enrollment-mode"></div><p id="rewardSummary" hidden></p></section>
+<div id="enrollSteps" hidden><span id="detailsStep"><b data-en="1">١</b><span data-en="Your details">بياناتك</span></span><i></i><span id="cardStep"><b data-en="2">٢</b><span data-en="Your card">كارتك</span></span></div>
 <h1 id="enrollTitle">انضم لبرنامج الولاء</h1><p id="store" class="hint"></p>
 <p id="status" role="status" aria-live="polite" class="message"></p>
-<button id="retryProfile" type="button" hidden>إعادة تحميل بيانات النشاط</button>
-<div id="referralNotice" class="hint" hidden>أنت بتسجل من رابط دعوة صديق. المكافأة لصاحب الدعوة بعد عملية شراء مؤهلة ومراجعة المتجر.</div>
-<button id="skipReferral" type="button" hidden>التسجيل بدون الدعوة</button>
+<button id="retryProfile" type="button" hidden data-en="Reload store details">إعادة تحميل بيانات النشاط</button>
+<div id="referralNotice" class="hint" hidden data-en="A friend invited you. They can earn a reward after you make a qualifying purchase and the store reviews it.">أنت بتسجل من رابط دعوة صديق. المكافأة لصاحب الدعوة بعد عملية شراء مؤهلة ومراجعة المتجر.</div>
+<button id="skipReferral" type="button" hidden data-en="Join without the invitation">التسجيل بدون الدعوة</button>
 <form id="form" hidden>
 <p id="fieldError" role="alert" hidden></p>
-<label for="fullName">الاسم</label><input id="fullName" required maxlength="120" autocomplete="name">
-<label for="phone">رقم الهاتف</label><input id="phone" type="tel" inputmode="tel" required maxlength="24" autocomplete="tel" dir="ltr">
-<label for="email">البريد الإلكتروني (اختياري)</label><input id="email" type="email" maxlength="254" autocomplete="email" dir="ltr">
-<label class="consent"><input id="consent" type="checkbox" required><span>أوافق على حفظ بيانات العضوية لدى المتجر لتقديم برنامج الولاء، ويمكنني التواصل مع المتجر لتعديلها أو طلب حذفها.</span></label>
+<label for="fullName" data-en="Name">الاسم</label><input id="fullName" dir="auto" required maxlength="120" autocomplete="name">
+<label for="phone" data-en="Phone number">رقم الهاتف</label><input id="phone" type="tel" inputmode="tel" required maxlength="24" autocomplete="tel" dir="ltr">
+<label for="email" data-en="Email (optional)">البريد الإلكتروني (اختياري)</label><input id="email" type="email" maxlength="254" autocomplete="email" dir="ltr">
+<label class="consent"><input id="consent" type="checkbox" required><span data-en="I agree that the store can save my membership details to run its loyalty program. I can contact the store to change them or request deletion.">أوافق على حفظ بيانات العضوية لدى المتجر لتقديم برنامج الولاء، ويمكنني التواصل مع المتجر لتعديلها أو طلب حذفها.</span></label>
 <button id="submit" type="submit">إنشاء كارت الولاء</button>
 </form>
-<section id="registrationReview" class="review-note" hidden aria-labelledby="reviewHeading"><h2 id="reviewHeading" tabindex="-1">راجع حالة التسجيل أولًا</h2><p id="registrationReviewText" class="hint"></p><button id="resetRegistration" type="button">راجعت المتجر — فتح نموذج جديد</button><p class="hint">هذه الخطوة لا تسترجع رابط كارت موجود، ولا تلغي عضوية سابقة.</p></section>
+<section id="registrationReview" class="review-note" hidden aria-labelledby="reviewHeading"><h2 id="reviewHeading" tabindex="-1" data-en="Check your registration first">راجع حالة التسجيل أولًا</h2><p id="registrationReviewText" class="hint"></p><button id="resetRegistration" type="button" data-en="I checked with the store. Open a new form">راجعت المتجر — فتح نموذج جديد</button><p class="hint" data-en="This will neither recover an existing card link nor cancel a membership.">هذه الخطوة لا تسترجع رابط كارت موجود، ولا تلغي عضوية سابقة.</p></section>
 <section id="result" hidden><h2 id="resultStore"></h2>
-<ol><li>انسخ رابط الكارت واحفظه في ملاحظاتك.</li><li>افتح الكارت واضغط «عرض QR للكاشير».</li><li>بعد ما الكاشير يعتمد العملية، اضغط «تحديث الكارت بعد المسح».</li></ol>
-<p class="hint">رابط الكارت خاص بك. لا تنشره أو تشاركه علنًا.</p><a class="action" id="openCard" rel="noreferrer">افتح كارتك</a> <button id="copyCard" type="button">نسخ رابط الكارت الخاص</button><input id="copyFallback" readonly hidden dir="ltr" aria-label="رابط الكارت الخاص للنسخ اليدوي"></section>
+<ol><li data-en="Copy your private card link and save it somewhere safe.">انسخ رابط الكارت واحفظه في ملاحظاتك.</li><li data-en="Open your card and tap “Show QR to cashier”.">افتح الكارت واضغط «عرض QR للكاشير».</li><li data-en="Once the cashier confirms, tap “Refresh card after scan”.">بعد ما الكاشير يعتمد العملية، اضغط «تحديث الكارت بعد المسح».</li></ol>
+<p class="hint" data-en="Keep your card link private. Do not post or share it publicly.">رابط الكارت خاص بك. لا تنشره أو تشاركه علنًا.</p><a class="action" id="openCard" rel="noreferrer" data-en="Open your card">افتح كارتك</a> <button id="copyCard" type="button">نسخ رابط الكارت الخاص</button><input id="copyFallback" readonly hidden dir="ltr" aria-label="رابط الكارت الخاص للنسخ اليدوي" data-en-aria-label="Private card link for manual copying"></section>
 <noscript>فعّل JavaScript لتحميل برنامج الولاء والتسجيل.</noscript>
 </main></body></html>

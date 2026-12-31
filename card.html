@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#18382f"><title>كارت الولاء | Velora</title>
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#18382f"><title data-en="Loyalty card | Velora">كارت الولاء | Velora</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="velora-ui.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -115,39 +115,41 @@ body.velora-member{background:radial-gradient(ellipse at top,#20362f,#0c1413 55%
  #scanDialog{padding:12px 10px}
 }
 @media(prefers-reduced-motion:reduce){.velora-member .spinner{animation:none}}
+#languageToggle{color:inherit;border:1px solid #759689;background:transparent;border-radius:12px;font:inherit;font-size:14px;padding:6px 12px;min-height:44px;cursor:pointer}
+#languageToggle:focus-visible{outline:3px solid #a0f5cf;outline-offset:2px}
 </style></head>
 <body class="velora-ui velora-member"><main class="wrap">
-<header class="top"><div class="brand"><div class="mark">V</div>VELORA</div><div class="powered">POWERED LOYALTY</div></header>
+<header class="top"><div class="brand"><div class="mark">V</div>VELORA</div><button id="languageToggle" type="button" lang="en">English</button></header>
 <dialog id="scanDialog" aria-labelledby="scanTitle">
-<h2 id="scanTitle">اعرض الرمز للكاشير</h2>
+<h2 id="scanTitle" data-en="Show this QR to the cashier">اعرض الرمز للكاشير</h2>
 <div id="scanSlot"></div>
-<p>الرمز خاص بعضويتك. اقفل الشاشة بعد المسح.</p>
-<button id="scanRefresh" type="button">تحديث الكارت بعد المسح</button>
-<button id="closeScan" type="button" autofocus>الرجوع للكارت</button>
+<p data-en="This code is private. Close this screen after scanning.">الرمز خاص بعضويتك. اقفل الشاشة بعد المسح.</p>
+<button id="scanRefresh" type="button" data-en="Refresh card after scan">تحديث الكارت بعد المسح</button>
+<button id="closeScan" type="button" autofocus data-en="Back to card">الرجوع للكارت</button>
 </dialog>
-<div id="loading" class="loading"><div class="spinner"></div>جارٍ تحميل كارت الولاء...</div>
-<section id="card" class="card" aria-label="كارت الولاء" hidden>
+<div id="loading" class="loading"><div class="spinner"></div><span data-en="Loading your card…">جارٍ تحميل كارت الولاء...</span></div>
+<section id="card" class="card" aria-label="كارت الولاء" data-en-aria-label="Loyalty card" hidden>
 <div class="head">
  <div id="headerBalance" class="header-balance"><span id="headerBalanceLabel">POINTS</span><strong id="headerBalanceValue">0</strong></div>
- <div class="head-brand"><div id="fallback" class="fallback">V</div><img id="logo" class="logo" alt="شعار النشاط" hidden><div class="head-brand-text"><div id="store" class="store"></div><div class="sub" id="programTitle">LOYALTY MEMBER CARD</div></div></div>
+ <div class="head-brand"><div id="fallback" class="fallback">V</div><img id="logo" class="logo" alt="شعار النشاط" data-en-alt="Store logo" hidden><div class="head-brand-text"><div id="store" class="store"></div><div class="sub" id="programTitle">LOYALTY MEMBER CARD</div></div></div>
 </div>
-<img id="cardCover" class="v-card-cover" alt="غلاف برنامج الولاء" hidden>
+<img id="cardCover" class="v-card-cover" alt="غلاف برنامج الولاء" data-en-alt="Loyalty program cover" hidden>
 <div id="cardCoverFallback" class="v-cover-fallback" aria-hidden="true"></div>
-<div id="tierPanel" class="v-tier-panel" hidden><div class="v-tier-top"><span>مستوى العضوية</span><strong id="tierLevel" class="v-tier-badge"></strong></div><div id="tierNext" class="v-tier-next"></div></div>
-<section id="walletSummary" class="wallet-summary" aria-label="ملخص برنامج الولاء">
+<div id="tierPanel" class="v-tier-panel" hidden><div class="v-tier-top"><span data-en="Membership tier">مستوى العضوية</span><strong id="tierLevel" class="v-tier-badge"></strong></div><div id="tierNext" class="v-tier-next"></div></div>
+<section id="walletSummary" class="wallet-summary" aria-label="ملخص برنامج الولاء" data-en-aria-label="Loyalty summary">
  <div class="wallet-summary-item"><span id="summaryProgressLabel" class="wallet-summary-label">PROGRESS</span><strong id="summaryProgress">—</strong></div>
  <div id="summaryValueColumn" class="wallet-summary-item"><span class="wallet-summary-label">VALUE</span><strong id="summaryValue">—</strong></div>
  <div class="wallet-summary-item"><span class="wallet-summary-label">REWARD</span><strong id="summaryReward">—</strong></div>
 </section>
-<div class="member-identification"><span class="label">بطاقة عضوية</span><strong id="customer" class="customer"></strong></div>
-<div class="points" id="memberPoints"><div><small>رصيد نقاطك الحالي</small><div><span id="points" class="number"></span> <b>نقطة</b></div></div><div class="star" aria-hidden="true">&#9733;</div></div>
+<div class="member-identification"><span class="label" data-en="Member">بطاقة عضوية</span><strong id="customer" class="customer"></strong></div>
+<div class="points" id="memberPoints"><div><small data-en="Your current balance">رصيد نقاطك الحالي</small><div><span id="points" class="number"></span> <b data-en="points">نقطة</b></div></div><div class="star" aria-hidden="true">&#9733;</div></div>
 <div id="customRewardText" class="v-custom-reward" hidden></div>
-<section id="stampProgress" class="notice" hidden><b>برنامج الأختام</b><div id="stampCount" class="v-balance"></div><div id="stampReward"></div><div id="stampGrid" class="v-stamp-grid" aria-hidden="true"></div><progress id="stampBar" aria-describedby="stampReward" aria-label="برنامج الأختام" value="0" max="1"></progress></section>
+<section id="stampProgress" class="notice" hidden><b data-en="Stamp rewards">برنامج الأختام</b><div id="stampCount" class="v-balance"></div><div id="stampReward"></div><div id="stampGrid" class="v-stamp-grid" aria-hidden="true"></div><progress id="stampBar" aria-describedby="stampReward" aria-label="برنامج الأختام" data-en-aria-label="Stamp rewards" value="0" max="1"></progress></section>
 <div id="legacyPointsNotice" class="v-legacy-points" hidden></div>
-<section id="qrPanel" class="qr" hidden><b>كارت العضوية الخاص بك</b><p>اعرض هذا الرمز عند الكاشير للتعرف على عضويتك</p><div id="qrcode" aria-live="polite"></div><div class="footqr">احتفظ بهذا الرمز ولا تشاركه علنًا</div></section>
-<section id="creditPanel" class="notice" hidden><b>Cashback &middot; رصيد الخصومات</b><div id="creditBalance" class="v-balance"></div><div id="creditHint"></div></section>
-<section id="referralPanel" class="notice" hidden><b>ادعُ أصحابك</b><p id="referralText"></p><button id="copyReferral" type="button" class="copy-referral">نسخ رابط الدعوة</button><input id="referralLink" readonly hidden aria-label="رابط الدعوة" class="copy-value"><div id="referralStatus" role="status"></div></section>
-<div class="meta"><div>رقم العضوية<strong id="serial"></strong></div><div>نوع الكارت<strong>WEB MEMBER</strong></div></div>
+<section id="qrPanel" class="qr" hidden><b data-en="Your membership card">كارت العضوية الخاص بك</b><p data-en="Show this code to the cashier to identify your membership.">اعرض هذا الرمز عند الكاشير للتعرف على عضويتك</p><div id="qrcode" aria-live="polite"></div><div class="footqr" data-en="Keep this code private. Never share it publicly.">احتفظ بهذا الرمز ولا تشاركه علنًا</div></section>
+<section id="creditPanel" class="notice" hidden><b data-en="Cashback · Store credit">Cashback &middot; رصيد الخصومات</b><div id="creditBalance" class="v-balance"></div><div id="creditHint"></div></section>
+<section id="referralPanel" class="notice" hidden><b data-en="Invite friends">ادعُ أصحابك</b><p id="referralText"></p><button id="copyReferral" type="button" class="copy-referral" data-en="Copy invitation link">نسخ رابط الدعوة</button><input id="referralLink" readonly hidden aria-label="رابط الدعوة" data-en-aria-label="Invitation link" class="copy-value"><div id="referralStatus" role="status"></div></section>
+<div class="meta"><div><span data-en="Member number">رقم العضوية</span><strong id="serial"></strong></div><div><span data-en="Card type">نوع الكارت</span><strong>WEB MEMBER</strong></div></div>
 </section>
 <div id="error" class="error"></div><div id="notice" class="notice" hidden>اضغط تحديث الرصيد بعد اعتماد الفاتورة. لا يمكن إضافة النقاط من صفحة العميل.</div>
 <footer class="footer">Powered by <b>VELORA</b> &middot; Loyalty made simple</footer><noscript>فعّل JavaScript لعرض كارت الولاء.</noscript></main>
