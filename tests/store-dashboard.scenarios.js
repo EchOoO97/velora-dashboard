@@ -327,6 +327,8 @@
     const marks=demo.querySelector('.v-studio-stamp-marks');
     assert(marks.hidden===(qa.mode==='wallet-designer-points'||qa.mode==='designer-hybrid'),'bounded stamp grid only for small stamp goals');
     if(!marks.hidden)assert(marks.children.length===bar.max&&marks.querySelectorAll('.earned').length===bar.value,'stamp marks match actual configured threshold');
+    const mark=editor.querySelector('#brandingStampMark');assert(mark&&mark.disabled===(qa.mode==='wallet-designer-points')&&mark.value==='check','default mark and points-only control');
+    if(!mark.disabled){mark.value='heart';mark.dispatchEvent(new Event('change',{bubbles:true}));if(!marks.hidden)assert([...marks.querySelectorAll('.earned')].every(e=>e.textContent==='♥'),'merchant mark preview');}
     assert(!root.querySelector('.v-preview-logo-fallback').hidden&&getComputedStyle(root.querySelector('.v-preview-logo')).display==='none','logo fallback without a broken image');
     if(qa.mode==='designer-min'){
      assert(counter.querySelector('strong').textContent==='1'&&summary.textContent.includes('1 / 2 ختم')&&bar.max===2&&bar.value===1&&valueColumn.hidden,'minimum goal never overflows');
@@ -357,6 +359,7 @@
      dialog.querySelectorAll('button')[1].click();
      await wait(()=>calls('card-branding').some(c=>c.body.action==='save'));
      const saved=calls('card-branding').find(c=>c.body.action==='save').body;
+     assert(saved.stamp_mark==='heart','explicit save includes selected stamp artwork');
      assert(saved.store_id==='store-a'&&saved.program_title==='QA Club'&&saved.reward_text==='مكافأة خاصة'&&saved.layout==='cover','save retains branded content and tenant');
      assert(saved.logo_url==='https://qa.invalid/logo.png'&&saved.cover_url==='https://qa.invalid/cover.png'&&saved.background_color==='#18382f','palette save preserves new image URLs');
     }

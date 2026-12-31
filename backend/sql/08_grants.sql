@@ -261,3 +261,6 @@ GRANT SELECT, DELETE ON public.notification_drafts TO authenticated;
 GRANT INSERT (id,store_id,title,message,mode,branch_id,radius_m,interval_days,send_time,revision),
  UPDATE (title,message,mode,branch_id,radius_m,interval_days,send_time,revision)
  ON public.notification_drafts TO authenticated;
+
+REVOKE ALL ON FUNCTION public.save_store_card_branding_v3(uuid,uuid,text,text,text,text,text,text,text,text,numeric,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.save_store_card_branding_v3(uuid,uuid,text,text,text,text,text,text,text,text,numeric,text) TO service_role;

@@ -38,7 +38,10 @@ try{
  assert(c.get('summaryValueColumn').hidden&&c.get('summaryReward').textContent==='QA coffee'&&c.get('walletSummary').classList.contains('stamps-mode'),'stamp reward not fake money');
  assert(c.get('notice').textContent.includes('تحديث الأختام')&&!c.get('notice').textContent.includes('تحديث الرصيد'),'stamp-only cashier instruction');
  checks.push('stamps-only card uses stamp count and reward without money');
- c.qa.card.points_enabled=true;c.qa.card.points_balance=120;await reload(c);assert(visible(c,'memberPoints')&&visible(c,'stampProgress'),'hybrid');assert(c.get('stampGrid').children.length===5,'duplicate stamps on reload');checks.push('hybrid refresh does not duplicate stamp marks');
+ c.qa.card.points_enabled=true;c.qa.card.points_balance=120;await reload(c);assert(visible(c,'memberPoints')&&visible(c,'stampProgress'),'hybrid');assert(c.get('stampGrid').children.length===5,'duplicate stamps on reload');c.qa.card.branding={stamp_mark:'heart'};await reload(c);assert([...c.get('stampGrid').querySelectorAll('.earned')].every(e=>e.textContent==='♥'),'saved heart marks appear on earned stamps');
+ c.qa.card.branding={stamp_mark:'<img src=x onerror=alert(1)>'};await reload(c);assert([...c.get('stampGrid').querySelectorAll('.earned')].every(e=>e.textContent==='✓')&&!c.get('stampGrid').querySelector('img'),'invalid mark falls back to check');
+ c.qa.card.branding=null;await reload(c);assert(c.get('stampGrid').querySelector('.earned').textContent==='✓','legacy branding fallback');
+ checks.push('hybrid refresh does not duplicate stamp marks');
  assert(c.get('headerBalanceLabel').textContent==='POINTS'&&!c.get('summaryValueColumn').hidden&&c.get('summaryReward').textContent.includes('QA coffee'),'hybrid shows points and stamp reward');
  assert(c.get('notice').textContent.includes('تحديث الرصيد والأختام'),'hybrid cashier instruction');
  checks.push('hybrid header and reward retain both programs');

@@ -76,6 +76,16 @@ const firstCard=await req('/functions/v1/get-customer-card',{public_token:public
 expect(firstCard,200,'First web card');assert.equal(firstCard.body.card?.points_balance,0);
 const customer=firstCard.body.card?.customer_id;assert.match(customer||'',uuid);checks++;
 await checkActivity(true,false,false,false);
+const brandingBase={action:'save',store_id:a,program_title:'QA Club',logo_url:'',cover_url:'',background_color:'#123d35',text_color:'#ffffff',accent_color:'#edc785',reward_text:'QA gift',layout:'classic',value_per_point:null};
+const brandingSave=body=>req('/functions/v1/card-branding',body,anon,token);
+expect(await brandingSave({...brandingBase,stamp_mark:'heart'}),200,'Save brand stamp artwork');
+expect(await brandingSave({...brandingBase,store_id:b,stamp_mark:'star'}),403,'Deny foreign artwork save');
+expect(await brandingSave({...brandingBase,stamp_mark:'<img>'}),400,'Reject non-allowlisted artwork');
+const savedBrand=await req('/functions/v1/get-customer-card',{public_token:publicToken},anon);
+expect(savedBrand,200,'Customer reads artwork');
+assert.equal(savedBrand.body.card.branding.stamp_mark,'heart');assert.equal(savedBrand.body.card.points_balance,0);checks+=2;
+expect(await brandingSave(brandingBase),200,'Legacy v2 branding save');
+assert.equal(sql("SELECT stamp_mark FROM velora_private.card_branding WHERE store_id="+q(a)),'heart','legacy save preserves new artwork');checks++;
 const saleData={store_id:a,customer_id:customer,amount:25,reference_number:'QA-LOCAL-ONLY-001',request_id:randomUUID()};
 const firstSale=await req('/functions/v1/record-sale-transaction',saleData,anon,token);
 expect(firstSale,200,'Authenticated sale');assert.equal(firstSale.body.success,true);
@@ -137,6 +147,7 @@ const earnedCard=await req('/functions/v1/get-customer-card',{public_token:publi
 expect(earnedCard,200,'Stamp card after visits');
 assert.equal(Number(earnedCard.body.card?.stamps?.balance),3,'three earned stamps missing');
 assert.equal(earnedCard.body.card?.points_balance,30,'stamps must not spend old points');
+assert.equal(earnedCard.body.card?.branding?.stamp_mark,'heart','stamp earning preserves merchant artwork');
 checks+=2;
 await checkActivity(true,true,true,false);
 const stampRedeem=await req('/functions/v1/stamp-loyalty',

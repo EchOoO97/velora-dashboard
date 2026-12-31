@@ -228,3 +228,7 @@ Baseline [a280e04](https://github.com/EchOoO97/velora-dashboard/commit/a280e04ee
 
 ## 2026-12-31 — Merchant cover crop and upload acceptance
 Baseline [8b50daa](https://github.com/EchOoO97/velora-dashboard/commit/8b50daaeaeabb3a9348c569da29b7984efaedad9) all four workflows passed (PG 53015769596, Edge 53015769605, smoke 53015769603, cashier 53015769597). New local cover crop UI produces 1300×500 encoded image; explicit scoped upload then explicit save; invalid or failed upload does not replace previous URL. Mock browser scenario inspects real encoded pixels at four viewport sizes. No schema changes, new provider activation, production or live data. New CI pending. Custom stamp artwork persistence still open.
+
+
+## 2026-12-31 — Persistent stamp artwork candidate
+Baseline [5537929](https://github.com/EchOoO97/velora-dashboard/commit/5537929e59c00e2069949c6c28dbc45f73a7566a) all four workflows passed. Added fixed artwork enum, versioned service-only branding save, additive clean-snapshot field/check, unapplied upgrade review SQL, merchant selection and customer card rendering, compatibility fallback and real local Edge/Chrome regression cases. Existing v1/v2 saves preserve stamp mark; no loyalty calculation changes. New CI pending. No live schema changes or provider activation. Migration candidate requires approved isolated restore/rollout; CLI migration generation and hosted advisor run not performed.

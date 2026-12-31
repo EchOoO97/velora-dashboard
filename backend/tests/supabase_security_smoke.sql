@@ -12,7 +12,7 @@ BEGIN
  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname IN ('public','velora_private') AND p.prokind='f'
  AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e');
- IF v_funcs<>79 THEN RAISE EXCEPTION 'Expected 79 application functions, got %',v_funcs;END IF;
+ IF v_funcs<>80 THEN RAISE EXCEPTION 'Expected 80 application functions, got %',v_funcs;END IF;
  SELECT count(*) INTO v_policies
  FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','velora_private');
@@ -74,5 +74,9 @@ BEGIN
     OR NOT has_column_privilege('service_role','velora_private.issued_receipts','voided_at','UPDATE')
     OR has_column_privilege('service_role','velora_private.issued_receipts','amount','UPDATE')
  THEN RAISE EXCEPTION 'Unexpected issued receipt privileges'; END IF;
- RAISE NOTICE 'PASS local Supabase: 35 tables, 79 functions, 28 RLS policies, 0 exposed private tables, no unsafe sale grants, no user data';
+ IF has_function_privilege('anon','public.save_store_card_branding_v3(uuid,uuid,text,text,text,text,text,text,text,text,numeric,text)','EXECUTE')
+ OR has_function_privilege('authenticated','public.save_store_card_branding_v3(uuid,uuid,text,text,text,text,text,text,text,text,numeric,text)','EXECUTE')
+ OR NOT has_function_privilege('service_role','public.save_store_card_branding_v3(uuid,uuid,text,text,text,text,text,text,text,text,numeric,text)','EXECUTE')
+ THEN RAISE EXCEPTION 'Unexpected branding artwork privileges'; END IF;
+ RAISE NOTICE 'PASS local Supabase: 35 tables, 80 functions, 28 RLS policies, 0 exposed private tables, no unsafe sale grants, no user data';
 END $audit$;

@@ -753,3 +753,20 @@ BEGIN
   'pending_sale',pending_sale,'linked_stamp',pending_stamp,'linked_credit_spend',pending_credit);
 END; $function$;
 REVOKE ALL ON FUNCTION velora_private.void_paid_receipt(uuid,text,numeric) FROM PUBLIC,anon,authenticated,service_role;
+
+-- public.save_store_card_branding_v3(p_store_id uuid, p_actor_id uuid, p_title text, p_logo text, p_cover text, p_background text, p_text text, p_accent text, p_reward text, p_layout text, p_value_per_point numeric, p_stamp_mark text)
+CREATE OR REPLACE FUNCTION public.save_store_card_branding_v3(p_store_id uuid, p_actor_id uuid, p_title text, p_logo text, p_cover text, p_background text, p_text text, p_accent text, p_reward text, p_layout text, p_value_per_point numeric, p_stamp_mark text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY INVOKER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ IF p_stamp_mark IS NULL OR p_stamp_mark NOT IN ('check','star','heart','coffee') THEN
+  RAISE EXCEPTION 'Invalid stamp artwork' USING ERRCODE='22023';
+ END IF;
+ PERFORM public.save_store_card_branding_v2(p_store_id,p_actor_id,p_title,p_logo,p_cover,p_background,p_text,p_accent,p_reward,p_layout,p_value_per_point);
+ UPDATE velora_private.card_branding SET stamp_mark=p_stamp_mark,updated_at=now() WHERE store_id=p_store_id;
+ RETURN public.get_store_card_branding(p_store_id,p_actor_id);
+END;$function$
+;

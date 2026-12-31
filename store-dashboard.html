@@ -933,6 +933,9 @@ const views={
   const [d,mode]=await Promise.all([call("card-branding",{action:"get"}),call("stamp-loyalty",{action:"state"})]),b=d.branding||{};
   host.replaceChildren(node("div",{className:"v-studio-heading"},node("div",{},node("small",{text:"CARD STUDIO"}),node("h3",{text:"صمّم كارت الولاء"})),node("span",{className:"v-studio-store",text:store.name})),notice("خصص كارت النشاط بدون تغيير أرصدة العملاء أو قواعد الولاء. التعديلات تظهر عند فتح الكارت من جديد. ارفع اللوجو والغلاف من جهازك أو استخدم رابط HTTPS. الصور عامة لعرضها على كروت العملاء؛ لا ترفع بيانات شخصية أو ملفات سرية."));
   const title=input("text",{maxLength:80,value:b.program_title||"",placeholder:"Coffee Club"}),logo=input("url",{maxLength:2048,value:b.logo_url||"",placeholder:"https://.../logo.png"}),cover=input("url",{maxLength:2048,value:b.cover_url||"",placeholder:"https://.../cover.jpg"}),bg=input("color",{value:b.background_color||"#18382f"}),fg=input("color",{value:b.text_color||"#ffffff"}),accent=input("color",{value:b.accent_color||"#e8bd71"}),reward=input("text",{maxLength:180,value:b.reward_text||"",placeholder:"رسالة للعميل عن المكافآت"}),layout=select([["classic","كلاسيكي"],["cover","غلاف مصور"]],b.layout||"classic"),pointValue=input("number",{min:"0.000001",max:"1000",step:"0.000001",value:b.points_value_egp_per_point??"",placeholder:"0.10"});
+  const marks={check:"✓",star:"★",heart:"♥",coffee:"☕"};
+  const stampMark=select([["check","✓ علامة صح"],["star","★ نجمة"],["heart","♥ قلب"],["coffee","☕ فنجان"]],Object.hasOwn(marks,b.stamp_mark)?b.stamp_mark:"check");
+  stampMark.id="brandingStampMark";stampMark.disabled=!mode.enabled;
   const photo=node("img",{className:"v-preview-cover",alt:"غلاف الكارت",hidden:true}),
    coverFallback=node("div",{className:"v-preview-cover-fallback",text:(Array.from(store.name||"V")[0]||"V").toLocaleUpperCase()}),
    brandImg=node("img",{className:"v-preview-logo",alt:"لوجو النشاط",hidden:true}),
@@ -973,7 +976,7 @@ const views={
   const luminance=hex=>{const rgb=hex.match(/[a-f0-9]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]};
   const contrast=node("div",{className:"notice",role:"status"});
   const draftStatus=node("p",{className:"v-studio-status",role:"status",id:"brandingDraftStatus"});
-  const snapshot=()=>[title.value.trim(),logo.value.trim(),cover.value.trim(),bg.value,fg.value,accent.value,reward.value.trim(),layout.value,pointValue.value.trim()];
+  const snapshot=()=>[title.value.trim(),logo.value.trim(),cover.value.trim(),bg.value,fg.value,accent.value,reward.value.trim(),layout.value,pointValue.value.trim(),stampMark.value];
   const initial=JSON.stringify(snapshot());
   function syncDraft(){const changed=JSON.stringify(snapshot())!==initial;draftStatus.textContent=changed?"تعديلات غير محفوظة — تظهر في المعاينة فقط.":"التصميم مطابق للإعدادات المحفوظة.";draftStatus.dataset.dirty=String(changed);}
   const step=(number,label)=>node("h3",{className:"v-studio-step"},node("span",{text:number}),label);
@@ -1012,7 +1015,7 @@ const views={
    stampSummary.hidden=!mode.enabled;stampBar.hidden=!validGoal;
    stampMarks.hidden=!mode.enabled||!validGoal||goal>12;
    stampMarks.replaceChildren();
-   if(!stampMarks.hidden)for(let i=0;i<goal;i++)stampMarks.append(node("span",{className:i<count?"earned":"",text:i<count?"✓":i===goal-1?"★":String(i+1)}));
+   if(!stampMarks.hidden)for(let i=0;i<goal;i++)stampMarks.append(node("span",{className:i<count?"earned":"",text:i<count?marks[stampMark.value]:i===goal-1?"★":"·"}));
    stampMarks.setAttribute("aria-label",stampText);
    if(validGoal){stampBar.max=goal;stampBar.value=count}
    stampLabel.textContent=validGoal?(hybrid?stampText+" · ":"")+"باقي "+(goal-count)+" للحصول على "+(mode.reward_name||"مكافأة المتجر"):stampText;
@@ -1027,7 +1030,7 @@ const views={
    syncDraft();
   }
   function syncImages(){image(brandImg,logo.value||d.default_logo);image(photo,layout.value==="cover"?cover.value:"");syncDraft();}
-  [title,bg,fg,accent,reward,pointValue].forEach(x=>x.addEventListener("input",sync));[logo,cover,layout].forEach(x=>x.addEventListener("change",syncImages));[logo,cover].forEach(x=>x.addEventListener("input",syncDraft));
+  [title,bg,fg,accent,reward,pointValue].forEach(x=>x.addEventListener("input",sync));stampMark.addEventListener("change",sync);[logo,cover,layout].forEach(x=>x.addEventListener("change",syncImages));[logo,cover].forEach(x=>x.addEventListener("input",syncDraft));
   const stampsOnly=!!mode.enabled&&!mode.points_enabled;
   pointValue.disabled=stampsOnly;
   sync();syncImages();
@@ -1123,7 +1126,7 @@ const views={
    });
    return node("div",{className:"v-upload-field"+(isCover?" v-cover-upload":"")},field(kind==="logo"?"رفع اللوجو من الجهاز":"رفع الغلاف من الجهاز",file),isCover?cropPanel:null,upload,status,button("إزالة الصورة من التصميم",()=>{if(uploading)return;clearLocal();target.value="";syncImages();status.textContent="تمت إزالة الرابط من المعاينة. احفظ التصميم لتطبيق التعديل."}));
   }
-  form(fields,[step("02","هوية النشاط والصور"),field("اسم برنامج الولاء",title),uploadField("logo",logo),field("أو رابط اللوجو (اختياري)",logo),field("شكل الكارت",layout),uploadField("cover",cover),field("أو رابط الغلاف (اختياري)",cover),node("div",{className:"v-brand-colors"},field("الخلفية",bg),field("النص",fg),field("اللون المميز",accent)),step("03","المكافأة وتطبيق التصميم"),field("رسالة المكافأة (اختياري)",reward),field("قيمة كل نقطة بالجنيه المصري عند الاستبدال (اختياري)",pointValue),notice(stampsOnly?"نظام النشاط الحالي أختام فقط؛ قيمة النقطة مخفية ومقفولة في المعاينة. القيمة القديمة محفوظة لو رجعت لنظام نقاط لاحقًا.":"مثال: 0.10 جنيه لكل نقطة يعني 500 نقطة قيمتها المرجعية 50 جنيه. ده عرض لقيمة المكافآت فقط، مش رصيد نقدي أو خصم تلقائي. اتركها فارغة لو مفيش اتفاق على التحويل."),draftStatus],"حفظ تصميم الكارت",async()=>{if(uploading||coverPreparing)throw Error("انتظر انتهاء تجهيز أو رفع الصورة أولًا.");if(coverPending)throw Error("ارفع الغلاف الجديد أو ألغِ اختياره قبل حفظ التصميم.");if(!await confirmDesign())return;if(!host.isConnected||current?.id!==store.id)return;await call("card-branding",{action:"save",program_title:title.value.trim(),logo_url:logo.value.trim(),cover_url:cover.value.trim(),background_color:bg.value,text_color:fg.value,accent_color:accent.value,reward_text:reward.value.trim(),layout:layout.value,value_per_point:pointValue.value.trim()===""?null:pointValue.value.trim()});await reload()});
+  form(fields,[step("02","هوية النشاط والصور"),field("اسم برنامج الولاء",title),uploadField("logo",logo),field("أو رابط اللوجو (اختياري)",logo),field("شكل الكارت",layout),uploadField("cover",cover),field("أو رابط الغلاف (اختياري)",cover),node("div",{className:"v-brand-colors"},field("الخلفية",bg),field("النص",fg),field("اللون المميز",accent)),step("03","المكافأة وتطبيق التصميم"),field("شكل الختم المكتسب",stampMark),notice(mode.enabled?"شكل الختم للعرض فقط، ولا يغيّر عدد الأختام أو المكافأة.":"فعّل برنامج الأختام من إعدادات الولاء لتخصيص شكل الختم."),field("رسالة المكافأة (اختياري)",reward),field("قيمة كل نقطة بالجنيه المصري عند الاستبدال (اختياري)",pointValue),notice(stampsOnly?"نظام النشاط الحالي أختام فقط؛ قيمة النقطة مخفية ومقفولة في المعاينة. القيمة القديمة محفوظة لو رجعت لنظام نقاط لاحقًا.":"مثال: 0.10 جنيه لكل نقطة يعني 500 نقطة قيمتها المرجعية 50 جنيه. ده عرض لقيمة المكافآت فقط، مش رصيد نقدي أو خصم تلقائي. اتركها فارغة لو مفيش اتفاق على التحويل."),draftStatus],"حفظ تصميم الكارت",async()=>{if(uploading||coverPreparing)throw Error("انتظر انتهاء تجهيز أو رفع الصورة أولًا.");if(coverPending)throw Error("ارفع الغلاف الجديد أو ألغِ اختياره قبل حفظ التصميم.");if(!await confirmDesign())return;if(!host.isConnected||current?.id!==store.id)return;await call("card-branding",{action:"save",program_title:title.value.trim(),logo_url:logo.value.trim(),cover_url:cover.value.trim(),background_color:bg.value,text_color:fg.value,accent_color:accent.value,reward_text:reward.value.trim(),layout:layout.value,value_per_point:pointValue.value.trim()===""?null:pointValue.value.trim(),stamp_mark:stampMark.value});await reload()});
   fields.prepend(step("01","اختار ألوان البراند"),notice("اختار مجموعة أو عدّل كل لون بنفسك. اللوجو والغلاف والمكافآت هيفضلوا زي ما هم لحد ما تغيّرهم."),palettes,
    button("رجوع للألوان المحفوظة",()=>{[bg.value,fg.value,accent.value]=savedColors;sync()}));
   function confirmDesign(){

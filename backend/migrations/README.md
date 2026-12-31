@@ -11,3 +11,6 @@ The PostgreSQL 17 clean-install CI runs the report with empty and synthetic roll
 
 ## After upgrade
 On an approved isolated restored copy with the current schema, run the same read-only command using `backend/migrations/post-upgrade-receipt-audit.sql`. This reports normalized source collisions, missing/foreign VL-code claims, paid total mismatch, source-voided receipts requiring settlement and wrong reversal links. A pending void is not necessarily corruption; route to authorized review. Missing tables or fields fail closed; never substitute zeros. This does not repair balances or authorize an upgrade.
+
+## Stamp artwork additive upgrade candidate
+`supabase/changes/optional-stamp-artwork-review.sql` is an unapplied review candidate using the repository's existing changes convention (not a generated Supabase CLI migration). Requires v2 branding RPC and private table. First run on approved isolated restored copy; verify grants, existing rows and backup/restore, then deploy updated Edge before frontend. Roll back application to old version first; old saves preserve stamp artwork. Do not drop the column to roll back UI. Clean snapshot separately includes new column/RPC. No hosted SQL has been run.

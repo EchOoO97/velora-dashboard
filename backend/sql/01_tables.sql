@@ -189,7 +189,8 @@ CREATE TABLE IF NOT EXISTS "velora_private"."card_branding" (
   "reward_text" text DEFAULT ''::text NOT NULL,
   "layout" text DEFAULT 'classic'::text NOT NULL,
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "points_value_egp_per_point" numeric(12,6)
+  "points_value_egp_per_point" numeric(12,6),
+  "stamp_mark" text DEFAULT 'check'::text NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS "velora_private"."card_recovery_codes" (

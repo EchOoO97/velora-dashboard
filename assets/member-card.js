@@ -177,8 +177,10 @@ function render(d,ticket,token){
   }else{
    text('summaryReward',st.reward_name?t('أختام أيضًا: ','Stamp reward: ')+st.reward_name:t('نقاط وأختام','Points and stamps'));
   }
+  const marks={check:'✓',star:'★',heart:'♥',coffee:'☕'};
+  const mark=Object.hasOwn(marks,d.branding?.stamp_mark)?marks[d.branding.stamp_mark]:'✓';
   $('stampGrid').hidden=goal>20;
-  if(goal<=20)$('stampGrid').replaceChildren(...Array.from({length:goal},(_,i)=>{const e=document.createElement('span');e.className='v-stamp'+(i<count?' earned':'');e.textContent=i<count?'✓':i===goal-1?'★':'·';return e;}));
+  if(goal<=20)$('stampGrid').replaceChildren(...Array.from({length:goal},(_,i)=>{const e=document.createElement('span');e.className='v-stamp'+(i<count?' earned':'');e.textContent=i<count?mark:i===goal-1?'★':'·';return e;}));
   $('stampProgress').hidden=false;
  }
  const cb=d.cashback;
