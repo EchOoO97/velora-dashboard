@@ -134,6 +134,40 @@
       assert(!document.querySelector('a[href*="card.html#token="]'),'private URL removed after store switch');
      }
     }
+   }else if(qa.mode==='loyalty-reconciliation'){
+    nav('transactions');
+    await wait(()=>textButton('إلغاء'));
+    const root=$('sectionContent'),panel=root.querySelector('details'),f=panel.querySelector('form');
+    const [code,reason]=f.querySelectorAll('input'),writes=()=>calls('cancel-sale-transaction');
+    panel.open=true;
+    const receipt='VL-'+'B'.repeat(32);
+    reason.value='  مراجعة الإيصال  ';code.value='VL-123';
+    submit(f);await wait(()=>f.querySelector('.error').textContent);
+    assert(!writes().length,'invalid receipt never submitted');
+    code.value=receipt.toLowerCase();window.confirm=()=>false;submit(f);await tick();
+    assert(!writes().length,'dismissed confirmation has no effect');
+    window.confirm=()=>true;qa.pause='cancel-sale-transaction';submit(f);await wait(()=>qa.hold);submit(f);
+    assert(writes().length===1&&$('storeChooser').disabled,'pending settlement locked');
+    const request=writes()[0].body;
+    assert(request.store_id==='store-a'&&request.verification_code===receipt&&!request.transaction_id&&request.reason==='مراجعة الإيصال','standalone settlement scoped and normalized');
+    qa.hold();await wait(()=>panel.textContent.includes('تمت تسوية الإيصال'));
+    assert(!code.value&&!reason.value&&panel.textContent.includes('رصيد الخصم المسترد '+(2.5).toLocaleString('ar-EG')),'private fields cleared and credited amount shown');
+    qa.replay=true;code.value=receipt;reason.value='مراجعة الإيصال';submit(f);
+    await wait(()=>panel.textContent.includes('دون تغيير إضافي'));qa.replay=false;
+    textButton('إلغاء').click();
+    const cancel=textButton('تأكيد الإلغاء الكامل').form;
+    cancel.querySelector('input').value='إلغاء كامل';submit(cancel);
+    await wait(()=>root.textContent.includes('تم تأكيد إلغاء الفاتورة'));
+    assert(writes().length===3&&writes()[2].body.transaction_id==='qa-sale'&&!writes()[2].body.verification_code&&root.textContent.includes('الأختام المعكوسة '+(1).toLocaleString('ar-EG')),'sale action separate and stamp reversal shown');
+    assert(!root.textContent.includes('A'.repeat(32))&&!root.textContent.includes(receipt)&&document.documentElement.scrollWidth<=innerWidth+1,'masked codes and responsive layout');
+    nav('settings');await wait(()=>textButton('سجل الأختام'));textButton('سجل الأختام').click();
+    await wait(()=>root.textContent.includes('عكس ختم'));textButton('Cashback').click();
+    await wait(()=>root.textContent.includes('استرداد خصم'));
+    assert(!root.textContent.includes('A'.repeat(32)),'history masks receipt code');
+    nav('transactions');await wait(()=>textButton('مراجعة التسوية'));
+    const stale=textButton('مراجعة التسوية').form;
+    stale.querySelector('input').value=receipt;changeStore('store-b');await tick();
+    assert(!stale.isConnected&&!root.querySelector('input'),'store switch removes receipt inputs');
    }else if(['loyalty-points','loyalty-stamps','loyalty-hybrid'].includes(qa.mode)){
     nav('settings');
     await wait(()=>document.querySelectorAll('#sectionContent input[name="loyaltyMode"]').length===3);

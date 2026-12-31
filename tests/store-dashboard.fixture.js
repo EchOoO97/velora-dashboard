@@ -22,6 +22,17 @@
   if(name==='create-reward')return qa.failWrite?{error:{message:'Rejected fixture write'}}:{data:{success:true}};
   if(name==='card-branding')return {data:{success:true,branding:{program_title:'QA Club',logo_url:'',cover_url:'',background_color:'#F3E7DF',text_color:'#30211F',accent_color:'#BD8653',reward_text:'مكافأة خاصة',layout:'cover',points_value_egp_per_point:'0.10'},default_logo:''}};
   if(name==='get-loyalty-settings')return {data:{success:true,active_program:qa.loyaltyMode==='stamps'?null:{id:'qa-program',name:'QA Points',currency:'EGP',points_per_currency:2}}};
+  if(mode==='loyalty-reconciliation'){
+   const event={reference_number:'VL-'+'A'.repeat(32),created_at:'2026-12-01T10:00:00Z',customer_name:'QA'};
+   if(name==='list-transactions')return {data:{success:true,transactions:[{...event,id:'qa-sale',amount:100,points_earned:20,status:qa.cancelled?'cancelled':'completed'}]}};
+   if(name==='cancel-sale-transaction'){
+    if(body.transaction_id)qa.cancelled=true;
+    return {data:{success:true,points_reversed:body.transaction_id?20:0,cashback_reversed:body.transaction_id?5:0,stamps_reversed:1,cashback_refunded:2.5,replayed:!!qa.replay}};
+   }
+   if(name==='stamp-loyalty'&&body.action==='history')return {data:{success:true,events:[{...event,event_type:'reverse_earn',delta:-1}]}};
+   if(name==='cashback-loyalty'&&body.action==='state')return {data:{success:true,enabled:true,rate:5}};
+   if(name==='cashback-loyalty'&&body.action==='history')return {data:{success:true,events:[{...event,kind:'reverse_spend',delta:2.5}]}};
+  }
   if(name==='stamp-loyalty'){
    if(body.action==='mode'){qa.loyaltyMode=body.mode;return {data:{success:true,mode:body.mode}};}
    if(body.action==='state')return {data:{success:true,enabled:qa.loyaltyMode!=='points',points_enabled:qa.loyaltyMode!=='stamps',stamps_required:qa.mode==='designer-min'?2:qa.mode==='designer-hybrid'?100:8,reward_name:'حلاقة مجانية'}};

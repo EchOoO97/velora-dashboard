@@ -180,6 +180,7 @@ const names={home:"نظرة عامة",launch:"تجهيز النشاط",branches:
 const roleText=r=>({owner:"صاحب المتجر",admin:"مدير المتجر",cashier:"كاشير"}[r]||r);
 const statusText=s=>({active:"نشط",inactive:"موقوف",blocked:"محظور",disabled:"معطل",completed:"مكتملة",pending:"معلقة",cancelled:"ملغاة"}[s]||s);
 const fmt=n=>n==null?"—":Number(n).toLocaleString("ar-EG");
+const receiptLabel=v=>/^VL-[A-F0-9]{32}$/i.test(v)?"VL-…"+v.slice(-6):v;
 const date=v=>v?new Date(v).toLocaleString("ar-EG"):"—";
 function node(tag,props={},...children){
  const e=document.createElement(tag);
@@ -779,14 +780,46 @@ const views={
   form(host,[field("من تاريخ",start),field("حتى تاريخ (شامل)",end)],"عرض التقرير",report);host.append(result);await report();
  },
  async transactions(host,call){
-  host.replaceChildren(node("h3",{text:"المعاملات"}),notice("إلغاء الفاتورة الكاملة يعكس نقاطها ورصيد Cashback المكتسب منها، إذا كان الرصيد كافيًا. لا ينفذ رد الأموال في نظام الدفع. الحالات المرتبطة بمكافآت أخرى تحتاج مراجعة."));
+  host.replaceChildren(node("h3",{text:"المعاملات"}),notice("ألغِ الإيصال الموثق في نظام البيع أولًا. إلغاء الفاتورة هنا يعكس النقاط ورصيد الخصم المكتسب والختم المرتبط بها، ويعيد رصيد الخصم المستخدم عند استيفاء الشروط. استرداد الأموال يتم خارج Velora."));
+  const outcome=(d,title)=>node("div",{className:"notice",role:"status",text:[
+   d.replayed?"تمت التسوية من قبل دون تغيير إضافي":title,
+   "النقاط المعكوسة "+fmt(d.points_reversed),"رصيد الخصم المعكوس "+fmt(d.cashback_reversed),
+   "الأختام المعكوسة "+fmt(d.stamps_reversed),"رصيد الخصم المسترد "+fmt(d.cashback_refunded)
+  ].join(" · ")});
+  const standalone=node("details",{},node("summary",{text:"تسوية ختم أو خصم بدون فاتورة بيع"}),
+   notice("لإيصال مُلغى من مصدره، بدون عملية بيع مسجلة في Velora. لو له فاتورة بيع، استخدم زر إلغاء بجانبها."));
+  const code=input("text",{required:true,dir:"ltr",placeholder:"VL-…",autocomplete:"off",spellcheck:false,maxLength:35});
+  const explanation=input("text",{required:true,minLength:3,maxLength:200,autocomplete:"off"});
+  const settlement=node("div");
+  form(standalone,[field("رمز التحقق من الإيصال",code),field("سبب التسوية",explanation)],"مراجعة التسوية",async()=>{
+   settlement.replaceChildren();
+   const verification_code=code.value.trim().toUpperCase(),reason=explanation.value.trim();
+   if(!/^VL-[A-F0-9]{32}$/.test(verification_code))throw Error("أدخل رمز VL- كاملًا كما يظهر على الإيصال.");
+   if(reason.length<3||/VL-[A-F0-9]{32}/i.test(reason))throw Error("اكتب سببًا من ٣ أحرف على الأقل دون رمز الإيصال.");
+   if(!confirm("هل تؤكد عكس الختم وإعادة رصيد الخصم المستخدم حسب سجل الإيصال المنتهي بـ "+verification_code.slice(-6)+"؟"))return;
+   const d=await call("cancel-sale-transaction",{verification_code,reason});
+   code.value=explanation.value="";
+   settlement.replaceChildren(outcome(d,"تمت تسوية الإيصال"));
+  });
+  standalone.append(settlement);
+  host.append(standalone);
   const result=node("div"),detail=node("div"),status=select([["","كل الحالات"],["completed","مكتملة"],["pending","معلقة"],["cancelled","ملغاة"]],"");
   let revision=0;
   const load=async(page=1)=>{const v=++revision;detail.replaceChildren();const d=await call("list-transactions",{page,limit:20,...(status.value?{status:status.value}:{})});if(v!==revision)return;
-  result.replaceChildren(table(["الفاتورة","العميل","الفرع","القيمة","النقاط","الحالة","التاريخ","الإجراء"],(d.transactions||[]).map(r=>[r.reference_number,r.customers?.full_name||r.customer_id,r.store_branches?.name||"بدون فرع",fmt(r.amount),fmt(r.points_earned),statusText(r.status),date(r.created_at),r.status==="completed"?button("إلغاء",()=>review(r,page,v)):"—"])));pagination(result,d.pagination,load)};
-  function review(r,page,v){if(v!==revision)return;detail.replaceChildren(node("h3",{text:"مراجعة إلغاء الفاتورة"}),notice("رقم الإيصال: "+r.reference_number+" · القيمة: "+fmt(r.amount)+" · النقاط المكتسبة: "+fmt(r.points_earned)));
-    const reason=input("text",{required:true,minLength:3,maxLength:200,placeholder:"سبب الإلغاء أو المرتجع"});
-    form(detail,[field("سبب الإلغاء",reason)],"تأكيد الإلغاء الكامل",async()=>{if(v!==revision)throw Error("حدّث قائمة المعاملات أولًا.");if(!confirm("هل تؤكد إلغاء الفاتورة بالكامل؟ لا يمكن التراجع عن هذا الإجراء من الواجهة."))return;const d=await call("cancel-sale-transaction",{transaction_id:r.id,reason:reason.value.trim()});await load(page);detail.replaceChildren(notice("تم تأكيد إلغاء الفاتورة · النقاط المعكوسة: "+fmt(d.points_reversed)+" · رصيد الخصم المعكوس: "+d.cashback_reversed));});
+  result.replaceChildren(table(["الفاتورة","العميل","الفرع","القيمة","النقاط","الحالة","التاريخ","الإجراء"],(d.transactions||[]).map(r=>[receiptLabel(r.reference_number),r.customers?.full_name||r.customer_id,r.store_branches?.name||"بدون فرع",fmt(r.amount),fmt(r.points_earned),statusText(r.status),date(r.created_at),r.status==="completed"?button("إلغاء",()=>review(r,page,v)):"—"])));pagination(result,d.pagination,load)};
+  function review(r,page,v){if(v!==revision)return;detail.replaceChildren(node("h3",{text:"مراجعة إلغاء الفاتورة"}),notice("رقم الإيصال: "+receiptLabel(r.reference_number)+" · القيمة: "+fmt(r.amount)+" · النقاط المكتسبة: "+fmt(r.points_earned)));
+    const reason=input("text",{required:true,minLength:3,maxLength:200,placeholder:"سبب الإلغاء أو المرتجع",autocomplete:"off"});
+    form(detail,[field("سبب الإلغاء",reason)],"تأكيد الإلغاء الكامل",async()=>{
+     if(v!==revision)throw Error("حدّث قائمة المعاملات أولًا.");
+     if(reason.value.trim().length<3||/VL-[A-F0-9]{32}/i.test(reason.value))throw Error("اكتب سببًا من ٣ أحرف على الأقل دون رمز الإيصال.");
+     if(!confirm("هل تؤكد إلغاء الفاتورة بالكامل؟ لا يمكن التراجع عن هذا الإجراء من الواجهة."))return;
+     const d=await call("cancel-sale-transaction",{transaction_id:r.id,reason:reason.value.trim()});
+     if(v!==revision)return;
+     const message=outcome(d,"تم تأكيد إلغاء الفاتورة");
+     const refresh=load(page);
+     detail.replaceChildren(message);
+     try{await refresh}catch{if(message.isConnected){result.replaceChildren();detail.append(notice("تعذر تحديث السجل بعد الإلغاء. أعد عرض المعاملات."));}}
+    });
     detail.append(button("رجوع",()=>detail.replaceChildren()));
   }
   host.append(node("div",{className:"toolbar"},status,button("عرض",()=>load())),result,detail);await load();
@@ -1105,7 +1138,7 @@ function stampPreview(target,reward,storeName){
    if(active==="stamps"){
   host.append(node("h3",{text:"سجل عمليات الأختام"}));
   const stampHistory=node("div");host.append(stampHistory);
-  async function loadStampHistory(page=1){const d=await call("stamp-loyalty",{action:"history",page,limit:20});stampHistory.replaceChildren(table(["التاريخ","العميل","العملية","الأختام","الإيصال أو المكافأة"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.event_type==="earn"?"إضافة":"استبدال",fmt(r.delta),r.reference_number||r.reward_name])));pagination(stampHistory,d.pagination,loadStampHistory)}
+  async function loadStampHistory(page=1){const d=await call("stamp-loyalty",{action:"history",page,limit:20});stampHistory.replaceChildren(table(["التاريخ","العميل","العملية","الأختام","الإيصال أو المكافأة"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.event_type==="earn"?"إضافة":r.event_type==="reverse_earn"?"عكس ختم":r.event_type==="redeem"?"استبدال":"—",fmt(r.delta),receiptLabel(r.reference_number)||r.reward_name])));pagination(stampHistory,d.pagination,loadStampHistory)}
   await loadStampHistory();
     return;
    }
@@ -1121,7 +1154,7 @@ function stampPreview(target,reward,storeName){
   const cb=await call("cashback-loyalty",{action:"state"}),cbEnabled=input("checkbox",{checked:!!cb.enabled}),cbRate=input("number",{required:true,min:0.01,max:100,step:0.01,value:String(cb.rate??5)});
   form(host,[node("label",{className:"field"},cbEnabled,node("span",{text:"تفعيل اكتساب رصيد الخصم"})),field("نسبة Cashback (%)",cbRate)],"حفظ إعدادات Cashback",async()=>{const rate=Number(cbRate.value);if(!confirm("تأكيد تغيير نسبة رصيد الخصم للمبيعات القادمة؟"))return;await call("cashback-loyalty",{action:"settings",enabled:cbEnabled.checked,rate});await reload()});
   const creditHistory=node("div");host.append(node("h3",{text:"سجل رصيد الخصومات"}),creditHistory);
-  async function loadCreditHistory(page=1){const d=await call("cashback-loyalty",{action:"history",page,limit:20});creditHistory.replaceChildren(table(["التاريخ","العميل","العملية","القيمة","الإيصال"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.kind==="earn"?"اكتساب":r.kind==="reverse_earn"?"عكس اكتساب":"خصم",Number(r.delta).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2}),r.reference_number||"—"])));pagination(creditHistory,d.pagination,loadCreditHistory)}
+  async function loadCreditHistory(page=1){const d=await call("cashback-loyalty",{action:"history",page,limit:20});creditHistory.replaceChildren(table(["التاريخ","العميل","العملية","القيمة","الإيصال"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.kind==="earn"?"اكتساب":r.kind==="reverse_earn"?"عكس اكتساب":r.kind==="reverse_spend"?"استرداد خصم":r.kind==="spend"?"خصم":"—",Number(r.delta).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2}),receiptLabel(r.reference_number)||"—"])));pagination(creditHistory,d.pagination,loadCreditHistory)}
   await loadCreditHistory();
     return;
    }
