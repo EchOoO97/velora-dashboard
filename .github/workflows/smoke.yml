@@ -22,6 +22,24 @@ jobs:
           npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund
           node tests/qr/browser.mjs
           node tests/retention-browser.mjs
+  standalone-ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build isolated test pages
+        env:
+          VERCEL_ENV: preview
+          VELORA_STAGING_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_qa_staging_build
+          VELORA_STAGING_APP_ORIGIN: https://velora-staging.example.invalid
+        run: node scripts/build-static.mjs
+      - name: Read Arabic and English synthetic invoices with local Tesseract
+        run: |
+          npm ci --prefix tests/ocr --ignore-scripts --no-audit --no-fund
+          node tests/ocr/standalone.mjs
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 5
