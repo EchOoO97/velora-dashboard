@@ -17,6 +17,7 @@ Query.prototype.update=function(payload){this.payload=payload;return this};
 Query.prototype.then=function(resolve,reject){return this.execute().then(resolve,reject)};
 Query.prototype.execute=async function(){
  qa.log.push({table:this.name,filters:this.filters,range:[this.start,this.end],columns:this.columns,write:!!this.payload});
+ if(qa.failCount===this.name&&this.options.head)return {error:{message:'Count unavailable'}};
  if(qa.delayTable===this.name){qa.delayTable=null;await new Promise(r=>qa.hold=r)}
  let rows=(tables[this.name]||[]).filter(row=>this.filters.every(f=>f.type==='in'?f.v.includes(row[f.k]):
  f.type==='is'?row[f.k]===f.v:f.type==='gt'?Date.parse(row[f.k])>Date.parse(f.v):

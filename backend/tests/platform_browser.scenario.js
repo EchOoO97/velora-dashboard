@@ -25,7 +25,13 @@
   checks.push('premium platform fits current viewport');
   await nav('stores');
   await wait(()=>q('#content').textContent.includes('QA Actual Platform Store'));
-  checks.push('real platform store registry data is visible');
+  const row=all('tbody tr').find(el=>el.textContent.includes('QA Actual Platform Store'));
+  row.querySelector('button').click();
+  await wait(()=>q('#usageMetrics'));
+  all('#content button').find(el=>el.textContent==='عرض الاستخدام').click();
+  await wait(()=>all('#usageMetrics dd').length===4);
+  assert(all('#usageMetrics dd').every(el=>el.textContent===(0).toLocaleString('ar-EG')),'Expected exact empty activity counts for the new store');
+  checks.push('real platform store registry and scoped activity counts are visible');
   await nav('subscriptions');
   assert(q('#heading').textContent==='الاتفاقات الخاصة','Private agreement page unavailable');
   assert(!q('#content').textContent.includes('اختر باقة'),'No public subscription packages');

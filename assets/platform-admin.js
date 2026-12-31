@@ -55,6 +55,37 @@ function disclosure(title,...children){return el('details',{className:'panel sec
 async function data(query){const r=await query;if(r.error)throw Error(r.error.message||'تعذر تحميل البيانات.');return r.data;}
 async function rpc(name,args){const r=await data(sb.rpc(name,args));if(!r?.success)throw Error('لم يتم تأكيد العملية.');return r;}
 async function count(name,storeId,status){let q=sb.from(name).select('id',{count:'exact',head:true}).eq('store_id',storeId);if(status)q=q.eq(...status);const r=await q;if(r.error)throw Error(r.error.message);return r.count??0;}
+function usagePanel(storeId,alive){
+ const region=el('div',{id:'usageMetrics','aria-live':'polite'});
+ const refresh=button('عرض الاستخدام',load);
+ refresh.setAttribute('aria-controls',region.id);
+ async function load(){
+  if(!alive())return;
+  const end=Date.now(),start=new Date(end-30*86400000).toISOString(),until=new Date(end).toISOString();
+  const definitions=[
+   ['الفروع النشطة','store_branches',q=>q.eq('is_active',true)],
+   ['أعضاء الفريق النشطون بما فيهم المالك','store_members',q=>q.eq('status','active')],
+   ['الكاشير ضمن الفريق النشط','store_members',q=>q.eq('status','active').eq('role','cashier')],
+   ['فواتير مكتملة في آخر ٣٠ يومًا','transactions',q=>q.eq('status','completed').gt('created_at',start).lte('created_at',until)]
+  ];
+  region.setAttribute('aria-busy','true');
+  region.replaceChildren(el('p',{role:'status',text:'جارٍ تحميل الاستخدام...'}));
+  const readings=await Promise.allSettled(definitions.map(async([,table,filter])=>{
+   const result=await filter(sb.from(table).select('id',{count:'exact',head:true}).eq('store_id',storeId));
+   if(result.error||!Number.isSafeInteger(result.count)||result.count<0)throw Error();
+   return result.count;
+  }));
+  if(!alive())return;
+  const partial=readings.some(r=>r.status==='rejected');
+  const values=el('dl',{className:'key-values'},definitions.map(([label],i)=>
+   el('div',{},el('dt',{text:label}),el('dd',{text:readings[i].status==='fulfilled'?fmt(readings[i].value):'غير متاح'}))));
+  region.replaceChildren(values,el('p',{className:'muted',text:'وقت القياس بتوقيت القاهرة: '+date(until)}));
+  if(partial)region.append(notice('تعذر تحميل بعض الأرقام. أعد المحاولة لتحديث الاستخدام.'));
+  refresh.textContent=partial?'إعادة تحميل الاستخدام':'تحديث الاستخدام';
+  region.setAttribute('aria-busy','false');
+ }
+ return card('استخدام النشاط',refresh,region);
+}
 function effectiveAgreement(row,now=Date.now()){
  if(!['active','trial'].includes(row.status))return row.status;
  if(row.ends_at&&Date.parse(row.ends_at)<=now)return 'expired';
@@ -190,7 +221,7 @@ const views={
   }
   host.append(card('ملف النشاط',el('dl',{className:'key-values'},el('div',{},el('dt',{text:'اسم النشاط'}),el('dd',{text:store.name})),el('div',{},el('dt',{text:'المعرف'}),el('dd',{text:store.slug})),el('div',{},el('dt',{text:'تاريخ الإضافة · القاهرة'}),el('dd',{text:date(store.created_at)})),el('div',{},el('dt',{text:'الحالة'}),el('dd',{},badge(store.status)))),controls));
   const counters=el('div'),agreement=card('الاتفاق الخاص'),program=card('برنامج النقاط المسجل');host.append(counters,el('div',{className:'columns section'},agreement,program));
-  const actions=card('الوصول إلى سجلات النشاط',el('div',{className:'toolbar'},...['customers','wallet','transactions','rewards','programs'].map(key=>button(titles[key],()=>render(key,{scope:store})))));host.append(actions);
+  const actions=card('الوصول إلى سجلات النشاط',el('div',{className:'toolbar'},...['customers','wallet','transactions','rewards','programs'].map(key=>button(titles[key],()=>render(key,{scope:store})))));host.append(actions,usagePanel(store.id,ctx.alive));
   if(store.status==='active'){
    const reg=new URL('register.html',document.baseURI);reg.searchParams.set('store',store.slug);
    const poster=new URL('registration-qr.html',document.baseURI);poster.searchParams.set('store',store.slug);poster.searchParams.set('name',store.name);

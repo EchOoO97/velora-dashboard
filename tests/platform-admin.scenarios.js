@@ -32,6 +32,18 @@
   byText('التالي').click();await wait(()=>all('tbody tr').length===5);assert(byText('التالي').disabled,'last page disabled');checks.push('pagination 30 plus 5, correct last-page control');
   const search=q('input[type=search]');search.value='No such store';q('.filters').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await wait(()=>!!q('.empty'));assert(!q('tbody'),'empty search');checks.push('empty search is explicit, not a fake count');
   search.value='QA Coffee';q('.filters').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await wait(()=>all('tbody tr').length===1);byText('عرض النشاط').click();await wait(()=>!!q('.key-values')&&all('.stat').length===4);assert(q('#heading').textContent==='QA Coffee','profile heading');checks.push('consolidated merchant profile and counts');
+  const storeId=window.__qa.tables.stores[0].id,otherId=window.__qa.tables.stores[1].id;
+  window.__qa.tables.store_members=[{store_id:storeId,role:'owner',status:'active'},{store_id:storeId,role:'cashier',status:'active'},
+   {store_id:storeId,role:'cashier',status:'blocked'},{store_id:otherId,role:'cashier',status:'active'}];
+  window.__qa.tables.store_branches=[{store_id:storeId,is_active:true},{store_id:otherId,is_active:true}];
+  window.__qa.failCount='store_branches';byText('عرض الاستخدام').click();
+  await wait(()=>byText('إعادة تحميل الاستخدام'));
+  const readings=()=>all('#usageMetrics dd').map(item=>item.textContent);
+  assert(readings()[0]==='غير متاح'&&readings()[1]===(2).toLocaleString('ar-EG')&&readings()[2]===(1).toLocaleString('ar-EG'),'partial usage and scoped team');
+  window.__qa.failCount=null;byText('إعادة تحميل الاستخدام').click();
+  await wait(()=>byText('تحديث الاستخدام'));
+  assert(readings()[0]===(1).toLocaleString('ar-EG')&&readings().length===4&&document.documentElement.scrollWidth<=innerWidth+1,'usage retry and layout');
+  checks.push('scoped activity counts and partial read recovery');
   byText('العملاء',q('#content')).click();await wait(()=>!!q('.scope')&&!!q('tbody'));assert(q('tbody').textContent.includes('QA Member One')&&!q('tbody').textContent.includes('QA Member Two'),'store scope');assert(window.__qa.log.filter(x=>x.table==='customers').at(-1).filters.some(f=>f.k==='store_id'),'server query filter');checks.push('merchant customer query remains scoped');
   byText('كل الأنشطة').click();await wait(()=>all('tbody tr').length===2);assert(!q('.scope'),'scope reset');checks.push('all-merchant reset removes the filter');
   await nav('subscriptions');
