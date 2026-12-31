@@ -16,6 +16,10 @@ async function open(extra='',slug){
  assert(!qa.errors.length,qa.errors.join('; '));
 }
 function fill(){q('fullName').value='QA Member';q('phone').value='+201000000001';q('email').value='qa@example.invalid';q('consent').checked=true}
+function assertScrubbed(){
+ assert(q('form').hidden&&!q('fullName').value&&!q('phone').value&&!q('email').value&&!q('consent').checked,'review state retains form data');
+ assert(!q('openCard').hasAttribute('href')&&!q('copyFallback').value&&q('result').hidden,'review state retains private card');
+}
 function submit(){q('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))}
 try{
  await wait(()=>phase()==='ready');
@@ -53,13 +57,32 @@ try{
  await open();fill();qa.nextSignup={status:404};submit();await wait(()=>phase()==='profile-error');assert(q('form').hidden&&!q('retryProfile').hidden&&!marker(),'unavailable store');
  assert(q('enrollmentBrand').hidden&&!q('storeName').textContent&&!q('fullName').value&&!q('phone').value&&!q('consent').checked&&document.activeElement===q('retryProfile'),'unavailable registration clears identity and focuses retry');
  q('retryProfile').click();await wait(()=>phase()==='ready');assert(document.activeElement===q('fullName'),'retry keyboard focus');checks.push('unavailable store locks signup until profile retry succeeds');
- await open();fill();qa.nextSignup={status:409};submit();await wait(()=>phase()==='blocked');assert(!q('registrationReview').hidden&&!q('openCard').hasAttribute('href'),'duplicate contact');submit();assert(signupCalls().length===1,'duplicate replay');checks.push('existing phone never returns a private card or automatically retries');
+ await open();fill();qa.nextSignup={status:409};submit();await wait(()=>phase()==='blocked');assert(!q('registrationReview').hidden&&!q('openCard').hasAttribute('href'),'duplicate contact');assertScrubbed();submit();assert(signupCalls().length===1,'duplicate replay');checks.push('existing phone never returns a private card or automatically retries');
  await open();fill();qa.nextSignup={status:429,body:{retry_after:1}};submit();await wait(()=>phase()==='ready'&&q('submit').disabled);submit();assert(signupCalls().length===1,'cooldown bypass');await wait(()=>!q('submit').disabled);assert(signupCalls().length===1,'auto retry');checks.push('rate-limit countdown requires a fresh manual submission');
  await open();fill();qa.nextSignup={status:429,body:{retry_after:'<script>NaN</script>'}};submit();await wait(()=>signupCalls().length===1&&phase()==='ready');assert(q('submit').disabled&&!q('status').textContent.includes('NaN')&&!q('status').textContent.includes('<script>'),'retry metadata');checks.push('malformed retry metadata cannot inject text or unlock immediately');
  await open();fill();qa.nextSignup={network:true};submit();await wait(()=>phase()==='blocked');assert(marker()&&noSecret(marker()),'uncertain marker');const writes=signupCalls().length;dispatchEvent(new PopStateEvent('popstate'));await wait(()=>phase()==='blocked');assert(signupCalls().length===writes&&!q('openCard').hasAttribute('href'),'restored marker replay');checks.push('restored non-sensitive uncertainty marker blocks automatic replay');
  assert(document.activeElement===q('reviewHeading'),'review heading focus');window.confirm=()=>false;q('resetRegistration').click();assert(phase()==='blocked','unconfirmed reset');window.confirm=()=>true;q('resetRegistration').click();assert(phase()==='ready'&&!q('consent').checked&&!marker(),'explicit reset');checks.push('new registration after uncertainty requires acknowledgment and fresh consent');
- for(const result of [{status:500},{status:201,malformed:true},{status:201,body:{success:true,public_token:'bad'}}]){await open();fill();qa.nextSignup=result;submit();await wait(()=>phase()==='blocked');assert(!q('openCard').hasAttribute('href')&&signupCalls().length===1,'invalid success');}checks.push('server errors malformed responses and missing credentials remain uncertain');
+ for(const result of [{status:500},{status:201,malformed:true},{status:201,body:{success:true,public_token:'bad'}}]){await open();fill();qa.nextSignup=result;submit();await wait(()=>phase()==='blocked');assert(!q('openCard').hasAttribute('href')&&signupCalls().length===1,'invalid success');assertScrubbed();}checks.push('server errors malformed responses and missing credentials remain uncertain');
  await open();fill();qa.nextSignup={hold:true};submit();await wait(()=>phase()==='blocked');assert(qa.aborts===1&&marker(),'deadline');checks.push('registration deadline aborts transport without claiming database rollback');
+ const storage=Object.getOwnPropertyDescriptor(window,'sessionStorage');
+ try{
+  Object.defineProperty(window,'sessionStorage',{configurable:true,get(){throw new DOMException('Disabled','SecurityError')}});
+  await open();fill();qa.nextSignup={network:true};submit();await wait(()=>phase()==='blocked');
+  const store=new URL(location.href).searchParams.get('store');
+  assertScrubbed();
+  dispatchEvent(new PopStateEvent('popstate'));await wait(()=>phase()!=='loading');
+  assert(phase()==='blocked'&&signupCalls().length===1,'denied storage lost uncertain outcome');
+  await open();assert(phase()==='ready','unrelated store blocked');
+  await open('',store);assert(phase()==='blocked','return to previous store lost review');
+  q('resetRegistration').click();
+  assert(phase()==='ready'&&!q('consent').checked&&!signupCalls().length,'explicit review starts empty');
+  fill();submit();await wait(()=>phase()==='complete');
+  dispatchEvent(new PageTransitionEvent('pagehide'));
+  dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));await wait(()=>phase()!=='loading');
+  assert(phase()==='blocked'&&signupCalls().length===1,'completed registration lost during history restoration');
+  assertScrubbed();
+ }finally{Object.defineProperty(window,'sessionStorage',storage)}
+ checks.push('denied storage keeps review scoped to the store and clears form details');
  await open();qa.nextProfile={status:503,body:{error:'PRIVATE_PROFILE_DIAGNOSTIC'}};dispatchEvent(new PopStateEvent('popstate'));await wait(()=>phase()==='profile-error');assert(q('form').hidden&&q('enrollmentBrand').hidden&&!q('status').textContent.includes('PRIVATE_'),'profile error');q('retryProfile').click();await wait(()=>phase()==='ready');checks.push('profile error clears branding and recovers with manual retry');
  await open('&ref=not-a-code');fill();submit();assert(signupCalls().length===0&&!q('skipReferral').hidden,'invalid invite');q('skipReferral').click();assert(!new URL(location.href).searchParams.has('ref'),'skip URL');submit();await wait(()=>phase()==='complete');assert(!('referral_code' in signupCalls()[0].body),'skipped invite sent');checks.push('invalid referral can be explicitly removed before signup');
  await open('&ref='+'A'.repeat(32));fill();submit();await wait(()=>phase()==='complete');assert(signupCalls()[0].body.referral_code==='a'.repeat(32),'valid referral');checks.push('valid referral forwarded without changing the public signup contract');

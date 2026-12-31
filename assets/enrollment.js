@@ -36,11 +36,16 @@ function parseContext(){
  return {slug,referral:(refs[0]||'').toLowerCase()};
 }
 const markerKey=context=>'velora-enrollment-state:'+context.slug;
+// Keep only the stage for each public slug while this document is alive.
+// Some browsers deny sessionStorage, including when restoring from history.
+const pageMarkers=new Map();
 function marker(context){
+ if(pageMarkers.has(context.slug))return pageMarkers.get(context.slug);
  try{const value=JSON.parse(sessionStorage.getItem(markerKey(context))||'null');return value?.version===1&&['sent','uncertain','completed','duplicate'].includes(value.stage)?value.stage:null;}catch(_){return null;}
 }
 function setMarker(context,stage){
  // A non-sensitive guard only: no name, phone, email, referral, member token or card URL.
+ if(stage)pageMarkers.set(context.slug,stage);else pageMarkers.delete(context.slug);
  try{if(stage)sessionStorage.setItem(markerKey(context),JSON.stringify({version:1,stage}));else sessionStorage.removeItem(markerKey(context));}catch(_){/* In-memory state still guards the current page. */}
 }
 let invalidField=null;
@@ -131,7 +136,7 @@ function renderProfile(profile,epoch){
  $('modeSummary').textContent=rules.join(' · ')||'عضوية الولاء الرقمية';$('rewardSummary').textContent=text(branding.reward_text,180);$('rewardSummary').hidden=!$('rewardSummary').textContent;$('enrollmentBrand').hidden=false;
 }
 function blocked(context,reason){
- setMarker(context,reason);state.phase='blocked';$('registrationReviewText').textContent=reason==='duplicate'?messages.duplicate:reason==='completed'?messages.completed:messages.uncertain;
+ setMarker(context,reason);clearPrivateView();state.phase='blocked';$('registrationReviewText').textContent=reason==='duplicate'?messages.duplicate:reason==='completed'?messages.completed:messages.uncertain;
  status($('registrationReviewText').textContent,true);sync();$('reviewHeading').focus();
 }
 async function loadProfile(){

@@ -8,6 +8,8 @@ const html = read('../../card.html')
  .replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'')
  .replace('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js','/qr.js')
  .replace('</body>', '<script defer src="/decode.js"></script><script defer src="/check.js"></script><script defer src="/scenario.js"></script></body>');
+const registration=read('../../register.html')
+ .replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'');
 const poster=read('../../registration-qr.html')
  .replace('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js','/qr.js')
  .replace('</body>','<script src="/decode.js"></script><script src="/poster-test.js"></script></body>');
@@ -51,11 +53,12 @@ const posterTest=`(async()=>{
 })();`;
 const files = new Map([
  ['/registration-qr.html',poster],['/poster-test.js',posterTest],
+ ['/register.html',registration],['/assets/enrollment.js',read('../../assets/enrollment.js')],
  ['/card.html',html], ['/assets/member-card.js',read('../../assets/member-card.js')],
  ['/velora-ui.css',read('../../velora-ui.css')],
  ['/qr.js',read('node_modules/qrcodejs/qrcode.min.js')],
  ['/decode.js',read('node_modules/jsqr/dist/jsQR.js')],
- ['/check.js',read('check.js')], ['/scenario.js',read('scenario.js')]
+ ['/check.js',read('check.js')], ['/scenario.js','if(!window.__enrollJourney){\n'+read('scenario.js')+'\n}']
 ]);
 const server = createServer((req,res)=>{
  const path = req.url.split('?')[0];
@@ -74,6 +77,15 @@ try{
   assert.equal(result.success,true);
   assert.equal(result.actualWidth,width);
   console.log('PASS QR pixels, rotated token and revocation (mock API)',width);
+ }
+ for(const [width,height] of [[320,568],[390,844],[820,1180],[1440,1000]]){
+  const journey=await runChromePage('http://127.0.0.1:'+server.address().port+'/register.html?store=qa-coffee',{
+   width,height,preloadScript:read('enroll-card.js'),resultViaConsole:true
+  });
+  assert.equal(journey.success,true,'signup to card failed at '+journey.checks[0]);
+  assert.deepEqual(journey.checks,['enrollment_to_qr_refresh']);
+  assert.equal(journey.width,width);
+  console.log('PASS Arabic signup to branded card, private QR decode and hybrid refresh (mock API)',width);
  }
  const capturePNG=`const create=URL.createObjectURL.bind(URL);
  URL.createObjectURL=blob=>{window.__downloadPNG=blob;return window.__downloadURL=create(blob)};`;
