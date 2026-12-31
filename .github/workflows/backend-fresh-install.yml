@@ -76,4 +76,5 @@ jobs:
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -c BEGIN -f tests/pg17-fixture.sql \
             -f tests/legacy-invoice-branch-permissions.sql -f tests/loyalty-journey.sql \
-            -f tests/credit-tier-journey.sql -f tests/points-adjustment-journey.sql -c ROLLBACK
+            -f tests/credit-tier-journey.sql -f tests/points-adjustment-journey.sql \
+            -f backend/integrations/pos-gateway.sql -f tests/pos-gateway.sql -c ROLLBACK
