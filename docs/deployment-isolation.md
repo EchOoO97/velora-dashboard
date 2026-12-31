@@ -90,3 +90,9 @@ Authorized access to the protected Preview is required to close published HTTP a
 - [Vercel system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables)
 - [Vercel Build Output API configuration](https://vercel.com/docs/build-output-api/v3/config)
 - [Supabase environment management](https://supabase.com/docs/guides/deployment/managing-environments)
+
+### Manual Actions acceptance
+
+Once the workflow is available on the default branch, configure the GitHub environment `staging` with required reviewers and restrict it to reviewed refs. Set environment variables for `VELORA_STAGING_APP_ORIGIN`, `VELORA_STAGING_SUPABASE_URL` and `VELORA_E2E_EXPECTED_PROJECT_REF`. Store `VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY` as an environment secret. Use the exact independently approved target from the staging build above.
+
+Run **Verify isolated Velora staging** without the account option first. For authenticated acceptance put a fresh short-lived synthetic staging account token in the environment secret `VELORA_STAGING_TEST_ACCESS_TOKEN`, select the account option and remove the token after the run. Never supply service credentials. An origin mismatch, redirect, expired token or protected preview blocks acceptance. Record run URL and SHA. This check does not deploy, migrate or test writes.
