@@ -17,76 +17,98 @@ const modes={
 };
 const selectedMode=()=>Object.hasOwn(modes,form.elements.mode.value)?form.elements.mode.value:'points';
 let points=250,stamps=4;
+const goal=()=>Math.max(2,Math.min(12,Number(byId("stampGoal").value)||6));
+const mark=()=>byId("stampMark").value==="brand"?(Array.from(cleanName(byId("brandName").value))[0]||"V"):byId("stampMark").value;
+const palettes={emerald:["#123d35","#edc785"],espresso:["#38251f","#eda86c"],navy:["#202657","#b5bcff"],rose:["#fbe3ea","#9e285d"]};
 function drawTrial(message=''){
  const mode=selectedMode(),hasPoints=mode!=='stamps',hasStamps=mode!=='points';
- const progress=stamps.toLocaleString('ar-EG')+' من ٦ أختام';
+ const target=goal();
+ stamps=Math.min(stamps,target);
+ const progress=stamps.toLocaleString('ar-EG')+' من '+target.toLocaleString('ar-EG')+' أختام';
+ byId('stampOptions').hidden=!hasStamps;
+ byId('goalReadout').textContent=String(target);
  byId('balanceLabel').textContent=hasPoints?'POINTS':'STAMPS';
- byId('balanceValue').textContent=hasPoints?String(points):stamps+'/6';
+ byId('balanceValue').textContent=hasPoints?String(points):stamps+'/'+target;
  byId('progressLabel').textContent=hasStamps?'أختامك':'رصيدك';
  byId('progressValue').textContent=hasStamps?progress:points.toLocaleString('ar-EG')+' نقطة';
  const grid=byId('previewStamps');
  grid.hidden=!hasStamps;
- Array.from(grid.children).forEach((circle,i)=>{
-  circle.textContent=i<stamps?'✓':'○';
+ grid.replaceChildren(...Array.from({length:target},(_,i)=>{
+  const circle=document.createElement('span');
+  circle.textContent=i<stamps?mark():'○';
   circle.classList.toggle('empty',i>=stamps);
- });
+  return circle;
+ }));
+ grid.setAttribute('aria-label',progress+' (معاينة)');
+ byId('trialRedeem').textContent='استبدال '+target.toLocaleString('ar-EG')+' أختام';
  byId('trialSale').hidden=!hasPoints;
- byId('trialStamp').hidden=!hasStamps||stamps===6;
- byId('trialRedeem').hidden=!hasStamps||stamps!==6;
+ byId('trialStamp').hidden=!hasStamps||stamps===target;
+ byId('trialRedeem').hidden=!hasStamps||stamps!==target;
  const balances=[];
  if(hasPoints)balances.push(points.toLocaleString('ar-EG')+' نقطة');
- if(hasStamps)balances.push(stamps===6?'المكافأة جاهزة للاستبدال':progress);
+ if(hasStamps)balances.push(stamps===target?'المكافأة جاهزة للاستبدال':progress);
  byId('trialStatus').textContent=[message,...balances].filter(Boolean).join(' · ');
 }
-function resetTrial(){points=250;stamps=4;drawTrial()}
+function resetTrial(){points=250;stamps=Math.min(4,goal()-1);drawTrial()}
 byId('trialReset').onclick=resetTrial;
 byId('trialSale').onclick=()=>{
  if(selectedMode()==='stamps')return;
  points+=50;drawTrial('اتضافت ٥٠ نقطة');
 };
 byId('trialStamp').onclick=()=>{
- if(selectedMode()==='points'||stamps>=6)return;
+ if(selectedMode()==='points'||stamps>=goal())return;
  stamps++;drawTrial('اتضاف ختم');
- if(stamps===6)byId('trialRedeem').focus({preventScroll:true});
+ if(stamps===goal())byId('trialRedeem').focus({preventScroll:true});
 };
 byId('trialRedeem').onclick=()=>{
- if(selectedMode()==='points'||stamps!==6)return;
+ if(selectedMode()==='points'||stamps!==goal())return;
  stamps=0;drawTrial('تم استبدال الأختام');byId('trialStamp').focus({preventScroll:true});
 };
 // Decode only local raster files. Neither their names nor their bytes enter the sales brief.
 function artwork(key,fit){
  const field=byId(key+'File'),canvas=byId(key+'Art'),clear=byId(key==='logo'?'clearLogo':'clearCover');
  const message=byId('artMessage');
- let version=0;
+ let version=0,bitmap=null;
+ function paint(){
+  if(!bitmap)return;
+  const {width:w,height:h}=canvas;
+  const ratio=fit(w/bitmap.width,h/bitmap.height),width=bitmap.width*ratio,height=bitmap.height*ratio;
+  const x=key==='cover'?Number(byId('coverX').value)/100:.5,y=key==='cover'?Number(byId('coverY').value)/100:.5;
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,w,h);
+  ctx.drawImage(bitmap,(w-width)*x,(h-height)*y,width,height);
+ }
  function reset(){
-  version++;
-  field.value='';
-  canvas.hidden=clear.hidden=true;
+  version++;bitmap?.close();bitmap=null;
+  field.value='';canvas.hidden=clear.hidden=true;
   canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
   if(key==='logo')byId('symbol').hidden=false;
+  if(key==='cover'){byId('coverPosition').hidden=true;byId('coverX').value=byId('coverY').value='50';}
   message.textContent='';
  }
  clear.onclick=reset;
+ if(key==='cover'){
+  for(const id of ['coverX','coverY'])byId(id).addEventListener('input',paint);
+  byId('centerCover').addEventListener('click',()=>{byId('coverX').value=byId('coverY').value='50';paint();});
+ }
  field.addEventListener('change',async()=>{
-  const file=field.files[0];
-  if(!file)return;
-  reset();
-  const ticket=version;
-  let bitmap;
+  const file=field.files[0];if(!file)return;
+  field.value='';
+  const ticket=++version;
+  let next;
   try{
-   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4*1024*1024)throw Error();
-   bitmap=await createImageBitmap(file);
+   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>4*1024*1024)throw Error();
+   message.textContent='جارٍ تجهيز الصورة…';
+   next=await createImageBitmap(file);
    if(version!==ticket)return;
-   const {width:w,height:h}=canvas;
-   const ratio=fit(w/bitmap.width,h/bitmap.height);
-   const width=bitmap.width*ratio,height=bitmap.height*ratio;
-   canvas.getContext('2d').drawImage(bitmap,(w-width)/2,(h-height)/2,width,height);
-   canvas.hidden=clear.hidden=false;
+   if(!next.width||!next.height||next.width*next.height>40000000)throw Error();
+   bitmap?.close();bitmap=next;next=null;
+   if(key==='cover'){byId('coverX').value=byId('coverY').value='50';byId('coverPosition').hidden=false;}
+   paint();canvas.hidden=clear.hidden=false;
    if(key==='logo')byId('symbol').hidden=true;
    message.textContent='الصورة ظهرت في المعاينة.';
   }catch{
-   if(ticket===version)message.textContent='تعذّر فتح الصورة. اختار صورة سليمة بالنوع والحجم المناسبين.';
-  }finally{bitmap?.close()}
+   if(ticket===version)message.textContent='تعذّر فتح الصورة الجديدة. اختر PNG أو JPG أو WebP سليمة حتى ٤ ميجا؛ التصميم السابق محفوظ.';
+  }finally{next?.close();}
  });
  return reset;
 }
@@ -120,11 +142,12 @@ function exportSample(){
  const mode=selectedMode();
  if(mode!=='stamps')label(points.toLocaleString('ar-EG')+' نقطة',1000,666,58,920);
  if(mode!=='points'){
-  for(let i=0;i<6;i++){
-   ctx.beginPath();ctx.arc(926-i*155,mode==='stamps'?703:765,53,0,Math.PI*2);
+  for(let i=0;i<goal();i++){
+   const x=926-(i%6)*155,y=(mode==='stamps'?665:735)+Math.floor(i/6)*94;
+   ctx.beginPath();ctx.arc(x,y,40,0,Math.PI*2);
    ctx.fillStyle=i<stamps?accent:'#ffffff25';ctx.fill();
    ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
-   label(i<stamps?'✓':String(i+1),926-i*155,mode==='stamps'?720:782,48,72,i<stamps?ink(accent):'#fff','center');
+   label(i<stamps?mark():String(i+1),x,y+13,34,63,i<stamps?ink(accent):'#fff','center');
   }
  }
  label('المكافأة',1000,901,35,910);
@@ -157,7 +180,8 @@ function draw(){
  byId('previewName').textContent=name;byId('previewReward').textContent=reward;
  const sample=Object.values(presets).find(item=>item.name===name&&item.mode===mode);
  byId('previewCover').textContent=sample?sample.cover:mode==='stamps'?'كل زيارة\nتقربك للمكافأة':'كل مرة\nتفرق.';
- byId('modeHint').textContent=modes[mode].hint;
+ byId('modeHint').textContent=mode==='stamps'?'جرّب ختم لكل زيارة مؤهلة، والمكافأة بعد '+goal().toLocaleString('ar-EG')+' أختام.':modes[mode].hint;
+ for(const choice of form.querySelectorAll('[data-palette]'))choice.setAttribute('aria-pressed',String(palettes[choice.dataset.palette].join() === [bg,accent].join()));
  byId('contactChannel')?.setAttribute('href','#');
  byId('copyFallback')?.remove();
  byId('copyResult').textContent='انسخ الملخص وشاركه مع فريق Velora عند طلب العرض.';
@@ -166,6 +190,7 @@ function draw(){
 function preset(kind){
  const data=presets[kind];if(!data)return;
  resetLogo();resetCover();
+ byId('stampGoal').value='6';byId('stampMark').value='✓';
  byId('brandName').value=data.name;byId('rewardText').value=data.reward;
  byId('bgColor').value=data.bg;byId('accentColor').value=data.accent;
  const radio=form.querySelector('input[name="mode"][value="'+data.mode+'"]');
@@ -173,6 +198,9 @@ function preset(kind){
  resetTrial();
  draw();
 }
+for(const choice of form.querySelectorAll('[data-palette]'))choice.addEventListener('click',()=>{
+ [byId('bgColor').value,byId('accentColor').value]=palettes[choice.dataset.palette];draw();
+});
 form.addEventListener('input',draw);
 form.addEventListener('change',draw);
 for(const button of form.querySelectorAll('[data-preset]'))button.addEventListener('click',()=>preset(button.dataset.preset));
@@ -181,6 +209,7 @@ function brief(){
  return ['VELORA — معاينة تصميم كارت (غير فعّال)','اسم البراند: '+cleanName(byId('brandName').value),
  'نظام الولاء: '+modes[selectedMode()].title,
  'المكافأة: '+cleanReward(byId('rewardText').value),
+ ...(selectedMode()==='points'?[]:['عدد الأختام: '+goal(),'شكل الختم: '+mark()]),
  'لون الكارت: '+byId('bgColor').value,'اللون المميز: '+byId('accentColor').value,
  'ده تصميم تجريبي، ومش طلب اشتراك أو كارت عميل حقيقي.'].join('\n');
 }

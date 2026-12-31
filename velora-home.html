@@ -78,26 +78,32 @@
 </section>
 <section class="designer section" id="designer"><div class="designer-head"><span class="eyebrow">MAKE IT YOURS</span><h2>صمّم كارتك <em>وجرّبه</em></h2><p>غيّر الاسم واللون والبرنامج، وشوف المعاينة وهي بتتحدث فورًا. <strong>تجربة تصميم فقط، مش إصدار كارت حقيقي.</strong></p></div>
 <div class="design-grid">
- <form id="designForm" class="design-controls" autocomplete="off">
+ <form id="designForm" class="design-controls" autocomplete="off" novalidate>
+  <div class="studio-step"><span>01</span><strong>اختار برنامجك</strong></div>
   <fieldset class="mode-group"><legend>نوع برنامج الولاء</legend><div class="segments"><label><input type="radio" name="mode" value="points" checked><span>✦ نقاط Points</span></label><label><input type="radio" name="mode" value="stamps"><span>✂ أختام Stamps</span></label><label><input type="radio" name="mode" value="hybrid"><span>الاتنين Hybrid</span></label></div></fieldset>
   <p class="feedback" id="modeHint" aria-live="polite"></p>
+  <div class="presets studio-templates"><button type="button" class="preset" data-preset="cafe">كافيه</button><button type="button" class="preset" data-preset="restaurant">مثال مطعم</button><button type="button" class="preset" data-preset="barber">مثال حلاق</button><button type="button" class="preset" data-preset="retail">متجر</button></div>
+  <div class="studio-step"><span>02</span><strong>خلّي الكارت بهويتك</strong></div>
   <label for="brandName">اسم البراند</label><input id="brandName" maxlength="36" value="محلّك الجميل" placeholder="اسم محلك" required>
   <label for="rewardText">وصف المكافأة</label><input id="rewardText" maxlength="75" value="مكافآت خاصة لعملائنا" placeholder="المكافأة بعد الزيارات" required>
+  <fieldset id="stampOptions" class="stamp-options" hidden><legend>تخصيص الأختام التجريبية</legend><label for="stampGoal">عدد الأختام: <output id="goalReadout" for="stampGoal">6</output></label><input id="stampGoal" type="range" min="2" max="12" step="1" value="6"><label for="stampMark">شكل الختم</label><select id="stampMark"><option value="✓">علامة صح</option><option value="★">نجمة</option><option value="♥">قلب</option><option value="☕">فنجان</option><option value="brand">أول حرف من البراند</option></select><p class="feedback">عدد الأختام هنا للمعاينة فقط. وصف المكافأة قابل للتعديل.</p></fieldset>
+  <fieldset class="studio-palettes"><legend>ألوان جاهزة أو اختار ألوانك</legend><div class="swatch-list"><button type="button" data-palette="emerald" aria-pressed="false"><i class="swatch emerald" aria-hidden="true"></i>زمرد</button><button type="button" data-palette="espresso" aria-pressed="false"><i class="swatch espresso" aria-hidden="true"></i>إسبريسو</button><button type="button" data-palette="navy" aria-pressed="false"><i class="swatch navy" aria-hidden="true"></i>نيلي</button><button type="button" data-palette="rose" aria-pressed="false"><i class="swatch rose" aria-hidden="true"></i>ورد</button></div></fieldset>
   <div class="colors"><label for="bgColor">لون الكارت<input id="bgColor" type="color" value="#174b39"></label><label for="accentColor">اللون المميز<input id="accentColor" type="color" value="#e5bf7b"></label></div>
   <div class="art-controls">
    <div><label for="logoFile">لوجو البراند</label><input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp"><button hidden type="button" id="clearLogo">إزالة اللوجو</button></div>
    <div><label for="coverFile">غلاف الكارت</label><input id="coverFile" type="file" accept="image/png,image/jpeg,image/webp"><button hidden type="button" id="clearCover">إزالة الغلاف</button></div>
   </div>
   <p class="feedback">الصور بتفضل على جهازك. اختار PNG أو JPG أو WebP بحد أقصى ٤ ميجا لكل صورة.</p>
+  <div id="coverPosition" class="cover-position" hidden><label for="coverX">مكان الغلاف أفقيًا</label><input type="range" id="coverX" min="0" max="100" value="50"><label for="coverY">مكان الغلاف رأسيًا</label><input type="range" id="coverY" min="0" max="100" value="50"><button id="centerCover" type="button" class="preset">توسيط الصورة</button></div>
   <p id="artMessage" role="status"></p>
-  <div class="presets"><button type="button" class="preset" data-preset="restaurant">مثال مطعم</button><button type="button" class="preset" data-preset="barber">مثال حلاق</button></div>
+  <div class="studio-step"><span>03</span><strong>جرّب وشارك التصميم</strong></div>
   <a class="button jump-preview" href="#previewCard">شوف الكارت وجرّبه ↓</a>
   <button id="copyBrief" class="button primary full" type="button">انسخ تفاصيل التصميم <span aria-hidden="true">←</span></button>
   <a id="contactChannel" class="button light full" data-whatsapp="" data-email="" href="#" rel="noopener noreferrer" target="_blank" hidden>اطلب عرض سعر خاص بالتصميم ←</a>
   <p id="contactChannelNotice" class="feedback" hidden>رسالتك هتفتح في تطبيق التواصل اللي تختاره بعد الضغط فقط. لا بنخزن بيانات التواصل في المعاينة.</p>
   <p id="copyResult" class="feedback" role="status" aria-live="polite">انسخ الملخص وشاركه مع فريق Velora عند طلب العرض.</p>
  </form>
- <div class="preview-wrap"><div class="preview-label">LIVE DESIGN PREVIEW <span>●</span></div><article class="preview-card" id="previewCard" data-mode="points">
+ <div class="preview-wrap"><div class="preview-label"><span class="live-label">● معاينة مباشرة</span><span class="demo-label">DEMO · غير مفعّل</span></div><article class="preview-card" id="previewCard" data-mode="points">
   <div class="preview-top"><span class="preview-symbol" id="symbol">V.</span><canvas id="logoArt" width="192" height="192" hidden></canvas><div class="preview-brand"><strong id="previewName">محلّك الجميل</strong><span>VELORA REWARDS</span></div><div class="preview-count"><small id="balanceLabel">POINTS</small><strong id="balanceValue">250</strong></div></div>
   <div class="preview-cover"><canvas id="coverArt" width="1200" height="360" hidden></canvas><span id="previewCover">كل مرة<br>تفرق.</span><span class="preview-glow" aria-hidden="true">✳</span></div>
   <div class="preview-detail"><div><small id="progressLabel">رصيدك</small><strong id="progressValue">250 نقطة</strong></div><div><small>مكافأتك</small><strong id="previewReward">مكافآت خاصة لعملائنا</strong></div></div>

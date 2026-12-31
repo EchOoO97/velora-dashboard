@@ -7,6 +7,14 @@
  assert(document.querySelector('h1')?.textContent.includes('زيارة'),'marketing headline');
  assert(!!$('designForm')&&!!$('previewCard'),'designer and card live');
  assert(get().mode==='points'&&$('balanceValue').textContent==='250','default points preset');
+ assert($('stampOptions').hidden,'points does not show stamp settings');
+ document.querySelector('[data-preset="cafe"]').click();
+ $('stampGoal').value='8';$('stampGoal').dispatchEvent(new Event('input',{bubbles:true}));
+ $('stampMark').value='★';$('stampMark').dispatchEvent(new Event('change',{bubbles:true}));
+ assert(!$('stampOptions').hidden&&$('previewStamps').children.length===8&&$('previewStamps').firstElementChild.textContent==='★'&&$('balanceValue').textContent==='4/8','custom stamp goal and mark reflect in preview');
+ document.querySelector('[data-palette="navy"]').click();
+ assert($('bgColor').value==='#202657'&&document.querySelector('[data-palette="navy"]').getAttribute('aria-pressed')==='true','palette updates state and selection');
+ document.querySelector('[data-preset="restaurant"]').click();
  assert(!$('previewStamps').hidden===false,'stamps initially hidden');
  $('coffeeAction').click();
  assert($('coffeeStamps').querySelectorAll('.collected').length===5,'first visit adds one stamp');
@@ -30,6 +38,12 @@
   await choose(key,new File([blob],key+'.png',{type:'image/png'}));
   assert(!$(key+'Art').hidden,'decoded local '+key+' without network');
  }
+ assert(!$('coverPosition').hidden,'cover position controls enabled after decode');
+ $('coverX').value='0';$('coverX').dispatchEvent(new Event('input',{bubbles:true}));
+ $('centerCover').click();assert($('coverX').value==='50'&&$('coverY').value==='50','center cover resets offsets');
+ await choose('cover',new File(['broken'],'broken.png',{type:'image/png'}));
+ for(let i=0;i<80&&!$('artMessage').textContent.includes('السابق');i++)await new Promise(r=>setTimeout(r,10));
+ assert(!$('coverArt').hidden&&$('artMessage').textContent.includes('السابق'),'invalid replacement preserves previous image');
  const original=HTMLAnchorElement.prototype.click;
  let png;
  try{

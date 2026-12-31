@@ -11,3 +11,6 @@ Public enrollment: one full-width primary action, legible store branding, two-st
 
 ## Constraints
 Arabic RTL by default; public English LTR. Visible keyboard focus, no reliance on color alone, touch-friendly primary actions, reduced motion and narrow layouts. Never display a balance the server has not confirmed. Keep private links out of logs and persistent storage. See AGENTS.md and UX-CONTRACT.md. This is an incremental record of the existing system, not a claim of complete visual/accessibility certification.
+
+## Public card studio
+The landing-page studio has three explicit stages: choose, customize, preview/share. Existing marketing stylesheet owns its scoped tokens. Four sample industries, palettes, local raster logo/cover positioning, and selectable sample stamp goals reduce setup friction. Preview remains labeled demo at all sizes; no real QR or payment. Preserve recognizable merchant card hierarchy, clear ink on colored stamp surfaces, and one primary export action.
