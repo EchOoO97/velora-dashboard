@@ -47,7 +47,7 @@
   if(name==='manage-web-card')return {data:body.action==='reissue'?{success:true,status:'active',public_token:'a'.repeat(32)}:{success:true,status:'disabled'}};
   if(name==='store-analytics'){
    if(qa.reportFailure)return {error:{message:'Report unavailable'}};
-   return {data:{success:true,summary,previous:{...summary,sales:150},from:body.from_date,to:body.to_date,timezone:body.timezone,branch_id:body.branch_id,currency:'EGP',repeat_customers:1,cancelled_transactions:0,daily:[{day:body.from_date,transactions:1,sales:100,points:200},{day:body.to_date,transactions:1,sales:200,points:400}],store_wide:{new_customers:1,active_customers:11,redemptions:{completed:0,cancelled:0,points_spent:0},stamps:{earned:0,redeemed:0}}}};
+   return {data:{success:true,summary,previous:{...summary,sales:150},from:body.from_date,to:body.to_date,timezone:body.timezone,branch_id:body.branch_id,currency:'EGP',repeat_customers:1,cancelled_transactions:0,daily:[{day:body.from_date,transactions:1,sales:100,points:200},{day:body.to_date,transactions:1,sales:200,points:400}],store_wide:{new_customers:1,active_customers:11,redemptions:{completed:0,cancelled:0,points_spent:0},stamps:{earned:5,reversed:2,redeemed:0}}}};
   }
   throw Error('Unexpected function '+name);
  };
