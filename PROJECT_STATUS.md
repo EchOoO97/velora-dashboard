@@ -194,3 +194,11 @@ Baseline [21730f1](https://github.com/EchOoO97/velora-dashboard/commit/21730f1cc
 
 ## 2026-12-31 — Full production goal and receipt integrity audit
 [7c9cbe6](https://github.com/EchOoO97/velora-dashboard/commit/7c9cbe6c9dc9cd92b0d914082ae8feca5c0d501e) passed [PostgreSQL](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019751), [Edge](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019759) and [cashier](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019801); [smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019765) was in progress when inspected. Added docs/AGENT_A_FULL_PRODUCTION_GOAL.md, count-only post-upgrade receipt audit and synthetic regression covering source collisions, foreign claims, mismatched sale amount, pending voids and incorrectly linked reversal events. New CI not yet verified. No hosted writes or production release.
+
+## Agent C — enrollment language and standalone OCR
+
+[PR #5](https://github.com/EchOoO97/velora-dashboard/pull/5) baseline c690ac4 passed [smoke and QR](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970281918) and [disposable cashier, merchant and platform tests](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970281806). Source synced to 39622ef. Recheck CI on the new head.
+
+- abcf506 carries Arabic or English from the dashboard to copied links, A4/A5 posters, PNG and signup. Chromium decoded both screen and exported pixels on 320/390/820/1440 widths. Four focused merchant tests passed after waiting for clipboard button completion. Mock APIs.
+- d2b3a34 corrects standalone invoice numbers, ambiguous totals, replacement races and clearing private review fields. Real local Tesseract read synthetic Arabic and English images at widths 390 and 1440. Delayed completion tested with a simulated worker. Synthetic staging build, six size budgets and 63 smoke/config tests passed.
+- Physical camera, actual POS receipt quality, provider delivery and hosted staging remain unverified. No production changes.
