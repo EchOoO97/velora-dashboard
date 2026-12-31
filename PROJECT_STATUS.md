@@ -179,3 +179,11 @@ Previous HEAD [08fb731](https://github.com/EchOoO97/velora-dashboard/commit/08fb
 - [c1b8999](https://github.com/EchOoO97/velora-dashboard/commit/c1b8999) covers Arabic and English receipt images, mixed labels, RTL numbers and conflicting codes. The cashier still reviews the receipt and the server checks the trusted reference. Local Chrome read both synthetic images at 390 and 1440 px.
 - [9fac9f9](https://github.com/EchOoO97/velora-dashboard/commit/9fac9f9) adds English to the Arabic-first public registration and card pages. Use lang=en alongside store on registration. Card credentials stay in the fragment. Merchant-supplied text and internal dashboards keep their own language. Local tests passed 206 Node checks and both languages from registration through decoded QR and refresh at 320, 390, 820 and 1440 px using mock endpoints.
 - Recheck the exact [PR #3](https://github.com/EchOoO97/velora-dashboard/pull/3) head before acceptance, including the disposable API/mobile English and desktop Arabic cashier journeys. Remaining gates include dedicated staging, actual POS and data migration review, device tests and pilot approval. No hosted data migration, production release, Wallet activation or notifications.
+
+## Agent C — [draft PR #5](https://github.com/EchOoO97/velora-dashboard/pull/5)
+
+Source and PR #3 head 21730f1. Scope and pending Agent A contracts in docs/AGENT_C.md (7aab783). Comparison CSV 4a83d39, disposable CI trigger 101c173, bilingual activation 3bf8721, first-party size checks e60f19e and manual staging readiness a01eda2.
+
+Local synthetic staging build passed. Node 174 smoke + 21 Wallet tests passed. Chromium passed 94 dashboard cases, 16 focused report runs across four widths, 50 activation cases and Web Card suites at 320/390/820/1440. These used simulated services. Compressed first-party entry assets measured 12,827–48,323 bytes across six pages. No network latency or load claim. Manual workflow YAML parsed and missing target was rejected. Recheck latest PR checks for disposable SQL/Auth/Edge results.
+
+No approved staging target configured locally. GitHub secret listing returned 403. Staging setup and real provider, device, accessibility, cross-browser and rollback acceptance remain open. Next coordinate private history and entitlements with Agent A and finish dashboard language coverage. No production deployment.
