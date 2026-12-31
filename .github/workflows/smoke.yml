@@ -22,6 +22,21 @@ jobs:
           npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund
           node tests/qr/browser.mjs
           node tests/retention-browser.mjs
+  enrollment-cross-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare Firefox and WebKit with the locked QR libraries
+        run: |
+          npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund
+          python3 -m venv "$RUNNER_TEMP/velora-qa"
+          "$RUNNER_TEMP/velora-qa/bin/pip" install playwright==1.62.0
+          "$RUNNER_TEMP/velora-qa/bin/python" -m playwright install --with-deps firefox webkit
+      - name: Check bilingual signup, QR pixels and hybrid refresh
+        run: '"$RUNNER_TEMP/velora-qa/bin/python" tests/qr/cross_browser.py'
   standalone-ocr:
     runs-on: ubuntu-latest
     timeout-minutes: 5
