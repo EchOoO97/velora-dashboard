@@ -298,6 +298,8 @@
      await wait(()=>qa.hold);const tz=document.querySelectorAll('#sectionContent select')[1];tz.value='UTC';tz.dispatchEvent(new Event('change'));qa.hold();await tick();assert(textButton('تصدير CSV').disabled,'old response cannot enable export');assert(!document.querySelector('.v-sales-bar'),'old chart discarded');submit(document.querySelector('#sectionContent form'));
     }
     await wait(()=>textButton('تصدير CSV')&&!textButton('تصدير CSV').disabled);
+    const report=$('sectionContent').textContent;
+    assert(report.includes('أختام مكتسبة قبل التسويات'+(5).toLocaleString('ar-EG'))&&report.includes('أختام معكوسة خلال الفترة'+(2).toLocaleString('ar-EG')),'store-wide stamp earnings and reversals are separate event totals');
     if(qa.mode==='report-csv'){
      textButton('تصدير CSV').click();await wait(()=>qa.blobs.length);const csv=await qa.blobs[0].text();assert(csv.includes('Completed invoices')&&csv.includes('"100"')&&csv.includes('"200"'),'actual CSV bytes');assert(!csv.includes('01000000000'),'export excludes member contact');textButton('طباعة التقرير').click();assert(qa.prints===1,'print action');
      const [branch,tz]=document.querySelectorAll('#sectionContent select');branch.value='branch-a';branch.dispatchEvent(new Event('change'));tz.value='UTC';tz.dispatchEvent(new Event('change'));assert(textButton('تصدير CSV').disabled,'filter invalidates CSV');submit(document.querySelector('#sectionContent form'));await wait(()=>calls('store-analytics').length===3&&!textButton('تصدير CSV').disabled);const request=calls('store-analytics').at(-1).body;assert(request.store_id==='store-a'&&request.branch_id==='branch-a'&&request.timezone==='UTC','all report scope filters');

@@ -788,7 +788,7 @@ const views={
   ].join(" · ")});
   const standalone=node("details",{},node("summary",{text:"تسوية ختم أو خصم بدون فاتورة بيع"}),
    notice("لإيصال مُلغى من مصدره، بدون عملية بيع مسجلة في Velora. لو له فاتورة بيع، استخدم زر إلغاء بجانبها."));
-  const code=input("text",{required:true,dir:"ltr",placeholder:"VL-…",autocomplete:"off",spellcheck:false,maxLength:35});
+  const code=input("text",{required:true,dir:"ltr",placeholder:"VL-…",autocomplete:"off",spellcheck:false,maxLength:64});
   const explanation=input("text",{required:true,minLength:3,maxLength:200,autocomplete:"off"});
   const settlement=node("div");
   form(standalone,[field("رمز التحقق من الإيصال",code),field("سبب التسوية",explanation)],"مراجعة التسوية",async()=>{
@@ -855,7 +855,7 @@ const views={
     node("div",{className:"stats"},kpi("إجمالي المبيعات",fmtMoney(x.sales,c),change(x.sales,p.sales)),kpi("الفواتير المكتملة",fmt(x.transactions),change(x.transactions,p.transactions)),kpi("متوسط الفاتورة",fmtMoney(x.average_invoice,c),change(x.average_invoice,p.average_invoice)),kpi("النقاط المكتسبة",fmt(x.points_earned),change(x.points_earned,p.points_earned)),kpi("عملاء اشتروا",fmt(buyers),change(buyers,p.purchasing_customers)),kpi("العملاء المتكررون",fmt(repeat),buyers?Math.round(repeat/buyers*100)+"% من عملاء الفترة":"لا توجد مشتريات"),kpi("الفواتير الملغاة",fmt(d.cancelled_transactions),"مستبعدة من المبيعات")),
     chart(d.daily,c),node("h3",{text:"تفاصيل المبيعات"}),table(["اليوم","الفواتير المكتملة","المبيعات","النقاط"],d.daily.map(r=>[r.day,fmt(r.transactions),fmtMoney(r.sales,c),fmt(r.points)])),
     node("h3",{text:"إحصائيات النشاط بالكامل"}),notice("هذه الإحصائيات تشمل جميع الفروع حتى عند تصفية تقرير المبيعات لفرع واحد."),
-    node("div",{className:"stats"},metric("عملاء جدد خلال الفترة",w.new_customers),metric("عملاء نشطون الآن",w.active_customers),metric("استردادات مكتملة",w.redemptions.completed),metric("نقاط مستبدلة",w.redemptions.points_spent),metric("استردادات ملغاة",w.redemptions.cancelled),metric("أختام مكتسبة",w.stamps.earned),metric("مكافآت الأختام المستبدلة",w.stamps.redeemed)),
+    node("div",{className:"stats"},metric("عملاء جدد خلال الفترة",w.new_customers),metric("عملاء نشطون الآن",w.active_customers),metric("استردادات مكتملة",w.redemptions.completed),metric("نقاط مستبدلة",w.redemptions.points_spent),metric("استردادات ملغاة",w.redemptions.cancelled),metric("أختام مكتسبة قبل التسويات",w.stamps.earned),metric("أختام معكوسة خلال الفترة",w.stamps.reversed),metric("مكافآت الأختام المستبدلة",w.stamps.redeemed)),
     notice("تُحسب المبيعات من الفواتير المسجلة في Velora فقط، وليست إجمالي مبيعات نظام المحاسبة الخارجي. المقارنة مع فترة سابقة مساوية في عدد الأيام. العملاء المتكررون لديهم فاتورتان مكتملتان أو أكثر خلال الفترة."));
   }
   async function load(){
