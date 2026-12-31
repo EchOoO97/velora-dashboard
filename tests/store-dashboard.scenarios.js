@@ -73,6 +73,17 @@
     textButton('نسخ كمسودة').click();await wait(()=>document.querySelector('.nt-grid'));
     const title=document.querySelector('.nt-grid input[type=text]');
     assert(title.value==='Coffee 20%'&&document.querySelector('.nt-grid textarea').value==='Text 21','copy includes original settings');
+    const body=document.querySelector('.nt-grid textarea');
+    const setBody=text=>{body.value=text;body.dispatchEvent(new Event('input',{bubbles:true}))};
+    document.querySelector('.nt-delivery').open=true;
+    for(const [sample,encoding,parts] of [['a'.repeat(160),'GSM-7',1],['^'.repeat(81),'GSM-7',2],['ع'.repeat(70),'Unicode',1],['ع'.repeat(71),'Unicode',2],['😀'.repeat(67),'Unicode',3]]){
+     setBody(sample);
+     assert($('smsEstimate').textContent.includes(encoding)&&$('smsEstimate').textContent.endsWith(parts.toLocaleString('ar-EG')),'SMS boundary '+encoding+' '+parts);
+    }
+    setBody('https://qa.invalid/card.html#token=PRIVATE_FIXTURE');
+    submit(document.querySelector('.nt-grid form'));await tick();
+    assert(qa.drafts.length===23&&!document.querySelector('.nt-preview').textContent.includes('PRIVATE_FIXTURE')&&document.querySelector('.nt-grid [role=alert]').textContent.includes('احذف'),'private link excluded from preview and draft save');
+    setBody('https://qa.invalid/register.html?store=alpha');
     title.value='New draft';qa.failDraftRead=true;submit(document.querySelector('.nt-grid form'));
     await wait(()=>textButton('إعادة تحميل المسودات'));
     assert($('sectionContent').textContent.includes('اتحفظت المسودة')&&qa.drafts[0].id!=='draft-21'&&qa.drafts[0].title==='New draft','save remains confirmed on list failure');

@@ -73,6 +73,10 @@
 .nt-message{background:#fffffff5;border-radius:16px;color:#16372d;padding:18px;margin:18px 0 6px;white-space:pre-wrap}
 .nt-preview p{border-top:1px solid #ffffff45;padding-top:12px;margin-bottom:0}
 .nt-preview small{color:#ffdda0}
+.nt-delivery{margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere}
+.nt-delivery summary{cursor:pointer;font-weight:700}
+.nt-delivery output{display:block;margin-top:10px}
+.nt-delivery p{margin-bottom:0}
 @media(max-width:820px){.nt-grid{grid-template-columns:minmax(0,1fr)}.nt-modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.nt-modes button{padding:10px 6px;font-size:13px;text-align:center}.nt-modes small{font-size:11px}}
 @media(max-width:560px){.wc-row.nt-row{grid-template-columns:minmax(0,1fr)}.nt-search>*{max-width:100%;min-width:0}.nt-actions{flex-wrap:wrap}.nt-fields{grid-template-columns:minmax(0,1fr)}}
 [aria-controls="customerActivity"][aria-pressed="true"]{outline:2px solid currentColor;outline-offset:2px}
@@ -812,6 +816,25 @@ const views={
     if(version===sequence&&alive())list.replaceChildren(node("p",{role:"alert",text:"تعذر تحميل قائمة المسودات."}),button("إعادة تحميل المسودات",()=>renderList(page,initial)));
    }finally{if(version===sequence)list.setAttribute("aria-busy","false")}
   }
+  function measureSMS(text){
+   // Standard GSM 03.38 alphabet. Extension escapes and surrogate pairs stay together.
+   const basic="@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+   const extension="\f^{}\\[~]|€";
+   const chars=Array.from(text);
+   const gsm=chars.every(c=>basic.includes(c)||extension.includes(c));
+   const widths=chars.map(c=>gsm?(extension.includes(c)?2:1):c.length);
+   const units=widths.reduce((sum,n)=>sum+n,0);
+   const capacity=gsm?160:70,partSize=gsm?153:67;
+   let parts=units?1:0;
+   if(units>capacity){
+    let used=0;
+    for(const n of widths){
+     if(used+n>partSize){parts++;used=0}
+     used+=n;
+    }
+   }
+   return {encoding:gsm?"GSM-7":"Unicode",parts,units};
+  }
   function openEditor(existing=null,scroll=true,duplicate=false){
    if(busy||!alive())return;
    editor.replaceChildren();feedback.textContent="";
@@ -830,7 +853,13 @@ const views={
    const interval=field("التكرار بالأيام",days),clock=field("الساعة بتوقيت القاهرة",time);
    const setup=button("إضافة فرع للمتجر",()=>render("branches"));
    const missing=node("div",{},notice("اختار فرع نشط عشان تقدر تحفظ إشعار قرب."),setup);
-   const titlePreview=node("strong"),bodyPreview=node("div"),rule=node("p"),counter=node("small");
+   const titlePreview=node("strong",{dir:"auto"}),bodyPreview=node("div",{dir:"auto"}),rule=node("p"),counter=node("small");
+   const sms=node("output",{id:"smsEstimate",dir:"auto"}),risk=node("p",{role:"alert",hidden:true,className:"error"});
+   const delivery=node("details",{className:"nt-delivery"},
+    node("summary",{text:"تقدير طول رسالة SMS"}),sms,
+    node("p",{className:"muted",text:"التقدير لنص الرسالة فقط، بدون العنوان أو أي إضافات من مزوّد الخدمة. لا يتم إرسال الرسالة أو احتساب رسوم."}));
+   message.dir=title.dir="auto";
+   const hasCredential=()=>/[?#&](?:token|public_token|access_token|refresh_token|token_hash)=\S+/i.test(title.value+" "+message.value);
    const preview=node("div",{className:"nt-preview"},node("div",{className:"wc-heading"},node("strong",{text:store.name}),node("small",{text:"معاينة"})),
     node("div",{className:"nt-message"},titlePreview,bodyPreview),counter,rule);
    const choices=node("div",{className:"nt-modes",role:"group"});
@@ -889,15 +918,20 @@ const views={
     for(const [el,enabled] of [[branch,geo],[radius,geo],[days,period],[time,!geo]]){
      el.disabled=!enabled;el.required=enabled;
     }
-    titlePreview.textContent=title.value.trim()||"عنوان الإشعار";
-    bodyPreview.textContent=message.value.trim()||"رسالتك هتظهر هنا أثناء الكتابة.";
+    titlePreview.textContent=hasCredential()?"المعاينة مخفية":title.value.trim()||"عنوان الإشعار";
+    bodyPreview.textContent=hasCredential()?"":message.value.trim()||"رسالتك هتظهر هنا أثناء الكتابة.";
+    const estimate=measureSMS(message.value.trim());
+    sms.textContent="الترميز "+estimate.encoding+" · الوحدات "+fmt(estimate.units)+" · عدد الأجزاء "+fmt(estimate.parts);
+    risk.hidden=!hasCredential();
+    risk.textContent=risk.hidden?"":"احذف رابط الكارت أو الدعوة الخاص من المسودة. استخدم رابط التسجيل العام للمشاركة.";
     counter.textContent=fmt(message.value.length)+" / ٢٤٠ حرف";
     rule.textContent=[branch,radius,days,time].every(el=>el.disabled||el.validity.valid)?explain(values()):"كمّل إعدادات الإشعار لمعاينة توقيت وصوله.";
    }
-   const fields=node("div",{},presets),grid=node("div",{className:"nt-grid"},fields,node("div",{},preview,audience));
-   const f=form(fields,[field("عنوان الإشعار",title),field("نص الرسالة",message),area,missing,
+   const fields=node("div",{},presets),grid=node("div",{className:"nt-grid"},fields,node("div",{},preview,delivery,audience));
+   const f=form(fields,[field("عنوان الإشعار",title),field("نص الرسالة",message),risk,area,missing,
     node("div",{className:"nt-fields"},interval,clock)],"حفظ المسودة",async()=>{
     const content=values();
+    if(hasCredential()){update();return}
     if(!content.title||!content.message)throw Error("اكتب عنوان الإشعار ونص الرسالة.");
     if(geoMode()&&!content.branch_id)throw Error("اختار فرع نشط.");
     await mutate(async()=>{
