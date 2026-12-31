@@ -217,6 +217,7 @@ CREATE TABLE IF NOT EXISTS "velora_private"."cashback_events" (
   "kind" text NOT NULL,
   "reference_number" text,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "reversal_reason" text CHECK (reversal_reason IS NULL OR length(btrim(reversal_reason)) BETWEEN 3 AND 200),
   "reverses_event_id" uuid
 );
 
@@ -318,6 +319,7 @@ CREATE TABLE IF NOT EXISTS "velora_private"."stamp_events" (
   "delta" integer NOT NULL,
   "reference_number" text,
   "reward_name" text,
+  "reversal_reason" text CHECK (reversal_reason IS NULL OR length(btrim(reversal_reason)) BETWEEN 3 AND 200),
   "reverses_event_id" uuid,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );

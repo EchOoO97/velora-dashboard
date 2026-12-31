@@ -413,3 +413,37 @@ check(settlementBalances()===consumedBefore,'Blocked cancellation preserves bala
 check(sql("SELECT status FROM public.transactions WHERE id="+qid(consumedTx))==='completed','Blocked cancellation preserves status');
 check(voidSource('POS-CONSUMED-STAMP').requires_reconciliation===true,'Consumed award remains outstanding');
 console.log('PASS VERIFIED LINKED SETTLEMENT: atomic reversal, concurrency, tenant denial and consumed stamp guard');
+
+// A separate, explicit settlement must never bypass the normal sale path.
+const settle=(code,token=A.token,extra={})=>edge('cancel-sale-transaction',{
+ store_id:alpha,verification_code:code,reason:'QA standalone void',...extra
+},token);
+expect(await settle(consumedCode),409,'Linked sale cannot use standalone settlement');
+expect(await settle(consumedCode,A.token,{transaction_id:consumedTx}),400,'Ambiguous settlement rejected');
+const consumedStandalone=voidSource('POS-SECOND-STAMP');
+expect(await settle(consumedStandalone.verification_code),409,'Consumed standalone stamp cannot go negative');
+check(settlementBalances()===consumedBefore,'Consumed stamp denial preserves balances');
+for(const [source,stampCount,spendAmount] of [['POS-STAMP-ONLY',1,0],['POS-SPEND-ONLY',0,1],['POS-BOTH',1,1]]){
+ const code=issue(source);
+ const before=auditBalances();
+ if(stampCount)ok(await earnWith(code),'Standalone stamp');
+ if(spendAmount)ok(await spendWith(code),'Standalone spend');
+ const claimed=auditBalances();
+ check(claimed!==before,'Standalone activity recorded');
+ expect(await settle(code),404,'No reversal before trusted void');
+ const pending=voidSource(source);
+ check(!pending.pending_sale&&pending.requires_reconciliation,'Outstanding standalone activity');
+ expect(await settle(code,B.token),403,'Foreign owner denied');
+ expect(await settle(code,cashier.token),403,'Cashier denied');
+ expect(await settle(code,B.token,{store_id:beta}),404,'No receipt disclosure across stores');
+ check(auditBalances()===claimed,'Denied attempts preserve activity');
+ const results=(await Promise.all([settle(code.toLowerCase()),settle(code)])).map(r=>ok(r,'Standalone reconciliation'));
+ assert.deepEqual(results.map(r=>r.replayed).sort(),[false,true]);
+ for(const result of results)check(result.stamps_reversed===stampCount&&result.cashback_refunded===spendAmount,'Exact standalone refund on replay');
+ check(auditBalances()===before,'Standalone balances restored exactly');
+ check(!voidSource(source).requires_reconciliation,'Standalone obligations settled');
+}
+const reportDate=new Date().toISOString().slice(0,10);
+const reversalReport=ok(await edge('store-analytics',{store_id:alpha,from_date:new Date(Date.now()-86400000).toISOString().slice(0,10),to_date:reportDate,timezone:'UTC'}),'Stamp reversal reporting');
+check(reversalReport.store_wide.stamps.reversed===3,'One linked and two standalone stamp reversals');
+console.log('PASS STANDALONE RECONCILIATION: explicit source void, tenant and role checks, concurrent replay and reporting');
