@@ -374,8 +374,14 @@ console.log('PASS VERIFIED RECEIPTS: scope, voids, amounts, cross-member, concur
 // Independent hybrid member: exact balances, concurrent retry and consumed stamps.
 const settlementMember=await testMember('qa-advanced-alpha','01099008333');
 const settlementCode=issue('POS-LINKED-SETTLEMENT');
-const settlementBalances=()=>sql("SELECT c.points_balance,(SELECT coalesce(sum(delta),0) FROM velora_private.stamp_events WHERE customer_id=c.id AND store_id=c.store_id),(SELECT coalesce(sum(delta),0) FROM velora_private.cashback_events WHERE customer_id=c.id AND store_id=c.store_id) FROM public.customers c WHERE id="+qid(settlementMember));
+// psql outputs an integer fallback as "0" but a settled numeric(14,2)
+// ledger as "0.00". Keep exact decimal text for both without rounding.
+const settlementBalances=()=>sql(`SELECT c.points_balance,
+ (SELECT coalesce(sum(delta),0) FROM velora_private.stamp_events WHERE customer_id=c.id AND store_id=c.store_id),
+ (SELECT coalesce(sum(delta),0.00) FROM velora_private.cashback_events WHERE customer_id=c.id AND store_id=c.store_id)
+ FROM public.customers c WHERE id=${qid(settlementMember)} AND store_id=${qid(alpha)}`);
 const settlementBefore=settlementBalances();
+assert.equal(settlementBefore,'0|0|0.00','New member starts with zero points, stamps and cashback');
 ok(await saleWith(settlementCode,45,settlementMember),'Linked settlement sale');
 ok(await earnWith(settlementCode,settlementMember),'Linked settlement stamp');
 ok(await edge('cashback-loyalty',{store_id:alpha,customer_id:settlementMember,action:'spend',amount:1,reference_number:settlementCode,request_id:randomUUID()}),'Linked settlement spend');
@@ -384,6 +390,7 @@ const settlementReq={store_id:alpha,transaction_id:settlementTx,reason:'QA linke
 const pendingSettlement=voidSource('POS-LINKED-SETTLEMENT');
 check(pendingSettlement.pending_sale&&pendingSettlement.linked_stamp&&pendingSettlement.linked_credit_spend,'All linked actions reported before reversal');
 const settlementCredited=settlementBalances();
+assert.equal(settlementCredited,'45|1|3.50','45 EGP sale, one stamp and 10% cashback less 1 EGP spend');
 expect(await edge('cancel-sale-transaction',settlementReq,B.token),403,'Foreign owner cannot reconcile trusted sale');
 check(settlementBalances()===settlementCredited,'Denied settlement preserves balances');
 const settlementOut=(await Promise.all([edge('cancel-sale-transaction',settlementReq),edge('cancel-sale-transaction',settlementReq)])).map(r=>ok(r,'Concurrent linked settlement'));
