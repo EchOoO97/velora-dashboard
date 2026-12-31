@@ -11,12 +11,15 @@
   - Merchant preview reflects program type, goal and reward. No impossible 3 of 2 preview. Hybrid shows both values. Add goal shortcuts and accessible validation without awarding stamps.
   - Super Admin supports Escape in mobile navigation, heading focus, safe load failures and retry.
   - Separate printable public registration QR from private card codes. Show an A5 preview and preserve printing if PNG export fails.
+- `3979f26e41c66d87bfe6d07d7f573c2d01eb54dc` exercises every valid stamp goal, saves 2 and 100 in the store mock and verifies public registration PNG bytes plus print sizes. A parallel read-only frontend job runs the QR suite because the cashier workflow only covers other PR targets.
+- `0b627b47cd87dc13185db8e89e15ac4faea36be8` keeps unsaved program title, reward, logo, cover and layout intact on Velora color reset. Offers optional text contrast correction and tests the explicit branding save for the selected merchant.
 
 ## Test evidence
 
 - Local checks passed for the diff, JavaScript syntax and synthetic staging compilation including the retained hardened store shell. A lightweight DOM simulation of the compiled stamp preview exercised earning and resetting every goal from 2 through 100 and rejecting empty, fractional and out-of-range values.
 - [Smoke run 52873719475](https://github.com/EchOoO97/velora-dashboard/actions/runs/52873719475) passed on `1d350bc`. Chrome used 320×568, 390×844, 820×1180 and 1440×1000. Each ran 33 member card checks, 28 enrollment checks and 18 Super Admin checks. All 86 dashboard scenarios passed (33 each at 390 and 1440, 10 targeted scenarios each at 320 and 820). The member lifecycle suite uses a QR mock.
-- Next check covers real QR pixels, PNG export, print dimensions and the expanded stamp assertions on the PR head. See the [PR checks](https://github.com/EchOoO97/velora-dashboard/pull/4/checks).
+- [Run 52874270177](https://github.com/EchOoO97/velora-dashboard/actions/runs/52874270177) passed both jobs on `3979f26`. The [smoke job](https://github.com/EchOoO97/velora-dashboard/actions/runs/52874270177/job/163687073470) passed 161 dependency-free tests and 16 wallet model tests, the synthetic staging build and the browser suites including 86 merchant scenarios with all 99 goals. The [QR job](https://github.com/EchOoO97/velora-dashboard/actions/runs/52874270177/job/163687073196) decoded real member QR pixels on all four widths, checked rotation and revocation, decoded public poster canvas and PNG pixels, rejected duplicate slugs and tested renderer/export failure. Chrome produced one page each for A4 and A5 with the expected paper dimensions.
+- The color-reset follow-up passed local syntax and synthetic compilation. See [latest head checks](https://github.com/EchOoO97/velora-dashboard/pull/4/checks) for the browser result including the new merchant save assertions. A green run on an earlier revision does not certify an updated head.
 
 ## Release boundaries and remaining work
 
