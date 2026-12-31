@@ -101,6 +101,20 @@ body.velora-member{background:radial-gradient(ellipse at top,#20362f,#0c1413 55%
 .velora-member .meta strong{overflow-wrap:anywhere}
 #memberControls #refreshCard{background:#d2efdf;color:#14392d}
 #memberControls{margin-top:16px}
+.velora-member #stampGrid[hidden]{display:none}
+.velora-member #stampGrid .v-stamp{width:100%;max-width:50px;justify-self:center}
+.velora-member #stampReward,.velora-member #tierNext,.velora-member #creditBalance{overflow-wrap:anywhere}
+.velora-member #stampBar{max-width:100%}
+.velora-member #qrcode canvas,.velora-member #qrcode img{image-rendering:pixelated}
+.velora-member #scanDialog button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:360px){
+ .velora-member .head,.velora-member .wallet-summary{padding:13px;gap:8px}
+ .velora-member .head-brand{gap:6px}
+ .velora-member .header-balance strong{font-size:23px}
+ .velora-member .card .qr{margin:12px;padding:14px}
+ #scanDialog{padding:12px 10px}
+}
+@media(prefers-reduced-motion:reduce){.velora-member .spinner{animation:none}}
 </style></head>
 <body class="velora-ui velora-member"><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">V</div>VELORA</div><div class="powered">POWERED LOYALTY</div></header>
@@ -112,7 +126,7 @@ body.velora-member{background:radial-gradient(ellipse at top,#20362f,#0c1413 55%
 <button id="closeScan" type="button" autofocus>الرجوع للكارت</button>
 </dialog>
 <div id="loading" class="loading"><div class="spinner"></div>جارٍ تحميل كارت الولاء...</div>
-<section id="card" class="card" hidden>
+<section id="card" class="card" aria-label="كارت الولاء" hidden>
 <div class="head">
  <div id="headerBalance" class="header-balance"><span id="headerBalanceLabel">POINTS</span><strong id="headerBalanceValue">0</strong></div>
  <div class="head-brand"><div id="fallback" class="fallback">V</div><img id="logo" class="logo" alt="شعار النشاط" hidden><div class="head-brand-text"><div id="store" class="store"></div><div class="sub" id="programTitle">LOYALTY MEMBER CARD</div></div></div>
@@ -128,9 +142,9 @@ body.velora-member{background:radial-gradient(ellipse at top,#20362f,#0c1413 55%
 <div class="member-identification"><span class="label">بطاقة عضوية</span><strong id="customer" class="customer"></strong></div>
 <div class="points" id="memberPoints"><div><small>رصيد نقاطك الحالي</small><div><span id="points" class="number"></span> <b>نقطة</b></div></div><div class="star" aria-hidden="true">&#9733;</div></div>
 <div id="customRewardText" class="v-custom-reward" hidden></div>
-<section id="stampProgress" class="notice" hidden><b>برنامج الأختام</b><div id="stampCount" class="v-balance"></div><div id="stampReward"></div><div id="stampGrid" class="v-stamp-grid" aria-hidden="true"></div><progress id="stampBar" aria-label="برنامج الأختام" value="0" max="1"></progress></section>
+<section id="stampProgress" class="notice" hidden><b>برنامج الأختام</b><div id="stampCount" class="v-balance"></div><div id="stampReward"></div><div id="stampGrid" class="v-stamp-grid" aria-hidden="true"></div><progress id="stampBar" aria-describedby="stampReward" aria-label="برنامج الأختام" value="0" max="1"></progress></section>
 <div id="legacyPointsNotice" class="v-legacy-points" hidden></div>
-<section id="qrPanel" class="qr" hidden><b>كارت العضوية الخاص بك</b><p>اعرض هذا الرمز عند الكاشير للتعرف على عضويتك</p><div id="qrcode"></div><div class="footqr">احتفظ بهذا الرمز ولا تشاركه علنًا</div></section>
+<section id="qrPanel" class="qr" hidden><b>كارت العضوية الخاص بك</b><p>اعرض هذا الرمز عند الكاشير للتعرف على عضويتك</p><div id="qrcode" aria-live="polite"></div><div class="footqr">احتفظ بهذا الرمز ولا تشاركه علنًا</div></section>
 <section id="creditPanel" class="notice" hidden><b>Cashback &middot; رصيد الخصومات</b><div id="creditBalance" class="v-balance"></div><div id="creditHint"></div></section>
 <section id="referralPanel" class="notice" hidden><b>ادعُ أصحابك</b><p id="referralText"></p><button id="copyReferral" type="button" class="copy-referral">نسخ رابط الدعوة</button><input id="referralLink" readonly hidden aria-label="رابط الدعوة" class="copy-value"><div id="referralStatus" role="status"></div></section>
 <div class="meta"><div>رقم العضوية<strong id="serial"></strong></div><div>نوع الكارت<strong>WEB MEMBER</strong></div></div>

@@ -7,6 +7,13 @@
  async function nav(key){if(innerWidth<=700&&getComputedStyle(q('#nav')).display==='none')q('#menuToggle').click();q('#nav [data-page="'+key+'"]').click();await wait(()=>q('#content').getAttribute('aria-busy')==='false')}
  try{
   await wait(()=>q('.hero'));assert(all('.stat').length===4,'four summary metrics');assert(all('.chart-bar').length===60,'daily series');checks.push('overview renders real-source summary contract');
+  assert(document.documentElement.scrollWidth<=innerWidth+1,'overview fits viewport');
+  if(innerWidth<=700){
+   const toggle=q('#menuToggle');toggle.click();
+   const first=q('#nav button');first.focus();
+   first.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+   assert(toggle.getAttribute('aria-expanded')==='false'&&document.activeElement===toggle&&getComputedStyle(q('#nav')).display==='none','escape closes menu and restores focus');
+  }
   const priorities=all('.priority-item');
   assert(priorities.length===3,'three real-data priority cards');
   assert(priorities.map(x=>x.querySelector('strong').textContent).join('|')===[1,1,34].map(n=>n.toLocaleString('ar-EG')).join('|'),'priorities match operational summary values');
@@ -17,6 +24,7 @@
   checks.push('premium branded workspace styles are applied');
   byText('مراجعة المتاجر',q('.priority-panel')).click();
   await wait(()=>q('#heading').textContent==='المتاجر'&&q('#content').getAttribute('aria-busy')==='false'&&all('tbody tr').length===1);
+  assert(document.activeElement===q('#heading')&&q('#nav [aria-current="page"]').dataset.page==='stores','store navigation moves focus and marks active section');
   assert(q('.filters select')?.value==='pending','pending priority passes an explicit status filter');
   checks.push('onboarding priority opens only pending merchants');
 
@@ -34,7 +42,7 @@
   window.confirm=()=>true;window.__qa.tables.stores[0].status='suspended';byText('إيقاف النشاط').click();await wait(()=>!q('#pageNotice').hidden);const last=window.__qa.log.filter(x=>x.write).at(-1);assert(last.filters.some(f=>f.k==='status'&&f.v==='active'),'optimistic condition');checks.push('stale store status uses a conditional update');
   q('#themeBtn').click();assert(document.documentElement.dataset.theme==='dark','theme');assert(q('#themeBtn').getAttribute('aria-pressed')==='true','toggle state');checks.push('dark mode toggle has accessible state');
   assert(document.documentElement.scrollWidth<=innerWidth+1,'horizontal page overflow');if(innerWidth<=700){assert(getComputedStyle(q('#nav')).display==='none','mobile menu collapsed');q('#menuToggle').click();assert(getComputedStyle(q('#nav')).display==='grid','mobile menu expands');}checks.push('responsive layout contains tables and navigation');
-  window.__qa.summaryFailure=true;await nav('dashboard');await wait(()=>byText('إعادة المحاولة'));assert(!q('.hero'),'failed summary not fabricated');window.__qa.summaryFailure=false;byText('إعادة المحاولة').click();await wait(()=>q('.hero'));checks.push('summary error and retry recovery');
+  window.__qa.summaryFailure=true;await nav('dashboard');await wait(()=>byText('إعادة المحاولة'));assert(!q('.hero')&&q('#content [role=alert]')&&!q('#content').textContent.includes('QA network failure'),'failed summary is safe and announced');window.__qa.summaryFailure=false;byText('إعادة المحاولة').click();await wait(()=>q('.hero'));checks.push('summary error and retry recovery');
   await nav('stores');window.__qa.delayTable='stores';q('.filters').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await wait(()=>window.__qa.hold);q('#logout').click();window.__qa.hold();await new Promise(r=>setTimeout(r,30));assert(q('#adminApp').hidden&&q('#content').textContent==='','stale response after signout');checks.push('late response after signout does not redisplay records');
   window.__qa.role='user';q('#email').value='qa@example.invalid';q('#password').value='qa-password';q('#loginForm').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await wait(()=>q('#loginError').textContent&&!q('#loginBtn').disabled);assert(q('#adminApp').hidden,'nonadmin rejected');checks.push('regular-user profile cannot open platform UI');
   assert(!errors.length,errors.join('; '));

@@ -5,7 +5,7 @@ import path from 'node:path';
 
 // Dependency-free CDP runner: emulate the real viewport instead of Chrome CLI's minimum window width.
 export async function runChromePage(url,{width=1440,height=1000,timeout=25000,startupTimeout=25000,commandTimeout=10000,preloadScript=null,interceptRequest=null,resultViaConsole=false,expectedConfirmText=null}={}){
- if(![1440,390,320].includes(width)||!Number.isInteger(height)||height<500)throw Error('Unsupported QA viewport');
+ if(![1440,390,320,820].includes(width)||!Number.isInteger(height)||height<500)throw Error('Unsupported QA viewport');
  if(!Number.isInteger(startupTimeout)||startupTimeout<1000||startupTimeout>45000)throw Error('Invalid Chrome startup window');
  if(!Number.isInteger(commandTimeout)||commandTimeout<1000||commandTimeout>45000)throw Error('Invalid CDP command deadline');
  if(preloadScript!==null&&typeof preloadScript!=='string')throw Error('QA preload must be JavaScript text');

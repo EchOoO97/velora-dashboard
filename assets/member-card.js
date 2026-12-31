@@ -48,7 +48,7 @@ function closeScan(){
 }
 scan.addEventListener('click',()=>{
  if(!current(generation)||scan.hidden||dialog.open)return;
- for(const field of [secret,savedLink]){field.value='';field.hidden=true;}
+ clearManualCopy();
  $('scanSlot').append(qr);
  try{dialog.showModal();}catch{restoreQR();qr.scrollIntoView({block:'center'});}
 });
@@ -71,9 +71,15 @@ function amount(v){return v!==null&&v!==undefined&&v!==''&&(typeof v==='number'|
 const number=v=>Number(v).toLocaleString('ar-EG');
 const money=v=>Number(v).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
 function current(ticket){return ticket===generation&&readyToken!==null&&readToken()===readyToken;}
+let copyAttempt=0;
+function clearManualCopy(){
+ copyAttempt++;
+ for(const field of [secret,savedLink]){field.value='';field.hidden=true;}
+}
 function clearCard(){
+ clearManualCopy();
  closeScan();scan.hidden=true;
- text('cardCoverFallback','');readyToken=null;copy.hidden=true;save.hidden=true;secret.hidden=true;secret.value='';savedLink.hidden=true;savedLink.value='';status.textContent='';
+ text('cardCoverFallback','');readyToken=null;copy.hidden=true;save.hidden=true;status.textContent='';
  for(const id of ['card','qrPanel','notice','tierPanel','stampProgress','creditPanel','referralPanel','cardCover','logo','customRewardText','legacyPointsNotice'])$(id).hidden=true;
  for(const id of ['store','customer','points','serial','tierLevel','tierNext','stampCount','stampReward','creditBalance','creditHint','referralText','referralStatus','customRewardText','headerBalanceValue','summaryProgress','summaryValue','summaryReward','legacyPointsNotice'])text(id,'');
  $('memberPoints').hidden=false;$('fallback').hidden=false;text('fallback','V');text('programTitle','LOYALTY MEMBER CARD');
@@ -107,9 +113,9 @@ function render(d,ticket,token){
  const validStamps=!!(st?.enabled&&integer(st.balance)&&integer(st.stamps_required)&&Number(st.stamps_required)>=2&&Number(st.stamps_required)<=100);
  if(d.points_enabled===false&&!validStamps)throw Error('Stamp program state unavailable');
  if(validStamps){
-  const count=Number(st.balance),goal=Number(st.stamps_required);
+  const count=Number(st.balance),goal=Number(st.stamps_required),gift=st.reward_name||'مكافأة المتجر';
   text('stampCount',number(count)+' / '+number(goal)+' '+TEXT.stamp);
-  text('stampReward',count>=goal?TEXT.gift+(st.reward_name||''):TEXT.remaining+number(goal-count)+' '+TEXT.stamp+TEXT.for+(st.reward_name||''));
+  text('stampReward',count>=goal?TEXT.gift+gift:TEXT.remaining+number(goal-count)+' '+TEXT.stamp+TEXT.for+gift);
   $('stampBar').max=goal;$('stampBar').value=Math.min(count,goal);
   if(d.points_enabled===false){
    if(Number(d.points_balance)>0){
@@ -123,6 +129,7 @@ function render(d,ticket,token){
   }else{
    text('summaryReward',st.reward_name?'أختام أيضًا: '+st.reward_name:'نقاط وأختام');
   }
+  $('stampGrid').hidden=goal>20;
   if(goal<=20)$('stampGrid').replaceChildren(...Array.from({length:goal},(_,i)=>{const e=document.createElement('span');e.className='v-stamp'+(i<count?' earned':'');e.textContent=i<count?'✓':i===goal-1?'★':'·';return e;}));
   $('stampProgress').hidden=false;
  }
@@ -170,9 +177,12 @@ function render(d,ticket,token){
    ?'اضغط تحديث الرصيد والأختام بعد اعتماد العملية من الكاشير. لا يمكن إضافة المكافآت من صفحة العميل.'
    :'اضغط تحديث الرصيد بعد اعتماد الفاتورة. لا يمكن إضافة النقاط من صفحة العميل.');
  $('card').hidden=false;$('qrPanel').hidden=false;$('notice').hidden=false;copy.hidden=false;save.hidden=false;
- try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:270,height:270,colorDark:'#111',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});scan.hidden=!qr.childElementCount;}
+ try{if(typeof window.QRCode!=='function')throw Error('QR unavailable');new window.QRCode($('qrcode'),{text:token,width:270,height:270,colorDark:'#111',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.M});if(!qr.childElementCount)throw Error('QR unavailable');scan.hidden=false;}
  catch{$('qrcode').replaceChildren();text('qrcode',TEXT.qr);}
- finally{$('qrcode').removeAttribute('title');} // QRCode.js adds the bearer token as a tooltip.
+ finally{
+  qr.removeAttribute('title');
+  const img=qr.querySelector('img');if(img)img.alt='رمز العضوية الخاص للكاشير';
+ } // QRCode.js adds the bearer token as a tooltip.
  status.textContent=TEXT.updated+new Date().toLocaleTimeString('ar-EG');
 }
 async function load(){
@@ -205,17 +215,17 @@ async function load(){
 refresh.addEventListener('click',()=>{if(!refresh.disabled)void load();});
 copy.addEventListener('click',async()=>{
  const ticket=generation,token=readyToken;if(!current(ticket))return;
- savedLink.hidden=true;savedLink.value='';
- try{await navigator.clipboard.writeText(token);if(current(ticket))status.textContent=TEXT.copied;}
- catch{if(current(ticket)){secret.value=token;secret.hidden=false;secret.select();status.textContent=TEXT.manual;}}
+ clearManualCopy();const attempt=copyAttempt;
+ try{await navigator.clipboard.writeText(token);if(current(ticket)&&attempt===copyAttempt)status.textContent=TEXT.copied;}
+ catch{if(current(ticket)&&attempt===copyAttempt){secret.value=token;secret.hidden=false;secret.focus();secret.select();status.textContent=TEXT.manual;}}
 });
 save.addEventListener('click',async()=>{
  const ticket=generation,token=readyToken;if(!current(ticket))return;
  // The card link is a private credential, not the public referral link.
  const url=new URL(location.pathname,location.origin);url.hash='token='+token;
- const link=url.href;secret.hidden=true;secret.value='';savedLink.hidden=true;savedLink.value='';
- try{await navigator.clipboard.writeText(link);if(current(ticket))status.textContent=TEXT.saved;}
- catch{if(current(ticket)){savedLink.value=link;savedLink.hidden=false;savedLink.focus();savedLink.select();status.textContent=TEXT.saveManual;}}
+ const link=url.href;clearManualCopy();const attempt=copyAttempt;
+ try{await navigator.clipboard.writeText(link);if(current(ticket)&&attempt===copyAttempt)status.textContent=TEXT.saved;}
+ catch{if(current(ticket)&&attempt===copyAttempt){savedLink.value=link;savedLink.hidden=false;savedLink.focus();savedLink.select();status.textContent=TEXT.saveManual;}}
 });
 window.addEventListener('hashchange',()=>{void load();});
 window.addEventListener('popstate',()=>{void load();});

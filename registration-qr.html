@@ -7,9 +7,19 @@
 .qr{width:min(100%,320px);padding:0;border:0}
 .qr canvas{display:block;width:100%;height:auto}
 @media(max-width:400px){body{padding:10px}.poster{padding:22px 10px}}
+.toolbar :focus-visible,.url:focus-visible{outline:3px solid #14624f;outline-offset:3px}
+@media screen{
+ .compact .poster{max-width:420px;margin:auto;padding:20px 12px}
+ .compact .qr{width:min(100%,235px);margin:14px auto}
+ .compact .store{font-size:22px}
+ .compact .headline{font-size:19px}
+}
 @page compact{size:A5 portrait;margin:10mm}
 @media print{
  body.compact{page:compact}
+ body:not(.qr-ready) .poster{display:none}
+ body:not(.qr-ready) .status{display:block!important}
+ .store{font-size:24px;line-height:1.35}
  .poster{padding:12mm 6mm}
  .qr{width:84mm;margin:6mm auto}
  .compact .poster{padding:6mm 4mm}
@@ -20,7 +30,7 @@
  .compact .url{font-size:9px}
  .compact .foot,.compact .url{margin-top:3mm}
 }
-</style></head><body><main class="wrap"><div class="toolbar"><select id="paper" aria-label="مقاس الطباعة"><option value="A4">A4 · بوستر</option><option value="A5">A5 · للكاشير</option></select>
+</style></head><body><main class="wrap"><div class="toolbar"><select id="paper" disabled aria-label="مقاس الطباعة"><option value="A4">A4 · بوستر</option><option value="A5">A5 · للكاشير</option></select>
 <a id="download" hidden>تنزيل QR بصيغة PNG</a>
 <button id="print" disabled>طباعة QR</button><button id="copy" disabled>نسخ رابط التسجيل</button></div><p id="status" class="status" role="status"></p><section id="poster" class="poster" hidden><div class="eyebrow">LOYALTY CLUB</div><div class="store" id="store"></div><h1 class="headline">انضم لبرنامج الولاء</h1><div class="caption">امسح الكود بكاميرا موبايلك وسجّل بياناتك للحصول على كارت الولاء الرقمي.</div><div id="qr" class="qr" aria-label="رمز تسجيل العضوية"></div><div class="caption">أو افتح رابط التسجيل</div><a id="url" class="url"></a><div class="foot">Powered by VELORA</div></section></main><script>
 (function(){
@@ -41,15 +51,23 @@
   const ctx=canvas.getContext("2d");
   ctx.fillStyle="#fff";ctx.fillRect(0,0,1600,1600);
   ctx.drawImage(source.querySelector("canvas"),200,200);
+  canvas.setAttribute("role","img");canvas.setAttribute("aria-label","رمز التسجيل في برنامج الولاء");
   $("qr").replaceChildren(canvas);
+  document.body.classList.add("qr-ready");$("paper").disabled=false;
   $("print").disabled=false;$("print").onclick=()=>window.print();
   status("جرّب مسح الرمز قبل الطباعة. ملف PNG يحتوي على الرمز فقط بمقاس ١٦٠٠ × ١٦٠٠ بكسل.");
-  canvas.toBlob(blob=>{
-   if(!blob)return;
-   const link=$("download");
-   link.download="VELORA-"+slug.toLowerCase()+"-QR.png";
-   link.href=URL.createObjectURL(blob);link.hidden=false;
+ }catch(_){status("تعذر إنشاء QR. يمكنك نسخ الرابط.",true);$("qr").hidden=true;return}
+ // Export failure must not disable an already printable code.
+ const exportFailed=()=>status("تعذر تجهيز ملف PNG. يمكنك طباعة الرمز أو نسخ رابط التسجيل.",true);
+ try{
+  $("qr").querySelector("canvas").toBlob(blob=>{
+   if(!blob){exportFailed();return}
+   try{
+    const link=$("download");
+    link.download="VELORA-"+slug.toLowerCase()+"-QR.png";
+    link.href=URL.createObjectURL(blob);link.hidden=false;
+   }catch{exportFailed()}
   },"image/png");
- }catch(_){status("تعذر إنشاء QR. يمكنك نسخ الرابط.",true);$("qr").hidden=true}
+ }catch{exportFailed()}
 })();
 </script></body></html>

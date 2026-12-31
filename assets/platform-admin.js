@@ -24,6 +24,7 @@ function el(tag,props={},...children){
  return e;
 }
 const notice=t=>el('p',{className:'notice',text:t});
+const loadError=()=>el('p',{className:'notice',role:'alert',text:'تعذر تحميل البيانات. تحقق من الاتصال وأعد المحاولة.'});
 const field=(text,input)=>el('label',{},el('span',{text}),input);
 const input=(type,props={})=>el('input',{type,...props});
 const select=(options,value)=>el('select',{},options.map(([v,t])=>el('option',{value:v,text:t,selected:v===value})));
@@ -80,7 +81,7 @@ async function paged(host,opts,alive=()=>true){
    if(page>pages){await load(pages);return;}
    const prev=button('السابق',()=>load(page-1)),next=button('التالي',()=>load(page+1));prev.disabled=page<=1;next.disabled=page>=pages;
    host.replaceChildren(table(opts.headers,(r.data||[]).map(opts.row)),el('div',{className:'toolbar pagination'},prev,el('span',{text:'صفحة '+fmt(page)+' من '+fmt(pages)+' · '+fmt(total)+' سجل'}),next));
-  }catch(err){if(revision===sequence&&alive())host.replaceChildren(notice(err.message),button('إعادة المحاولة',()=>load(page)));}
+  }catch{if(revision===sequence&&alive())host.replaceChildren(loadError(),button('إعادة المحاولة',()=>load(page)));}
   finally{if(revision===sequence)host.setAttribute('aria-busy','false');}
  }
  await load();
@@ -101,11 +102,12 @@ async function render(key,args={}){
  const ticket=++state.epoch;state.page=key;state.args=args;message('');menu(false);
  document.querySelectorAll('#nav button').forEach(b=>{const active=b.dataset.page===(key==='store'?'stores':key);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  $('heading').textContent=titles[key]||'ملف النشاط';$('subtitle').textContent='VELORA / '+(key==='store'?'STORE PROFILE':key.toUpperCase());
- const host=el('div',{},notice('جارٍ تحميل البيانات...'));$('content').replaceChildren(host);$('content').setAttribute('aria-busy','true');
+ $('heading').focus();
+ const host=el('div',{},el('p',{className:'notice',role:'status',text:'جارٍ تحميل البيانات...'}));$('content').replaceChildren(host);$('content').setAttribute('aria-busy','true');
  const alive=()=>!!state.user&&ticket===state.epoch&&host.isConnected;
  const refresh=()=>alive()?render(key,args):Promise.resolve();
  const ctx={args,alive,refresh};
- try{await views[key](host,ctx)}catch(err){if(alive())host.replaceChildren(notice(err.message||'تعذر تحميل الصفحة.'),button('إعادة المحاولة',refresh));}
+ try{await views[key](host,ctx)}catch{if(alive())host.replaceChildren(loadError(),button('إعادة المحاولة',refresh));}
  finally{if(alive())$('content').setAttribute('aria-busy','false');}
 }
 const views={
@@ -244,6 +246,10 @@ function setTheme(dark){document.documentElement.dataset.theme=dark?'dark':'ligh
 try{setTheme(localStorage.getItem('velora-platform-theme')==='dark')}catch(_){setTheme(false)}
 $('themeBtn').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme!=='dark'));
 $('menuToggle').addEventListener('click',()=>menu($('menuToggle').getAttribute('aria-expanded')!=='true'));
+document.querySelector('.sidebar').addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||$('menuToggle').getAttribute('aria-expanded')!=='true')return;
+ event.preventDefault();menu(false);$('menuToggle').focus();
+});
 for(const [key,title] of Object.entries(titles)){const b=button(title,()=>render(key));b.replaceChildren(el('span',{className:'ico','aria-hidden':'true',text:icons[key]}),el('span',{text:title}));b.dataset.page=key;$('nav').append(b);}
 $('refreshPage').addEventListener('click',()=>{void render(state.page,state.args)});
 $('logout').addEventListener('click',async()=>{loginScreen();try{const r=await sb.auth.signOut();if(r?.error)throw r.error}catch(_){$('loginError').textContent='تعذر إنهاء الجلسة على الخادم. أعد المحاولة عند عودة الاتصال.'}});

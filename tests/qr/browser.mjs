@@ -17,13 +17,29 @@ const posterTest=`(async()=>{
  try{
   let success=false;
   if(new URLSearchParams(location.search).getAll('store').length>1){
-   success=q('poster').hidden&&q('print').disabled&&q('download').hidden;
+   success=q('poster').hidden&&q('print').disabled&&q('paper').disabled&&q('download').hidden;
+  }else if(window.__noQR){
+   success=q('qr').hidden&&!document.body.classList.contains('qr-ready')&&!q('copy').disabled&&q('paper').disabled&&q('print').disabled&&q('download').hidden;
+  }else if(window.__noExport){
+   success=q('status').classList.contains('error')&&q('download').hidden&&!q('print').disabled&&!q('paper').disabled&&!!q('qr').querySelector('canvas');
   }else{
    for(let i=0;i<100&&q('download').hidden;i++)await new Promise(r=>setTimeout(r,25));
    const canvas=q('qr').querySelector('canvas');
    const pixels=canvas.getContext('2d').getImageData(0,0,1600,1600);
    const decoded=jsQR(pixels.data,1600,1600);
+   const png=window.__downloadPNG;
+   if(!png||png.type!=='image/png'||q('download').href!==window.__downloadURL)throw Error('PNG export');
+   const file=await createImageBitmap(png);
+   if(file.width!==1600||file.height!==1600)throw Error('PNG dimensions');
+   const copy=document.createElement('canvas');copy.width=copy.height=1600;
+   const ctx=copy.getContext('2d');ctx.drawImage(file,0,0);file.close();
+   const exported=jsQR(ctx.getImageData(0,0,1600,1600).data,1600,1600);
+   if(!exported||exported.data!==decoded?.data)throw Error('PNG public URL');
+   if(document.documentElement.scrollWidth>innerWidth+1||q('paper').value!=='A4'||q('paper').disabled)throw Error('A4 layout');
+   const full=canvas.getBoundingClientRect().width;
    q('paper').value='A5';q('paper').dispatchEvent(new Event('change'));
+   const compact=canvas.getBoundingClientRect().width;
+   if(compact<200||compact>=full)throw Error('A5 preview');
    success=document.body.classList.contains('compact')&&!q('print').disabled&&
     !q('download').hidden&&q('download').download==='VELORA-qa-shop-QR.png'&&
     decoded?.data===location.origin+'/register.html?store=qa-shop'&&q('url').href===decoded.data&&
@@ -51,17 +67,27 @@ const server = createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try{
- for(const width of [320,390,1440]){
+ for(const width of [1440,390,320,820]){
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/card.html#token='+'ab12'.repeat(8),{
-   width,height:width===320?568:width===390?844:1000,preloadScript:`window.fetch=async()=>new Response(JSON.stringify({success:true,card:{store_name:'QA',customer_name:'QA Member',serial_number:'QA-001',points_balance:25,points_enabled:true}}));`
+   width,height:width===320?568:width===390?844:width===820?1180:1000,preloadScript:`window.fetch=async()=>new Response(JSON.stringify({success:true,card:{store_name:'QA',customer_name:'QA Member',serial_number:'QA-001',points_balance:25,points_enabled:true}}));`
   });
   assert.equal(result.success,true);
   assert.equal(result.actualWidth,width);
   console.log('PASS QR pixels, rotated token and revocation (mock API)',width);
  }
- for(const query of ['store=QA-shop&name=QA&token=ignore#private','store=first&store=second']){
-  const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/registration-qr.html?'+query,{width:320,height:568});
+ const capturePNG=`const create=URL.createObjectURL.bind(URL);
+ URL.createObjectURL=blob=>{window.__downloadPNG=blob;return window.__downloadURL=create(blob)};`;
+ for(const width of [320,390,820,1440])for(const query of ['store=QA-shop&name=QA&token=ignore#private','store=first&store=second']){
+  const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/registration-qr.html?'+query,{width,height:width===320?568:width===390?844:width===820?1180:1000,preloadScript:capturePNG});
+  assert.equal(result.actualWidth,width);
   assert.equal(result.success,true,'printable registration QR, slug isolation and A5');
  }
- console.log('PASS poster QR pixels, private parameter exclusion, compact print and ambiguous slug');
+ for(const preloadScript of [
+  'window.__noExport=true;HTMLCanvasElement.prototype.toBlob=fn=>fn(null)',
+  'window.__noQR=true;HTMLCanvasElement.prototype.getContext=()=>null'
+ ]){
+  const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/registration-qr.html?store=qa-shop',{width:320,height:568,preloadScript});
+  assert.equal(result.success,true,'poster fallback on renderer or export failure');
+ }
+ console.log('PASS poster QR and exported PNG pixels at 320/390/820/1440, public URL only, A4/A5 preview and failures');
 }finally{server.close();}

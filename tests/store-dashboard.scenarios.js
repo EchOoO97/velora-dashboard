@@ -154,13 +154,22 @@
     if(expected!=='points'){
      const saved=stampFields().value;
      const before=calls('stamp-loyalty').length;
+     for(const invalid of ['1','2.5','101','']){
+      stampFields().value=invalid;stampFields().dispatchEvent(new Event('input'));
+      assert(!stampFields().checkValidity()&&stampFields().getAttribute('aria-invalid')==='true'&&preview.querySelector('progress').hidden,'invalid stamp target blocked');
+      stampFields().form.requestSubmit();
+     }
+     preview.querySelector('button[value="2"]').click();
+     assert(stampFields().checkValidity()&&preview.querySelector('.demo-grid').childElementCount===2,'minimum goal');
      preview.querySelector('button[value="5"]').click();
      const add=preview.querySelector('.demo-add');
      for(let i=0;i<5;i++)add.click();
      assert(add.disabled&&preview.querySelectorAll('.done').length===5&&preview.textContent.includes('جاهز للاستبدال'),'demo reward threshold');
      preview.querySelector('.demo-actions button:last-child').click();
      assert(preview.querySelector('progress').value===0,'reset only preview');
-     stampFields().value='100';stampFields().dispatchEvent(new Event('input'));
+     preview.querySelector('button[value="100"]').click();
+     for(let i=0;i<100;i++)add.click();
+     assert(add.disabled&&preview.querySelector('progress').value===100&&preview.textContent.includes('جاهز للاستبدال'),'100-stamp reward reached');
      assert(preview.querySelector('progress').max===100&&!preview.querySelector('.demo-grid').childElementCount,'large target uses progress');
      stampFields().value=saved;stampFields().dispatchEvent(new Event('input'));
      assert(calls('stamp-loyalty').length===before,'preview made no stamp requests');
@@ -180,7 +189,7 @@
     assert(!calls('update-loyalty-settings').length,'switch does not accidentally change points rate');
     await wait(()=>qa.loyaltyMode===target);
     assert(document.documentElement.scrollWidth<=innerWidth+1,'loyalty mode settings fit actual viewport');
-   }else if(['wallet-designer-points','wallet-designer-stamps'].includes(qa.mode)){
+   }else if(['wallet-designer-points','wallet-designer-stamps','designer-min','designer-hybrid'].includes(qa.mode)){
     nav('branding');await wait(()=>document.querySelector('#sectionContent .v-wallet-preview'));
     const root=document.querySelector('#sectionContent .v-wallet-preview');
     assert(root.querySelector('.v-preview-head')&&root.querySelector('.v-preview-media')&&root.querySelector('.v-preview-summary')&&root.querySelector('.v-preview-qr'),'Wallet layout sections');
@@ -198,7 +207,15 @@
     choices[3].parentElement.nextElementSibling.click();
     assert(root.style.getPropertyValue('--preview-bg')===prior,'restore saved colors');
     const counter=root.querySelector('.v-preview-counter'),summary=root.querySelector('.v-preview-summary'),valueColumn=summary.querySelectorAll('.v-preview-summary-cell')[1];
-    if(qa.mode==='wallet-designer-stamps'){
+    const demo=root.querySelector('.v-preview-stamps'),bar=demo.querySelector('progress');
+    assert(demo.hidden===(qa.mode==='wallet-designer-points'),'only stamp programs show the stamp reward');
+    assert(!root.querySelector('.v-preview-logo-fallback').hidden&&getComputedStyle(root.querySelector('.v-preview-logo')).display==='none','logo fallback without a broken image');
+    if(qa.mode==='designer-min'){
+     assert(counter.querySelector('strong').textContent==='1'&&summary.textContent.includes('1 / 2 ختم')&&bar.max===2&&bar.value===1&&valueColumn.hidden,'minimum goal never overflows');
+     assert(demo.textContent.includes('حلاقة مجانية'),'configured reward in preview');
+    }else if(qa.mode==='designer-hybrid'){
+     assert(counter.textContent.includes('POINTS')&&!valueColumn.hidden&&bar.max===100&&bar.value===3&&demo.textContent.includes('3 / 100 ختم'),'hybrid previews both balances');
+    }else if(qa.mode==='wallet-designer-stamps'){
      assert(counter.textContent.includes('STAMPS')&&summary.textContent.includes('3 / 8 ختم'),'stamps-only counter and reward progress');
      assert(valueColumn.hidden&&summary.textContent.includes('مكافأة بعد 8 ختم'),'stamps have no fabricated cash equivalent');
     }else{
@@ -208,7 +225,7 @@
      assert(price,'redemption display rate editor exists');price.value='';price.dispatchEvent(new Event('input',{bubbles:true}));
      assert(valueColumn.textContent.includes('حسب مكافآت المتجر'),'no monetary claim when rate cleared');
     }
-    assert(document.documentElement.scrollWidth<=innerWidth+1,'Wallet designer fits actual viewport');
+    assert(root.scrollWidth<=root.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1,'Wallet designer fits actual viewport');
    }else if(['report-csv','stale-report','failed-report','viewport'].includes(qa.mode)){
     assert(calls('store-analytics').length===1,'one overview activity request before reports');
     if(qa.mode==='stale-report')qa.pause='store-analytics';nav('reports');

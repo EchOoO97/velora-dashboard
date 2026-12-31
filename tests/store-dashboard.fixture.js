@@ -1,7 +1,7 @@
 // Test-only provider; no real account, customer, API request or balance change.
 (() => {
  const mode=new URLSearchParams(location.search).get('case')||'overview';
- const qa=window.__storeQA={mode,calls:[],errors:[],hold:null,pause:null,failWrite:false,reportFailure:false,failWalletRefresh:false,verified:true,blobs:[],prints:0,loyaltyMode:['loyalty-stamps','wallet-designer-stamps'].includes(mode)?'stamps':mode==='loyalty-hybrid'?'hybrid':'points'};
+ const qa=window.__storeQA={mode,calls:[],errors:[],hold:null,pause:null,failWrite:false,reportFailure:false,failWalletRefresh:false,verified:true,blobs:[],prints:0,loyaltyMode:['loyalty-stamps','wallet-designer-stamps','designer-min'].includes(mode)?'stamps':['loyalty-hybrid','designer-hybrid'].includes(mode)?'hybrid':'points'};
  addEventListener('error',e=>qa.errors.push(e.message));addEventListener('unhandledrejection',e=>qa.errors.push(String(e.reason?.message||e.reason)));
  window.confirm=()=>true;window.alert=text=>qa.errors.push('Unexpected alert: '+text);
  const person={id:'qa-owner',email:'owner@example.invalid'};let sessionUser=person,listener;
@@ -24,7 +24,7 @@
   if(name==='get-loyalty-settings')return {data:{success:true,active_program:qa.loyaltyMode==='stamps'?null:{id:'qa-program',name:'QA Points',currency:'EGP',points_per_currency:2}}};
   if(name==='stamp-loyalty'){
    if(body.action==='mode'){qa.loyaltyMode=body.mode;return {data:{success:true,mode:body.mode}};}
-   if(body.action==='state')return {data:{success:true,enabled:qa.loyaltyMode!=='points',points_enabled:qa.loyaltyMode!=='stamps',stamps_required:8,reward_name:'حلاقة مجانية'}};
+   if(body.action==='state')return {data:{success:true,enabled:qa.loyaltyMode!=='points',points_enabled:qa.loyaltyMode!=='stamps',stamps_required:qa.mode==='designer-min'?2:qa.mode==='designer-hybrid'?100:8,reward_name:'حلاقة مجانية'}};
   }
   if(name==='update-loyalty-settings')return {data:{success:true}};
   if(name==='store-launch-readiness')return {data:{success:true,mode:qa.mode.slice(7),activity:qa.mode==='launch-points'?undefined:{web_card:true,stamp_earned:true,stamps_redeemed:false,points_redeemed:false},program_ready:true,branding_saved:false,has_logo:false,active_rewards:qa.mode==='launch-stamps'?0:1,staff:1,branches:0,customers:1,completed_sales:0}};

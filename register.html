@@ -22,6 +22,10 @@
 #submit:disabled{opacity:.68;cursor:wait}
 #form input:not([type=checkbox]){font-size:16px}
 #form input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#18594e}
+.velora-entry :is(input,button,a,#reviewHeading):focus-visible{outline:3px solid #168465;outline-offset:3px}
+.velora-entry :is(#store,#resultStore,.review-note,#status){overflow-wrap:anywhere}
+.velora-entry :is(#retryProfile,#resetRegistration,#openCard,#copyCard){min-height:46px}
+@media(max-width:450px){.velora-entry input:not([type=checkbox]){font-size:16px}}
 </style>
 <script defer src="assets/enrollment.js"></script>
 </head>
@@ -42,7 +46,7 @@
 <label class="consent"><input id="consent" type="checkbox" required><span>أوافق على حفظ بيانات العضوية لدى المتجر لتقديم برنامج الولاء، ويمكنني التواصل مع المتجر لتعديلها أو طلب حذفها.</span></label>
 <button id="submit" type="submit">إنشاء كارت الولاء</button>
 </form>
-<section id="registrationReview" class="review-note" hidden aria-labelledby="reviewHeading"><h2 id="reviewHeading">راجع حالة التسجيل أولًا</h2><p id="registrationReviewText" class="hint"></p><button id="resetRegistration" type="button">راجعت المتجر — فتح نموذج جديد</button><p class="hint">هذه الخطوة لا تسترجع رابط كارت موجود، ولا تلغي عضوية سابقة.</p></section>
+<section id="registrationReview" class="review-note" hidden aria-labelledby="reviewHeading"><h2 id="reviewHeading" tabindex="-1">راجع حالة التسجيل أولًا</h2><p id="registrationReviewText" class="hint"></p><button id="resetRegistration" type="button">راجعت المتجر — فتح نموذج جديد</button><p class="hint">هذه الخطوة لا تسترجع رابط كارت موجود، ولا تلغي عضوية سابقة.</p></section>
 <section id="result" hidden><h2 id="resultStore"></h2>
 <ol><li>انسخ رابط الكارت واحفظه في ملاحظاتك.</li><li>افتح الكارت واضغط «عرض QR للكاشير».</li><li>بعد ما الكاشير يعتمد العملية، اضغط «تحديث الكارت بعد المسح».</li></ol>
 <p class="hint">رابط الكارت خاص بك. لا تنشره أو تشاركه علنًا.</p><a class="action" id="openCard" rel="noreferrer">افتح كارتك</a> <button id="copyCard" type="button">نسخ رابط الكارت الخاص</button><input id="copyFallback" readonly hidden dir="ltr" aria-label="رابط الكارت الخاص للنسخ اليدوي"></section>
