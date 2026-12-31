@@ -11,6 +11,12 @@ on:
       - 'backend/scripts/assemble-functions.mjs'
       - 'backend/supabase/**'
       - '.github/workflows/backend-fresh-install.yml'
+  pull_request:
+    branches: [velora-full-source-handoff]
+    paths:
+      - 'backend/**'
+      - 'tests/*.sql'
+      - '.github/workflows/backend-fresh-install.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,7 +48,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify portable Edge Function source and secrets hygiene
-        run: node --test backend/tests/edge_manifest.test.mjs
+        run: node --test backend/tests/edge_manifest.test.mjs backend/tests/edge_auth_inventory.test.mjs
       - name: Prepare disposable Supabase-API schema stand-ins
         run: |
           set -euo pipefail
@@ -64,3 +70,10 @@ jobs:
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -f backend/tests/security_smoke.sql
           psql -X -v ON_ERROR_STOP=1 -f backend/tests/tenant_rls_isolation.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/security-access-audit.sql
+      - name: Run rollback journeys against synthetic owner and cashier fixtures
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -c BEGIN -f tests/pg17-fixture.sql \
+            -f tests/legacy-invoice-branch-permissions.sql -f tests/loyalty-journey.sql \
+            -f tests/credit-tier-journey.sql -f tests/points-adjustment-journey.sql -c ROLLBACK
