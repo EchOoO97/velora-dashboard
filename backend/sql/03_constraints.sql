@@ -188,4 +188,4 @@ ALTER TABLE public.notification_drafts
 
 ALTER TABLE velora_private.stamp_events ADD CONSTRAINT stamp_events_reverses_event_id_key UNIQUE (reverses_event_id);
 ALTER TABLE velora_private.stamp_events ADD CONSTRAINT stamp_events_reverses_event_id_fkey FOREIGN KEY (reverses_event_id) REFERENCES velora_private.stamp_events(id);
-ALTER TABLE velora_private.sale_cancellations ADD CONSTRAINT sale_cancellations_linked_amounts_check CHECK (stamps_reversed BETWEEN 0 AND 1 AND cashback_refunded >= 0);
+ALTER TABLE velora_private.sale_cancellations ADD CONSTRAINT sale_cancellations_linked_amounts_check CHECK (stamps_reversed >= 0 AND stamps_reversed <= 1 AND cashback_refunded >= 0);
