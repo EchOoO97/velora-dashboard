@@ -159,8 +159,8 @@ const views={
   // Counts come from the authenticated summary; these are reminders, not auto-billing.
   const priorityItems=[
    {label:'أنشطة قيد التجهيز',count:st.pending,action:'مراجعة المتاجر',page:'stores',args:{status:'pending'}},
-   {label:'اتفاقات تنتهي خلال 30 يوم',count:ag.expiring,action:'عرض الاتفاقات',page:'subscriptions'},
-   {label:'أنشطة بدون اتفاق',count:ag.missing,action:'تنظيم الاتفاقات',page:'subscriptions'}
+   {label:'اتفاقات تنتهي خلال 30 يوم',count:ag.expiring,action:'عرض الاتفاقات',page:'subscriptions',args:{window:'30'}},
+   {label:'أنشطة بدون اتفاق',count:ag.missing,action:'تنظيم الاتفاقات',page:'subscriptions',args:{window:'missing'}}
   ];
   const priorities=el('section',{className:'panel section priority-panel','aria-label':'أولويات المتابعة'},
    el('div',{className:'priority-top'},
@@ -236,7 +236,7 @@ const views={
  async subscriptions(host,ctx){
   const scope=ctx.args.scope||null,results=el('div'),editor=card('اتفاق خاص مع نشاط'),heading=el('h3',{text:'تسجيل اتفاق'});
   host.replaceChildren();scopeBar(host,scope,'subscriptions');
-  const windowFilter=select([['','كل الاتفاقات'],['7','تنتهي خلال ٧ أيام'],['30','تنتهي خلال ٣٠ يومًا'],['overdue','انتهى تاريخها وتحتاج مراجعة'],['open','سارية بلا تاريخ نهاية'],['future','تبدأ لاحقًا'],['expired','مسجلة كمنتهية'],['cancelled','ملغاة']],'');
+  const windowFilter=select([['','كل الاتفاقات'],['7','تنتهي خلال ٧ أيام'],['30','تنتهي خلال ٣٠ يومًا'],['overdue','انتهى تاريخها وتحتاج مراجعة'],['open','سارية بلا تاريخ نهاية'],['future','تبدأ لاحقًا'],['expired','مسجلة كمنتهية'],['cancelled','ملغاة'],['missing','أنشطة بدون اتفاق']],ctx.args.window||'');
   const cycleFilter=select([['','كل الدوريات'],['monthly','شهري'],['yearly','سنوي'],['custom','بدون دورية محددة']],'');
   windowFilter.id='agreementWindow';cycleFilter.id='agreementCycle';
   const filterInfo=el('p',{className:'muted',role:'status'});
@@ -273,6 +273,21 @@ const views={
    const now=Date.now(),stamp=new Date(now).toISOString();
    const region=el('div',{},el('p',{role:'status',text:'جارٍ تحميل الاتفاقات...'}));
    results.replaceChildren(region);
+   cycleFilter.disabled=windowKey==='missing';
+   if(windowKey==='missing'){
+    cycleFilter.value='';
+    filterInfo.textContent='أنشطة ليس لها أي سجل اتفاق. الاتفاقات المنتهية أو الملغاة لا تظهر هنا.';
+    await paged(region,{
+     table:'stores',columns:'id,name,slug,status,created_at,subscriptions()',order:'created_at',
+     headers:['النشاط','المعرّف','الحالة','الإجراء'],
+     row:store=>[store.name,store.slug,badge(store.status),button('تسجيل اتفاق للنشاط',()=>openAgreement(null,store))],
+     filter:q=>{
+      const missing=q.is('subscriptions',null);
+      return scope?missing.eq('id',scope.id):missing;
+     }
+    },()=>ctx.alive()&&region.isConnected);
+    return;
+   }
    filterInfo.textContent=windowKey==='overdue'?'اتفاقات نشطة أو تجريبية تجاوزت تاريخ النهاية. لم تتغير حالة أي نشاط.':
     ['7','30'].includes(windowKey)?'الاتفاقات النشطة والتجريبية السارية حاليًا، مرتبة حسب أقرب نهاية.':'';
    const filter=query=>{

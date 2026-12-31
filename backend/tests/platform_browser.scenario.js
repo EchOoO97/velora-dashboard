@@ -35,11 +35,12 @@
   await nav('subscriptions');
   assert(q('#heading').textContent==='الاتفاقات الخاصة','Private agreement page unavailable');
   assert(!q('#content').textContent.includes('اختر باقة'),'No public subscription packages');
-  for(const key of ['30','open','overdue']){
+  for(const key of ['30','open','overdue','missing']){
    const control=q('#agreementWindow');control.value=key;
    control.dispatchEvent(new Event('change'));
    await wait(()=>q('#content .pagination')||q('#content [role=alert]'));
    assert(q('#content .pagination'),'Real agreement filter failed: '+key);
+   assert(q('#content').textContent.includes('QA Actual Platform Store')===(key==='30'),'Unexpected store in agreement window: '+key);
   }
   checks.push('commercial agreements remain private and renewal windows load');
   q('#themeBtn').click();

@@ -22,6 +22,17 @@
   assert(getComputedStyle(q('.sidebar')).backgroundImage.includes('gradient'),'premium sidebar has branded color treatment');
   assert(parseFloat(getComputedStyle(q('.hero')).borderRadius)>15,'premium hero has rounded treatment');
   checks.push('premium branded workspace styles are applied');
+  byText('عرض الاتفاقات',q('.priority-panel')).click();
+  await wait(()=>q('#agreementWindow')?.value==='30'&&q('#content .pagination'));
+  await nav('dashboard');
+  byText('تنظيم الاتفاقات',q('.priority-panel')).click();
+  await wait(()=>q('#agreementWindow')?.value==='missing'&&q('#content .pagination'));
+  assert(q('#agreementCycle').disabled&&all('tbody tr').length===30&&!q('tbody').textContent.includes('QA Coffee'),'missing agreement scope');
+  byText('التالي').click();await wait(()=>all('tbody tr').length===4);
+  byText('تسجيل اتفاق للنشاط').click();
+  await wait(()=>q('input[placeholder="my-store"]')?.disabled);
+  assert(q('input[placeholder="my-store"]').value===all('tbody tr')[0].cells[1].textContent,'new agreement targets selected merchant');
+  await nav('dashboard');
   byText('مراجعة المتاجر',q('.priority-panel')).click();
   await wait(()=>q('#heading').textContent==='المتاجر'&&q('#content').getAttribute('aria-busy')==='false'&&all('tbody tr').length===1);
   assert(document.activeElement===q('#heading')&&q('#nav [aria-current="page"]').dataset.page==='stores','store navigation moves focus and marks active section');
