@@ -1,0 +1,153 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VELORA | تجربة رجوع العملاء</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5ef;color:#142e27;font:16px/1.65 Tahoma,Arial,sans-serif}
+main{width:min(1080px,93%);margin:auto;padding:20px 0 36px}
+header,.row,.stampRow,.rail{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #18382f30;padding-bottom:16px}
+b.logo{letter-spacing:.18em;font:700 24px Georgia,serif;letter-spacing:.14em}
+small,footer{color:#48635a;font-size:14px}
+main>section{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(18px,5vw,68px);padding:34px 0 15px}
+h1{font-size:clamp(28px,3.4vw,46px);line-height:1.35;margin:5px 0}
+p{margin:8px 0 18px}
+label{display:block;font-weight:bold}
+button,input{font:inherit;accent-color:#1d674f}
+button{border:1px solid #b5c5bd;background:transparent;color:inherit;padding:10px 14px;border-radius:12px;cursor:pointer;min-height:46px;font-weight:bold}
+button:focus-visible,input:focus-visible{outline:3px solid #b27d26;outline-offset:3px}
+button:hover{background:#e1ebe4}
+button[aria-pressed=true],button.primary{background:#174f40;border-color:#174f40;color:white}
+button.primary:hover{background:#22664e}
+.rail{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:18px 0}
+.box{padding:18px 0;border-block:1px solid #ced8d0}
+input[type=range]{display:block;width:100%;margin:16px 0}
+input[type=number]{width:76px;color:#18382f;border:1px solid #b5c5bd;border-radius:9px;padding:7px;text-align:center}
+input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+output{font-weight:bold;color:#146a53}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.actions .primary{flex:1 1 100%}
+.actions button{flex:auto}
+.scene{background:radial-gradient(ellipse at top right,#2b715b,transparent 65%),#112e29;border-radius:28px;display:grid;align-content:center;padding:28px 12px;gap:18px;color:white}
+.phone{border:5px solid #0a1918;border-radius:39px;padding:15px;background:linear-gradient(145deg,#336859,#17292e);width:min(330px,100%);margin:auto;box-shadow:0 14px 30px #0003,0 0 0 1px #719183}
+.ear{width:70px;background:#0a1918;height:14px;margin:0 auto;border-radius:14px}
+.time{text-align:center;font:500 50px/1.4 Arial;letter-spacing:-2px;margin:8px}
+.msg{background:#edf5ec;color:#143a30;border-radius:17px;padding:14px;font-size:14px;min-height:104px}
+.msg .row{margin-bottom:5px}
+.msg small{font-size:12px}
+.card{margin-top:14px;border-radius:17px;background:#fffaec;color:#173a2c;padding:16px}
+.stampRow{gap:4px;margin:18px 0}
+.stampRow span{border-radius:50%;background:#195341;color:#fef2c5;aspect-ratio:1;flex:1;display:grid;place-items:center}
+.stampRow span:last-child{background:transparent;border:1px dashed #306a57;color:#194f3c}
+#summary{font-size:14px;text-align:center;color:#e6efdc}
+#note{padding:12px 15px;background:#e4eee5;border-radius:12px;min-height:56px;margin-bottom:0}
+footer{padding-top:14px}
+@media(max-width:760px){main>section{grid-template-columns:1fr;padding-top:18px}.rail button{padding:8px 2px}.scene{padding:24px 10px}.actions button{font-size:14px}header small{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><b class="logo" dir="ltr">VELORA</b><small>تجربة تفاعلية · بدون إرسال</small></header>
+<section>
+<div>
+<small>استوديو رجوع العملاء</small>
+<h1>إمتى نفتكر العميل؟</h1>
+<p>اختار نشاطك وغيّر الأيام من آخر زيارة. جرّب تسجيل زيارة جديدة وشوف إمتى يتغيّر التذكير.</p>
+<div class="rail" role="group" aria-label="نوع النشاط">
+<button data-kind="salon">صالون</button><button data-kind="cafe">كافيه</button><button data-kind="shop">متجر</button>
+</div>
+<div class="box">
+<div class="row"><label for="delay">التذكير بعد كام يوم؟</label><input type="number" min="1" max="365" id="delay" required value="21"></div>
+<div class="row"><label for="age">من آخر زيارة</label><output id="ageText" for="age"></output></div>
+<input id="age" type="range" min="0" max="60" value="21">
+<label><input id="opt" type="checkbox" checked> العميل وافق على التذكير</label>
+<label><input id="night" type="checkbox"> تجربة الساعة ١٠ مساءً</label>
+</div>
+<div class="actions">
+<button class="primary" id="prepare">جهّز تذكير تجريبي</button>
+<button id="visit">سجّل زيارة جديدة</button>
+<button id="cancel">إلغاء الزيارة الجديدة</button>
+<button id="reset">ابدأ من جديد</button>
+</div>
+<p role="status" id="note"></p>
+</div>
+<div class="scene">
+<div class="phone">
+<div class="ear"></div>
+<div id="clock" class="time" dir="ltr"></div>
+<div class="msg"><div class="row"><strong id="sender"></strong><small>معاينة فقط</small></div><div id="message"></div></div>
+<div class="card">
+<div class="row"><strong id="brand"></strong><small>كارت تجريبي</small></div>
+<div class="stampRow" aria-label="خمسة أختام من ستة"><span>✓</span><span>✓</span><span>✓</span><span>✓</span><span>✓</span><span>٦</span></div>
+<strong id="gift"></strong><br><small>فاضل ختم واحد. الزيارة ما بتضيفش ختم تلقائي.</small>
+</div>
+</div>
+<div id="summary"></div>
+</div>
+</section>
+<footer>بيانات افتراضية لعميل واحد. الوقت بتوقيت القاهرة. المعاينة مش مرتبطة بجهاز أو بحساب حقيقي، وإعادة تحميل الصفحة بتمسح التجربة.</footer>
+</main>
+<script>
+/* SIMULATOR */
+const $=id=>document.getElementById(id),number=n=>n.toLocaleString('ar-EG');
+const presets={
+ salon:[21,'صالون نُصّ القمر','وحشتنا زيارتك، مستنيينك في قصّة جديدة.','الحلاقة السادسة هدية'],
+ cafe:[7,'قهوة رُكن','عدّي علينا في أي وقت واستمتع بمشروبك المفضل.','المشروب السادس هدية'],
+ shop:[30,'ورد وورق','يسعدنا نشوفك تاني في المتجر.','هدية مع زيارتك السادسة']
+};
+const base=Date.UTC(2026,11,22,10),day=86400000;
+let kind,runner,pending,ageBeforeVisit;
+function snapshot(){
+ const row={id:'original',store:kind,member:'demo',at:base-Number($('age').value)*day,status:'completed',voided:false};
+ return {store:kind,active:true,days:$('delay').valueAsNumber,minute:720,revision:'demo',
+  members:[{id:'demo',store:kind,optIn:$('opt').checked,active:true}],visits:[row]};
+}
+function render(outcome){
+ const valid=$('delay').checkValidity(),stats=valid?runner.counts():null;
+ const night=$('night').checked,age=Number($('age').value);
+ $('clock').textContent=night?'22:00':'12:00';
+ $('ageText').textContent=number(age)+' يوم';
+ $('summary').textContent=valid?'مستحق الآن '+number(stats.eligible)+' · مستبعد '+number(stats.excluded)+' · انتظار '+number(stats.waiting)+' · اتجهّز '+number(stats.alreadyProposed):'راجع المدة';
+ $('message').textContent=stats?.eligible||stats?.alreadyProposed?presets[kind][2]:'مفيش تذكير جديد في الوقت ده.';
+ $('prepare').textContent=pending?'راجع الأهلية وأكّد المحاكاة':'جهّز تذكير تجريبي';
+ $('prepare').disabled=!valid;
+ $('cancel').disabled=ageBeforeVisit===null;
+ $('note').textContent=outcome||(!valid?'اختار مدة من يوم إلى ٣٦٥ يوم.':!$('opt').checked?'التذكير متوقف لأن العميل مش موافق.':
+ stats.alreadyProposed?'اتجهّز تذكير بالفعل للزيارة دي.':night?'وقت الراحة من ٩ مساءً لحد ٩ صباحًا.':
+ stats.waiting?'لسه باقي '+number($('delay').valueAsNumber-age)+' يوم على التذكير.':
+ pending?'قبل التأكيد، جرّب تلغي الموافقة أو تسجّل زيارة.':'العميل مستحق للتذكير. جرّب إعداد المسودة.');
+}
+function reset(value){
+ kind=value;pending=null;ageBeforeVisit=null;
+ const [days,brand,,gift]=presets[kind];
+ for(const button of document.querySelectorAll('[data-kind]'))button.setAttribute('aria-pressed',String(button.dataset.kind===kind));
+ $('brand').textContent=$('sender').textContent=brand;$('gift').textContent=gift;
+ $('delay').value=$('age').value=days;$('night').checked=false;$('opt').checked=true;
+ $('age').max=60;
+ runner=simulateReturns(kind,snapshot,()=>base+($('night').checked?36000000:0));render();
+}
+for(const button of document.querySelectorAll('[data-kind]'))button.onclick=()=>reset(button.dataset.kind);
+for(const id of ['delay','age','opt','night'])$(id).oninput=()=>{
+ if(id==='age')ageBeforeVisit=null;
+ if(id==='delay'&&$('delay').checkValidity())$('age').max=Math.max(60,Number($('delay').value),Number($('age').value));
+ render();
+};
+$('visit').onclick=()=>{if(ageBeforeVisit===null)ageBeforeVisit=$('age').value;$('age').value=0;render()};
+$('cancel').onclick=()=>{if(ageBeforeVisit!==null)$('age').value=ageBeforeVisit;ageBeforeVisit=null;render()};
+$('reset').onclick=()=>reset(kind);
+$('prepare').onclick=()=>{
+ if(pending){
+  const accepted=pending();pending=null;
+  render(accepted?'اتجهّز التذكير مرة واحدة في المحاكاة. مفيش إرسال حقيقي.':'المراجعة أوقفت التذكير. مفيش إرسال.');
+ }else{
+  if(runner.counts().eligible)pending=runner.prepare();
+  render();
+ }
+};
+reset('salon');
+</script>
+</body>
+</html>

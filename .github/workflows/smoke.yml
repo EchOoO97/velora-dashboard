@@ -21,6 +21,7 @@ jobs:
         run: |
           npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund
           node tests/qr/browser.mjs
+          node tests/retention-browser.mjs
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -29,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run dependency-free regression tests
-        run: node --test tests/birthday.test.mjs tests/marketing-contact.test.mjs tests/smoke.test.mjs tests/deployment-policy.test.mjs tests/deployment-config.test.mjs tests/staging-preflight.test.mjs tests/staging-auth-smoke.test.mjs tests/local-showcase.test.mjs tests/card-api-contract.test.mjs tests/live-api-boundaries.test.mjs tests/points-adjustment-api.test.mjs tests/points-adjustment-view.test.mjs
+        run: node --test tests/retention.test.mjs tests/birthday.test.mjs tests/marketing-contact.test.mjs tests/smoke.test.mjs tests/deployment-policy.test.mjs tests/deployment-config.test.mjs tests/staging-preflight.test.mjs tests/staging-auth-smoke.test.mjs tests/local-showcase.test.mjs tests/card-api-contract.test.mjs tests/live-api-boundaries.test.mjs tests/points-adjustment-api.test.mjs tests/points-adjustment-view.test.mjs
       - name: Native wallet models and safe sync provider mocks (no signing keys)
         run: node --test wallet/native-wallet.test.mjs
       - name: Build and validate synthetic staging deployment
