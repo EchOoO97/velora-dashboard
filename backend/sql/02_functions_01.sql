@@ -221,6 +221,13 @@ BEGIN
  SELECT * INTO old_cancel FROM velora_private.sale_cancellations WHERE transaction_id=t.id;
  IF FOUND THEN RETURN jsonb_build_object('success',true,'replayed',true,'points_reversed',old_cancel.points_reversed,'cashback_reversed',old_cancel.cashback_reversed);END IF;
  IF t.status<>'completed' THEN RAISE EXCEPTION 'Only completed sales can be cancelled' USING ERRCODE='22023';END IF;
+ -- Serialize manager cancellation with new claims for this receipt. Do not allow
+ -- a manager to reverse a trusted paid sale until its source has confirmed void.
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':receipt:'||upper(btrim(t.reference_number)),0));
+ IF t.reference_number LIKE 'VL-%' AND NOT EXISTS(SELECT 1 FROM velora_private.issued_receipts
+  WHERE store_id=p_store_id AND verification_code=t.reference_number AND voided_at IS NOT NULL FOR SHARE) THEN
+  RAISE EXCEPTION 'Trusted receipt must be voided by its source before cancellation' USING ERRCODE='22023';
+ END IF;
  -- Independent stamp and discount receipts need reconciliation, not silent deletion.
  IF EXISTS(SELECT 1 FROM velora_private.stamp_events WHERE store_id=p_store_id AND event_type='earn' AND reference_number=upper(btrim(t.reference_number))) THEN RAISE EXCEPTION 'Linked stamp requires manual reconciliation' USING ERRCODE='22023';END IF;
  IF EXISTS(SELECT 1 FROM velora_private.cashback_events WHERE store_id=p_store_id AND kind='spend' AND reference_number=upper(btrim(t.reference_number))) THEN RAISE EXCEPTION 'Linked discount requires manual reconciliation' USING ERRCODE='22023';END IF;
