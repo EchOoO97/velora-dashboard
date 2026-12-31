@@ -12,8 +12,23 @@
  const branches=[{id:'branch-a',store_id:'store-a',name:'Alpha branch',is_active:true}];
  class Query{
   constructor(table){this.table=table;this.filters=[]}
+  range(start,end){this.start=start;this.end=end;return this}
+  ilike(key,pattern){
+   const term=pattern.slice(1,-1).replace(/\\([%_*\\])/g,'$1').toLowerCase();
+   this.filters.push(r=>r[key].toLowerCase().includes(term));return this
+  }
+  insert(row){this.create=row;return this}
   select(){return this}order(){return this}limit(){return this}eq(key,value){this.filters.push(r=>r[key]===value);return this}in(key,values){this.filters.push(r=>values.includes(r[key]));return this}
-  async run(){qa.calls.push({table:this.table});await pause(this.table);const rows=({store_members:members,stores,store_branches:branches,store_cashier_branches:[],notification_drafts:[]})[this.table];if(!rows)throw Error('Unexpected table '+this.table);return {data:structuredClone(rows.filter(r=>this.filters.every(f=>f(r)))),error:null}}
+  async run(){qa.calls.push({table:this.table});await pause(this.table);if(this.table==='notification_drafts'){
+    if(this.create){
+     qa.drafts.unshift(structuredClone(this.create));
+     return {data:[structuredClone(this.create)],error:null};
+    }
+    if(qa.failDraftRead)return {data:null,error:{message:'unavailable'}};
+    const matches=(qa.drafts||[]).filter(r=>this.filters.every(f=>f(r)));
+    return {data:structuredClone(matches.slice(this.start,this.end+1)),count:matches.length,error:null};
+   }
+   const rows=({store_members:members,stores,store_branches:branches,store_cashier_branches:[]})[this.table];if(!rows)throw Error('Unexpected table '+this.table);return {data:structuredClone(rows.filter(r=>this.filters.every(f=>f(r)))),error:null}}
   then(ok,bad){return this.run().then(ok,bad)}async maybeSingle(){const r=await this.run();return {...r,data:r.data[0]||null}}
  }
  const summary={sales:300,transactions:2,average_invoice:150,points_earned:600,purchasing_customers:1};

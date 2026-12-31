@@ -58,6 +58,29 @@
     assert(reads.every(c=>c.body.store_id==='store-a'&&c.body.customer_id==='second')&&reads.at(-1).body.page===2,'scoped history page');
     qa.empty=true;textButton('الاستبدالات').click();await wait(()=>panel.textContent.includes('لا توجد بيانات'));
     assert(document.documentElement.scrollWidth<=innerWidth+1,'activity fits viewport');
+   }else if(qa.mode==='campaign-search'){
+    qa.drafts=Array.from({length:23},(_,i)=>({id:'draft-'+i,store_id:i===22?'store-b':'store-a',revision:'v1',
+     title:i===21?'Coffee 20%':'Sample '+i,message:'Text '+i,mode:i===21?'return_visit':'periodic',interval_days:7,send_time:'13:00'}));
+    const rows=()=>document.querySelectorAll('.nt-row');
+    nav('notifications');await wait(()=>rows().length===20);
+    textButton('التالي').click();await wait(()=>rows().length===2);
+    assert(rows()[1].textContent.includes('Coffee'),'second page and tenant scope');
+    const form=document.querySelector('.nt-search'),query=form.querySelector('input'),filter=form.querySelector('select');
+    qa.pause='notification_drafts';query.value='Sample';submit(form);await wait(()=>qa.hold);
+    query.value='20%';filter.value='return_visit';filter.dispatchEvent(new Event('change'));
+    await wait(()=>rows().length===1);qa.hold();await tick();
+    assert(rows().length===1&&rows()[0].textContent.includes('Coffee'),'late response discarded');
+    textButton('نسخ كمسودة').click();await wait(()=>document.querySelector('.nt-grid'));
+    const title=document.querySelector('.nt-grid input[type=text]');
+    assert(title.value==='Coffee 20%'&&document.querySelector('.nt-grid textarea').value==='Text 21','copy includes original settings');
+    title.value='New draft';qa.failDraftRead=true;submit(document.querySelector('.nt-grid form'));
+    await wait(()=>textButton('إعادة تحميل المسودات'));
+    assert($('sectionContent').textContent.includes('اتحفظت المسودة')&&qa.drafts[0].id!=='draft-21'&&qa.drafts[0].title==='New draft','save remains confirmed on list failure');
+    assert(qa.drafts.find(d=>d.id==='draft-21').title==='Coffee 20%'&&qa.drafts.length===24,'copy leaves original intact');
+    qa.failDraftRead=false;textButton('إعادة تحميل المسودات').click();await wait(()=>rows().length===20);
+    assert(rows()[0].textContent.includes('New draft')&&document.documentElement.scrollWidth<=innerWidth+1,'retry reads only and fits screen');
+    query.value='Nothing';submit(form);await wait(()=>$('sectionContent').textContent.includes('لا توجد مسودات مطابقة'));
+    textButton('مسح البحث').click();await wait(()=>rows().length===20);
    }else if(qa.mode==='loyalty-retention'){
     nav('notifications');await wait(()=>document.querySelector('.nt-grid'));
     const choice=m=>document.querySelector('.nt-modes [value="'+m+'"]').click();
