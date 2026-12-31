@@ -377,3 +377,28 @@ body.velora-signup{min-height:100vh;background:radial-gradient(ellipse at 82% 0%
 .velora-ui .v-confirm-actions button:hover{box-shadow:inset 0 0 0 2px currentColor}
 @media(max-width:380px){.velora-ui .v-confirm-actions{grid-template-columns:1fr}.velora-ui .v-confirm-dialog{padding:18px}}
 @media(forced-colors:active){.velora-ui .v-confirm-dialog,.velora-ui .v-confirm-actions button{border:1px solid ButtonText}}
+
+/* Merchant card studio: preserve existing wallet layout and dashboard theme. */
+.merchant .v-studio-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.merchant .v-studio-heading h3{margin:3px 0 0;font-size:clamp(19px,2vw,26px);line-height:1.5}
+.merchant .v-studio-heading small{font-size:10px;letter-spacing:1px;color:var(--muted)}
+.merchant .v-studio-store{padding:6px 12px;border:1px solid var(--line);border-radius:10px;font-size:12px;overflow-wrap:anywhere}
+.merchant .v-studio-step{display:flex;align-items:center;gap:9px;font-size:15px;margin:20px 0 10px;line-height:1.6}
+.merchant .v-studio-step span{display:grid;place-items:center;flex-shrink:0;width:30px;height:30px;border:1px solid var(--line);border-radius:9px;font-size:11px;font-variant-numeric:tabular-nums}
+.merchant .v-studio-fields,.merchant .v-studio-preview{min-width:0}
+.merchant .v-studio-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.merchant .v-studio-preview-head h3{margin:0;font-size:16px}
+.merchant .v-studio-preview-head small{font-size:10px;letter-spacing:1px;color:var(--muted)}
+.merchant .v-studio-status{font-size:13px;line-height:1.8;border-inline-start:3px solid var(--line);padding:8px 10px;margin:14px 0 8px}
+.merchant .v-studio-status[data-dirty=true]{border-inline-start-color:var(--v-gold)}
+.merchant .v-studio-fields form>button[type=submit]{width:100%;min-height:48px}
+.merchant .v-studio-stamp-marks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.merchant .v-studio-stamp-marks[hidden]{display:none}
+.merchant .v-studio-stamp-marks span{display:grid;place-items:center;width:30px;height:30px;border:1px dashed currentColor;border-radius:50%;font-size:12px}
+.merchant .v-studio-stamp-marks .earned{background:var(--preview-accent);color:var(--preview-accent-ink);border:1px solid transparent;font-weight:800}
+.merchant .v-studio-preview .v-preview-summary-cell span,.merchant .v-studio-preview .v-preview-counter span{color:var(--preview-ink)}
+.merchant .v-studio-preview .v-preview-logo-fallback{color:var(--preview-accent-ink)}
+.merchant .v-studio-poster{display:block;text-align:center;margin-top:12px;white-space:normal}
+.merchant .v-studio-dialog{background:var(--surface);color:var(--text,var(--v-ink))}
+.merchant .v-studio-dialog p{color:inherit}
+@media(max-width:850px){.merchant .v-studio-heading h3{font-size:20px}.merchant .v-studio-preview .v-brand-preview{max-width:100%}}

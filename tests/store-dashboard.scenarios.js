@@ -264,9 +264,13 @@
     const choices=document.querySelectorAll('.v-palette-grid button');
     assert(choices.length===6,'six per-store palettes');
     const prior=root.style.getPropertyValue('--preview-bg');
+    assert(document.querySelector('#brandingDraftStatus').dataset.dirty==='false','initial branding matches saved settings');
+    const poster=document.querySelector('.v-studio-poster');const posterUrl=new URL(poster.href);
+    assert(posterUrl.pathname.endsWith('/registration-qr.html')&&posterUrl.searchParams.get('store')==='alpha'&&!posterUrl.hash&&!posterUrl.searchParams.has('token'),'registration poster is public and store scoped');
     choices[3].click();
     assert(root.style.getPropertyValue('--preview-bg')==='#fbe3ea'&&choices[3].getAttribute('aria-pressed')==='true','palette preview');
     assert(root.querySelector('.v-preview-merchant strong').textContent==='Alpha Cafe','palette keeps store identity');
+    assert(document.querySelector('#brandingDraftStatus').dataset.dirty==='true','palette updates draft status');
     choices[3].parentElement.nextElementSibling.click();
     assert(root.style.getPropertyValue('--preview-bg')===prior,'restore saved colors');
     const editor=document.querySelector('.v-brand-editor form');
@@ -276,6 +280,7 @@
     ink.value=back.value;ink.dispatchEvent(new Event('input'));
     const improve=textButton('اختيار لون نص أوضح');
     assert(!improve.hidden,'low contrast guidance');
+    assert(root.style.getPropertyValue('--preview-ink')==='#000000','preview uses readable foreground without silently changing input');
     improve.click();
     assert(improve.hidden&&ink.value==='#000000'&&back.value===prior&&document.activeElement===ink,'contrast correction changes only text color');
     textButton('استعادة ألوان Velora').click();
@@ -286,6 +291,9 @@
     const counter=root.querySelector('.v-preview-counter'),summary=root.querySelector('.v-preview-summary'),valueColumn=summary.querySelectorAll('.v-preview-summary-cell')[1];
     const demo=root.querySelector('.v-preview-stamps'),bar=demo.querySelector('progress');
     assert(demo.hidden===(qa.mode==='wallet-designer-points'),'only stamp programs show the stamp reward');
+    const marks=demo.querySelector('.v-studio-stamp-marks');
+    assert(marks.hidden===(qa.mode==='wallet-designer-points'||qa.mode==='designer-hybrid'),'bounded stamp grid only for small stamp goals');
+    if(!marks.hidden)assert(marks.children.length===bar.max&&marks.querySelectorAll('.earned').length===bar.value,'stamp marks match actual configured threshold');
     assert(!root.querySelector('.v-preview-logo-fallback').hidden&&getComputedStyle(root.querySelector('.v-preview-logo')).display==='none','logo fallback without a broken image');
     if(qa.mode==='designer-min'){
      assert(counter.querySelector('strong').textContent==='1'&&summary.textContent.includes('1 / 2 ختم')&&bar.max===2&&bar.value===1&&valueColumn.hidden,'minimum goal never overflows');
@@ -305,6 +313,15 @@
     assert(root.scrollWidth<=root.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1,'Wallet designer fits actual viewport');
     if(qa.mode==='designer-hybrid'){
      editor.requestSubmit();
+     await wait(()=>document.querySelector('.v-studio-dialog')?.open);
+     let dialog=document.querySelector('.v-studio-dialog');
+     assert(document.activeElement===dialog.querySelector('button'),'confirmation initially focuses cancel');
+     dialog.querySelector('button').click();
+     await wait(()=>!document.querySelector('.v-studio-dialog')&&!editor.querySelector('[type=submit]').disabled);
+     assert(!calls('card-branding').some(c=>c.body.action==='save'),'cancel does not publish');
+     editor.requestSubmit();await wait(()=>document.querySelector('.v-studio-dialog')?.open);
+     dialog=document.querySelector('.v-studio-dialog');
+     dialog.querySelectorAll('button')[1].click();
      await wait(()=>calls('card-branding').some(c=>c.body.action==='save'));
      const saved=calls('card-branding').find(c=>c.body.action==='save').body;
      assert(saved.store_id==='store-a'&&saved.program_title==='QA Club'&&saved.reward_text==='مكافأة خاصة'&&saved.layout==='cover','save retains branded content and tenant');

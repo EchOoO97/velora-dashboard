@@ -220,3 +220,7 @@ At [0548f66](https://github.com/EchOoO97/velora-dashboard/commit/0548f662445038a
 
 ## 2026-12-31 — Goal checkpoint and visual evidence
 Baseline eb65f36 all four workflows green. Added public-only Chromium screenshot capture to marketing acceptance for home/designer at 320/390/820/1440, with PNG signature/dimension checks, same local font and no external requests; CI publishes seven-day artifact. Updated active MVP goal and priorities. New CI pending. No production/merchant data capture or writes; real visual approval still outstanding.
+
+
+## 2026-12-31 — Merchant Card Studio incremental upgrade
+Baseline [a280e04](https://github.com/EchOoO97/velora-dashboard/commit/a280e04ee92bfdd70beb9b8bca9cc117a20f84b3) all four workflows passed; [visual artifact](https://github.com/EchOoO97/velora-dashboard/actions/runs/53012419061/artifacts/18349298254) exists. Merchant branding UI now groups stages, indicates unsaved edits, mirrors member-card foreground fallback, displays bounded actual-threshold stamps, exposes existing public registration poster, guards stale image preview/upload context, and uses app-owned save confirmation. Existing store session compiler, protected save fields and financial rules unchanged. Added mock browser assertions. CI pending; no hosted writes, new stamp icon persistence, custom crop persistence or actual staging verification.

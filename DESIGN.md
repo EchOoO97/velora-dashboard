@@ -17,3 +17,6 @@ The landing-page studio has three explicit stages: choose, customize, preview/sh
 
 ## Marketing typography (owner feedback 2026-12-31)
 Public home/designer use Alexandria variable Arabic/Latin, weights 100–900, served locally with OFL notice. Display 700–750, body 400, control 550–650; no letter spacing on connected Arabic text. Keep system fallbacks for unavailable font. Offline export embeds the same licensed font, with a narrow data-font CSP exception; hosted marketing permits only same-origin fonts and still denies network connections. Existing authenticated pages retain Cairo until a separate visual review. Source: google/fonts ofl/alexandria, git blob 2c6c226dc74899321d4939f32d55f6acb97a59b2. Do not call a font upgrade visually accepted without browser QA.
+
+## Merchant card studio
+Three labeled stages in the existing authenticated dashboard: palette, identity/media, reward and apply. Existing Cairo and dashboard theme tokens remain unchanged; reuse wallet preview hierarchy, with readable ink, bounded stamp marks and explicit demo label. Registration poster is a distinct public action, not the sample membership QR.
