@@ -42,9 +42,12 @@ const posterTest=`(async()=>{
    q('paper').value='A5';q('paper').dispatchEvent(new Event('change'));
    const compact=canvas.getBoundingClientRect().width;
    if(compact<200||compact>=full)throw Error('A5 preview');
+   const en=new URLSearchParams(location.search).get('lang')==='en';
+   if(document.documentElement.dir!==(en?'ltr':'rtl')||document.documentElement.lang!==(en?'en':'ar'))throw Error('poster locale');
+   if(en&&(!q('copy').textContent.includes('Copy')||!canvas.getAttribute('aria-label').includes('Scan')))throw Error('English controls');
    success=document.body.classList.contains('compact')&&!q('print').disabled&&
-    !q('download').hidden&&q('download').download==='VELORA-qa-shop-QR.png'&&
-    decoded?.data===location.origin+'/register.html?store=qa-shop'&&q('url').href===decoded.data&&
+    !q('download').hidden&&q('download').download==='VELORA-qa-shop'+(en?'-en':'')+'-QR.png'&&
+    decoded?.data===location.origin+'/register.html?store=qa-shop'+(en?'&lang=en':'')&&q('url').href===decoded.data&&
     document.documentElement.scrollWidth<=innerWidth+1;
   }
   result.textContent=JSON.stringify({success});
@@ -89,7 +92,7 @@ try{
  }
  const capturePNG=`const create=URL.createObjectURL.bind(URL);
  URL.createObjectURL=blob=>{window.__downloadPNG=blob;return window.__downloadURL=create(blob)};`;
- for(const width of [320,390,820,1440])for(const query of ['store=QA-shop&name=QA&token=ignore#private','store=first&store=second']){
+ for(const width of [320,390,820,1440])for(const query of ['store=QA-shop&name=QA&token=ignore#private','store=QA-shop&lang=en&name=QA&token=ignore#private','store=first&store=second']){
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/registration-qr.html?'+query,{width,height:width===320?568:width===390?844:width===820?1180:1000,preloadScript:capturePNG,checkPosterPrint:width===1440&&query.startsWith("store=QA-shop")});
   assert.equal(result.actualWidth,width);
   assert.equal(result.success,true,'printable registration QR, slug isolation and A5');

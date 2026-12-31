@@ -95,10 +95,18 @@
      assert(poster.origin===location.origin&&poster.searchParams.get('store')==='alpha'&&poster.searchParams.get('name')==='Alpha Cafe','correct branchless public poster');
      copy.click();await wait(()=>$('enrollmentCopyStatus').textContent.includes('يدويًا'));
      assert($('enrollmentUrl').selectionEnd===url.length&&$('enrollmentUrl').selectionStart===0,'manual selection');
-     blocked=false;copy.click();await wait(()=>copied.length===1);
+     blocked=false;copy.click();await wait(()=>copied.length===1&&!copy.disabled);
      assert(copied[0]===url&&document.documentElement.scrollWidth<=innerWidth+1,'copy safe URL and fit screen');
+     const language=$('enrollmentLanguage');
+     language.value='en';language.dispatchEvent(new Event('change'));
+     assert(!$('enrollmentCopyStatus').textContent&&$('enrollmentUrl').value===url+'&lang=en','English link clears old confirmation');
+     assert(document.querySelector('a[href*="registration-qr.html"]').href===poster.href+'&lang=en','poster uses same locale');
+     copy.click();await wait(()=>copied.length===2&&!language.disabled);
+     assert(copied[1]===url+'&lang=en','copy English registration');
+     language.value='ar';language.dispatchEvent(new Event('change'));
+     assert($('enrollmentUrl').value===url,'restore Arabic default');
      changeStore('store-b');await wait(()=>$('storeName').textContent==='Beta Studio'&&!$('enrollmentUrl'));
-     copy.click();await tick();assert(copied.length===1,'detached store link cannot copy');
+     copy.click();await tick();assert(copied.length===2,'detached store link cannot copy');
     }
    }else if(['overview','admin'].includes(qa.mode)){
     assert(qa.calls.some(c=>c.auth==='getUser'),'verify saved user');assert($('storeChooser').options.length===2,'two scoped stores');assert(calls('get-store-overview')[0].body.store_id==='store-a','overview scoped');

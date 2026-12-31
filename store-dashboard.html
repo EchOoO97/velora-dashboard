@@ -1131,7 +1131,21 @@ function stampPreview(target,reward,storeName){
     const poster=new URL("registration-qr.html",location.href);poster.searchParams.set("store",slug);poster.searchParams.set("name",store.name);
     const urlField=input("url",{readOnly:true,dir:"ltr",value:regURL.href,id:"enrollmentUrl"});
     const status=node("p",{role:"status",id:"enrollmentCopyStatus"});
+    const language=select([["ar","العربية"],["en","English"]],"ar");
+    language.id="enrollmentLanguage";
+    const registrationLink=node("a",{href:regURL.href,target:"_blank",rel:"noopener noreferrer",className:"btn secondary",text:"فتح صفحة تسجيل العملاء"});
+    const posterLink=node("a",{href:poster.href,target:"_blank",rel:"noopener noreferrer",className:"btn",text:"فتح QR التسجيل للطباعة"});
+    language.addEventListener("change",()=>{
+     for(const url of [regURL,poster]){
+      if(language.value==="en")url.searchParams.set("lang","en");
+      else url.searchParams.delete("lang");
+     }
+     registrationLink.href=urlField.value=regURL.href;
+     posterLink.href=poster.href;
+     status.textContent="";
+    });
     const copy=button("نسخ رابط التسجيل",async()=>{
+     language.disabled=true;
      try{
       await navigator.clipboard.writeText(regURL.href);
       if(host.isConnected)status.textContent="تم نسخ رابط التسجيل الخاص بـ "+store.name;
@@ -1139,14 +1153,14 @@ function stampPreview(target,reward,storeName){
       if(!host.isConnected)return;
       urlField.focus();urlField.select();
       status.textContent="النسخ التلقائي مش متاح. انسخ الرابط المحدد يدويًا.";
-     }
+     }finally{language.disabled=false}
     });
     host.append(node("h3",{text:"تسجيل عملاء "+store.name}),
      notice("شارك رابط التسجيل أو اطبع الرمز عند الكاشير. رابط كارت كل عميل خاص بيه ومينفعش يتنشر."),
-     field("رابط التسجيل العام",urlField),
+     field("لغة التسجيل والملصق",language),field("رابط التسجيل العام",urlField),
      node("div",{className:"toolbar"},copy,
-      node("a",{href:regURL.href,target:"_blank",rel:"noopener noreferrer",className:"btn secondary",text:"فتح صفحة تسجيل العملاء"}),
-      node("a",{href:poster.href,target:"_blank",rel:"noopener noreferrer",className:"btn",text:"فتح QR التسجيل للطباعة"})),status);
+      registrationLink,
+      posterLink),status);
     return;
    }
    if(active==="program"){
