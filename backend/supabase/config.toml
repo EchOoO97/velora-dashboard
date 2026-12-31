@@ -8,6 +8,11 @@ port = 65432
 shadow_port = 65433
 major_version = 17
 
+# Keep the local email capture UI outside the usual Linux ephemeral port
+# range. The default 54324 conflicted with a host port on the cashier runner.
+[local_smtp]
+port = 65434
+
 [functions."adjust-customer-points"]
 verify_jwt = false
 
