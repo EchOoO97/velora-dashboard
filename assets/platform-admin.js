@@ -55,6 +55,57 @@ function disclosure(title,...children){return el('details',{className:'panel sec
 async function data(query){const r=await query;if(r.error)throw Error(r.error.message||'تعذر تحميل البيانات.');return r.data;}
 async function rpc(name,args){const r=await data(sb.rpc(name,args));if(!r?.success)throw Error('لم يتم تأكيد العملية.');return r;}
 async function count(name,storeId,status){let q=sb.from(name).select('id',{count:'exact',head:true}).eq('store_id',storeId);if(status)q=q.eq(...status);const r=await q;if(r.error)throw Error(r.error.message);return r.count??0;}
+async function scopedCount(storeId,table,filter){
+ const result=await filter(sb.from(table).select('id',{count:'exact',head:true}).eq('store_id',storeId));
+ if(result.error||!Number.isSafeInteger(result.count)||result.count<0)throw Error();
+ return result.count;
+}
+function supportPanel(store,alive){
+ const region=el('div',{id:'supportResults','aria-live':'polite'});
+ const scan=button('فحص النشاط',inspect);
+ scan.setAttribute('aria-controls',region.id);
+ async function inspect(){
+  if(!alive())return;
+  region.replaceChildren(el('p',{role:'status',text:'جارٍ التحقق من الوصول والفواتير...'}));
+  region.setAttribute('aria-busy','true');
+  const roleCount=role=>scopedCount(store.id,'store_members',q=>q.eq('status','active').eq('role',role));
+  const readings=await Promise.allSettled([
+   data(sb.from('stores').select('status').eq('id',store.id).single()),
+   roleCount('owner'),roleCount('admin'),roleCount('cashier'),
+   scopedCount(store.id,'transactions',q=>q.eq('status','pending'))
+  ]);
+  if(!alive())return;
+  const [merchant,owners,admins,cashiers,pending]=readings.map(r=>r.status==='fulfilled'?r.value:null);
+  const tips=[];
+  if(merchant?.status&&merchant.status!=='active')tips.push('راجع حالة النشاط قبل تغيير صلاحيات الفريق.');
+  if(owners===0)tips.push('لا يوجد مالك نشط. تحقّق من دعوة المالك وحالة عضويته قبل إعادة الدعوة.');
+  if(cashiers===0)tips.push('لا يوجد كاشير نشط. راجع عضوية الموظف ودوره عند وجود مشكلة دخول للكاشير.');
+  if(pending>0)tips.push('راجع الفواتير المعلقة مع مسؤول النشاط قبل تكرار تسجيل أي عملية.');
+  const rows=[['حالة النشاط',labels[merchant?.status]],['المالكون النشطون',owners],['المديرون النشطون',admins],['الكاشير النشطون',cashiers],['فواتير معلّقة',pending]];
+  if(rows.some(([,value])=>value==null))tips.unshift('بعض النتائج غير متاحة. أعد الفحص قبل اتخاذ قرار.');
+  const output=rows.map(([key,value])=>[key,value==null?'غير متاح':typeof value==='number'?fmt(value):value]);
+  const timestamp=date(new Date().toISOString());
+  const summary=['VELORA · فحص الدعم الفني',timestamp+' · القاهرة',...output.map(pair=>pair.join(' — '))].join('\n');
+  const copyState=el('p',{role:'status'});
+  const copy=button('نسخ ملخص بدون أسماء',async()=>{
+   if(!alive()||!copy.isConnected)return;
+   try{
+    await navigator.clipboard.writeText(summary);
+    copyState.textContent='تم نسخ نتائج الفحص فقط.';
+   }catch{
+    if(!alive()||!copy.isConnected)return;
+    const manual=el('textarea',{readOnly:true,rows:8,value:summary,'aria-label':'ملخص الفحص'});
+    copyState.replaceChildren('انسخ الملخص المحدد يدويًا.',manual);manual.focus();manual.select();
+   }
+  });
+  region.replaceChildren(el('p',{className:'muted',text:'آخر فحص بتوقيت القاهرة: '+timestamp}),
+   el('dl',{className:'key-values'},output.map(([key,value])=>el('div',{},el('dt',{text:key}),el('dd',{text:value})))),
+   ...tips.map(notice),copy,copyState);
+  region.setAttribute('aria-busy','false');
+  scan.textContent='إعادة فحص النشاط';
+ }
+ return card('الدعم الفني',el('p',{className:'muted',text:'فحص للقراءة فقط. الأعداد تخص هذا النشاط ولا تؤكد نجاح تسجيل الدخول أو الدفع.'}),scan,region);
+}
 function usagePanel(storeId,alive){
  const region=el('div',{id:'usageMetrics','aria-live':'polite'});
  const refresh=button('عرض الاستخدام',load);
@@ -70,11 +121,7 @@ function usagePanel(storeId,alive){
   ];
   region.setAttribute('aria-busy','true');
   region.replaceChildren(el('p',{role:'status',text:'جارٍ تحميل الاستخدام...'}));
-  const readings=await Promise.allSettled(definitions.map(async([,table,filter])=>{
-   const result=await filter(sb.from(table).select('id',{count:'exact',head:true}).eq('store_id',storeId));
-   if(result.error||!Number.isSafeInteger(result.count)||result.count<0)throw Error();
-   return result.count;
-  }));
+  const readings=await Promise.allSettled(definitions.map(([,table,filter])=>scopedCount(storeId,table,filter)));
   if(!alive())return;
   const partial=readings.some(r=>r.status==='rejected');
   const values=el('dl',{className:'key-values'},definitions.map(([label],i)=>
@@ -221,7 +268,7 @@ const views={
   }
   host.append(card('ملف النشاط',el('dl',{className:'key-values'},el('div',{},el('dt',{text:'اسم النشاط'}),el('dd',{text:store.name})),el('div',{},el('dt',{text:'المعرف'}),el('dd',{text:store.slug})),el('div',{},el('dt',{text:'تاريخ الإضافة · القاهرة'}),el('dd',{text:date(store.created_at)})),el('div',{},el('dt',{text:'الحالة'}),el('dd',{},badge(store.status)))),controls));
   const counters=el('div'),agreement=card('الاتفاق الخاص'),program=card('برنامج النقاط المسجل');host.append(counters,el('div',{className:'columns section'},agreement,program));
-  const actions=card('الوصول إلى سجلات النشاط',el('div',{className:'toolbar'},...['customers','wallet','transactions','rewards','programs'].map(key=>button(titles[key],()=>render(key,{scope:store})))));host.append(actions,usagePanel(store.id,ctx.alive));
+  const actions=card('الوصول إلى سجلات النشاط',el('div',{className:'toolbar'},...['customers','wallet','transactions','rewards','programs'].map(key=>button(titles[key],()=>render(key,{scope:store})))));host.append(actions,usagePanel(store.id,ctx.alive),supportPanel(store,ctx.alive));
   if(store.status==='active'){
    const reg=new URL('register.html',document.baseURI);reg.searchParams.set('store',store.slug);
    const poster=new URL('registration-qr.html',document.baseURI);poster.searchParams.set('store',store.slug);poster.searchParams.set('name',store.name);

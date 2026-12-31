@@ -31,7 +31,10 @@
   all('#content button').find(el=>el.textContent==='عرض الاستخدام').click();
   await wait(()=>all('#usageMetrics dd').length===4);
   assert(all('#usageMetrics dd').every(el=>el.textContent===(0).toLocaleString('ar-EG')),'Expected exact empty activity counts for the new store');
-  checks.push('real platform store registry and scoped activity counts are visible');
+  all('#content button').find(el=>el.textContent==='فحص النشاط').click();
+  await wait(()=>all('#supportResults dd').length===5);
+  assert(q('#supportResults').textContent.includes('لا يوجد مالك نشط')&&!q('#supportResults').textContent.includes('غير متاح'),'Real support diagnosis should identify missing owner');
+  checks.push('real platform store registry, scoped activity and support checks');
   await nav('subscriptions');
   assert(q('#heading').textContent==='الاتفاقات الخاصة','Private agreement page unavailable');
   assert(!q('#content').textContent.includes('اختر باقة'),'No public subscription packages');
