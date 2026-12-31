@@ -179,3 +179,23 @@ test('symlinked Vercel output parent cannot redirect build writes',()=>fixture(a
  await assert.rejects(buildStatic(dir,STAGING_ENV),/regular .vercel directory/);
  assert.equal(await readFile(path.join(dir,'public/existing.txt'),'utf8'),'prior build');assert.deepEqual(await readdir(path.join(dir,'external-output')),[]);
 }));
+
+test('merchant installation uses fixed merchant-only URLs and byte-exact PNGs',()=>fixture(async dir=>{
+ await buildStatic(dir,STAGING_ENV);
+ const output=path.join(dir,'public');
+ const app=JSON.parse(await readFile(path.join(output,'store.webmanifest'),'utf8'));
+ for(const field of ['id','start_url','scope'])assert.equal(app[field],'/store-dashboard.html');
+ assert.equal(app.display,'standalone');
+ for(const size of [192,512]){
+  const asset='assets/store-'+size+'.png';
+  assert.ok(app.icons.some(i=>i.src==='/'+asset&&i.sizes===size+'x'+size&&i.type==='image/png'));
+  const bytes=await readFile(path.join(output,asset));
+  assert.deepEqual(bytes,await readFile(path.join(dir,asset)));
+  assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(bytes.readUInt32BE(16),size);
+  assert.equal(bytes.readUInt32BE(20),size);
+ }
+ await buildStatic(dir,{VERCEL_ENV:'preview'});
+ const names=await readdir(output);
+ assert.ok(!names.includes('store.webmanifest'));
+}));

@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Velora | لوحة المتجر</title>
+<meta name="theme-color" content="#0a4435">
+<link rel="manifest" href="/store.webmanifest">
+<link rel="apple-touch-icon" href="/assets/store-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <style>
 :root{--bg:#f4f7fb;--surface:#fff;--text:#183548;--muted:#778b9c;--line:#e2eaf0;--brand:#218b9b;--brand2:#15566a;--green:#15966a;--red:#c94c4c;--shadow:0 8px 28px rgba(25,55,75,.06)}
@@ -140,7 +143,7 @@
 </style></head>
 <body class="velora-ui velora-dashboard merchant">
 <div class="wrap">
-<header class="top"><div class="brand"><svg viewBox="0 0 44 40" width="38" aria-hidden="true"><path fill="#0a4435" d="M0 3h12l12 25-5 10h-3z"/><path fill="#17a674" d="M17 3h27L26 38h-9l13-26h-9z"/></svg><div><h1>VELORA</h1><small>لوحة المتجر</small></div></div><div class="toolbar"><button id="storeTheme" class="btn secondary" type="button" aria-label="تبديل المظهر" aria-pressed="false">المظهر الداكن</button><button id="logoutBtn" class="btn secondary hidden">تسجيل الخروج</button></div></header>
+<header class="top"><div class="brand"><svg viewBox="0 0 44 40" width="38" aria-hidden="true"><path fill="#0a4435" d="M0 3h12l12 25-5 10h-3z"/><path fill="#17a674" d="M17 3h27L26 38h-9l13-26h-9z"/></svg><div><h1>VELORA</h1><small>لوحة المتجر</small></div></div><div class="toolbar"><button id="installStore" type="button" class="btn secondary" hidden>تثبيت التطبيق</button><button id="storeTheme" class="btn secondary" type="button" aria-label="تبديل المظهر" aria-pressed="false">المظهر الداكن</button><button id="logoutBtn" class="btn secondary hidden">تسجيل الخروج</button></div></header>
 <section id="loginView" class="login-shell"><div class="login">
 <h2>دخول لوحة المتجر</h2><p class="muted">سجّل الدخول بحساب صاحب المتجر أو مدير المتجر.</p>
 <form id="loginForm">
@@ -183,6 +186,23 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6
 
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
+(()=>{
+ const install=$("installStore");
+ let offer=null;
+ function clear(){offer=null;install.hidden=true}
+ window.addEventListener("beforeinstallprompt",event=>{
+  if(typeof event.prompt!=="function"||matchMedia("(display-mode: standalone)").matches)return;
+  event.preventDefault();offer=event;install.hidden=false;
+ });
+ window.addEventListener("appinstalled",clear);
+ window.addEventListener("pagehide",clear);
+ install.addEventListener("click",async()=>{
+  if(!offer)return;
+  const pending=offer;clear();
+  try{await pending.prompt()}catch{alert("تعذر التثبيت. جرّب من قائمة المتصفح.")}
+ });
+})();
+
 let user=null,stores=[],current=null,view="home",epoch=0,settingsPane="program";
 const names={home:"نظرة عامة",launch:"تجهيز النشاط",branches:"إدارة الفروع",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",redemptions:"الاسترداد",wallet:"الكروت الرقمية",notifications:"إشعارات العملاء",reports:"التقارير",branding:"تصميم كارت الولاء",settings:"إعدادات البرنامج",subscription:"اشتراك Velora"};
 const roleText=r=>({owner:"صاحب المتجر",admin:"مدير المتجر",cashier:"كاشير"}[r]||r);

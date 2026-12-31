@@ -18,6 +18,26 @@
   }else{
    await wait(()=>document.querySelectorAll('#homeContent .stat').length===6&&$('homeContent').getAttribute('aria-busy')==='false');
    assert($('storeName').textContent==='Alpha Cafe','initial store');
+   if(qa.mode==='premium-ui'){
+    const manifestUrl=document.querySelector('link[rel=manifest]').href;
+    assert(manifestUrl===location.origin+'/store.webmanifest','fixed install manifest');
+    const manifest=await (await fetch(manifestUrl)).json();
+    assert(['scope','id','start_url'].every(k=>manifest[k]==='/store-dashboard.html')&&manifest.display==='standalone','merchant launch excludes session data');
+    for(const size of [192,512]){
+     const image=new Image();
+     image.src=manifest.icons.find(i=>i.sizes===size+'x'+size).src;
+     await image.decode();
+     assert(image.naturalWidth===size&&image.naturalHeight===size,'decoded store install icon');
+    }
+    const install=$('installStore'),offer=new Event('beforeinstallprompt',{cancelable:true});
+    let prompts=0;offer.prompt=async()=>{prompts++};
+    dispatchEvent(offer);
+    assert(offer.defaultPrevented&&!install.hidden&&document.documentElement.scrollWidth<=innerWidth+1,'store install affordance');
+    install.click();install.click();
+    assert(install.hidden&&prompts===1,'one user action per prompt');
+    dispatchEvent(offer);dispatchEvent(new Event('appinstalled'));
+    assert(install.hidden,'installed app clears stale prompt');
+   }
    if(qa.mode==='customer-activity'){
     nav('customers');await wait(()=>textButton('عرض'));
     const members=[...document.querySelectorAll('#sectionContent button')].filter(el=>el.textContent==='عرض');

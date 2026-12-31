@@ -8,6 +8,7 @@ import {resolveDeployment,compileDeploymentText,buildOutputConfig,PRODUCTION_PRO
 
 // Only browser entry points belong in Vercel's public artifact. Never copy the repo root.
 export const PUBLIC_FILES=Object.freeze([
+ 'store.webmanifest','assets/store-192.png','assets/store-512.png',
  'index.html','store-dashboard.html','velora-cashier-pos.html','velora-invoice-ocr.html',
  'register.html','card.html','owner-activate.html','registration-qr.html',
  'velora-ui.css','assets/platform-admin.css','assets/platform-admin.js','assets/member-card.js','assets/enrollment.js','assets/owner-activation.js',
@@ -71,7 +72,7 @@ export async function buildStatic(root=fileURLToPath(new URL('../',import.meta.u
    for(const script of text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(script[2].trim())throw new Error('Platform CSP requires external scripts only');
    if(/\son[a-z]+\s*=/i.test(text))throw new Error('Platform CSP disallows inline event handlers');
   }
-  return {name,bytes:Buffer.from(text,'utf8')};
+  return {name,bytes:name.endsWith('.png')?bytes:Buffer.from(text,'utf8')};
  }));
  const files=config.configured?sources:[
   ...BLOCKED_PUBLIC_FILES.filter(name=>name.endsWith('.html')).map(name=>({name,bytes:Buffer.from(BLOCKED_HTML,'utf8')})),

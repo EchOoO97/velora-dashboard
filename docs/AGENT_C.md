@@ -14,3 +14,15 @@ PR #3 and source matched. Existing functionality includes branch and staff admin
 ## Contract review requested from Agent A
 
 Keep store-analytics response unchanged. Confirm server-authorized private history with cursor, timestamp, event type, signed points/stamps delta and reversal status. No phone lookup. Confirm interfaces for verified recovery, redemption intent with idempotency, tenant entitlement counters, support cases and consent-aware campaign jobs. Provider secrets, delivery retries, webhook verification and financial state belong on the server. Proposals pending review, no assumed endpoints.
+
+## Merchant dashboard acceptance
+
+Open Customers as an owner or administrator. Select a member and verify up to 50 recent invoices, the signed points ledger and paginated redemption history. Customer activity uses the authenticated merchant session. The private Web Card still needs a separate, server-authorized history contract. Confirm that quickly changing members never attaches the previous member's editor or ledger to the new selection. No balances are calculated by this view.
+
+## Merchant installation on approved HTTPS staging
+
+1. Open the approved staging origin at /store-dashboard.html on a clean Chrome profile. The custom install button appears only when the browser offers installation. Dismiss once and verify the app does not prompt again on its own.
+2. Install from the browser menu. On Safari for iOS use Share then Add to Home Screen. Verify the existing green V mark and standalone launch. The start URL must contain no query or fragment. Verify a logged-out launch shows the login screen.
+3. Check 320 px and tablet layouts, sign out, close and reopen. Confirm the previous merchant's records are absent. Test another synthetic tenant. Confirm enrollment, invites and private card links are outside the manifest scope.
+4. Disable network access. This release has no offline write queue, service worker or offline customer cache. Reconnect and reload before using the dashboard. Record OS, browser, version, SHA and observations without credentials or customer data.
+5. Remove the installed app. If the installation change must be rolled back, restore the prior reviewed static artifact, verify its manifest and staging checks, and retest sign-in. Installed shortcuts can remain on devices until removed by users.

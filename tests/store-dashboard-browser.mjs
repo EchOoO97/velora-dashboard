@@ -17,6 +17,8 @@ const html=original.replace(/<script src="https:\/\/cdn[^>]+><\/script>/,'<scrip
  .replace('</body>','<script defer src="/__qa/store-scenarios.js"></script></body>');
 const config={headers:deploymentHeaders(STAGING_CONFIG)};
 const files=new Map([
+ ['/store.webmanifest',['application/manifest+json',read('public/store.webmanifest')]],
+ ...[192,512].map(n=>['/assets/store-'+n+'.png',['image/png',readFileSync(new URL('public/assets/store-'+n+'.png',root))]]),
  ['/store-dashboard.html',['text/html',html]],['/velora-ui.css',['text/css',read('public/velora-ui.css')]],
  ['/__qa/store-fixture.js',['text/javascript',read('tests/store-dashboard.fixture.js')]],
  ['/__qa/store-scenarios.js',['text/javascript',read('tests/store-dashboard.scenarios.js')]]
