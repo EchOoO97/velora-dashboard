@@ -9,6 +9,18 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  frontend-qr:
+    name: Web Card and enrollment QR pixels
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Decode synthetic member codes and printable registration PNGs
+        run: |
+          npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund
+          node tests/qr/browser.mjs
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 5

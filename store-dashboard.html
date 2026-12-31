@@ -114,6 +114,21 @@
 .stamp-demo progress{display:block;width:100%;accent-color:#94e8c0;margin:14px 0}
 .stamp-demo .demo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 .stamp-demo small{color:#d2e7db}
+.v-brand-editor [hidden]{display:none!important}
+.v-wallet-preview .v-preview-merchant>div{min-width:0;overflow-wrap:anywhere}
+.v-wallet-preview .v-preview-logo-fallback{color:var(--preview-accent-ink)}
+.v-wallet-preview .v-preview-stamps{margin:12px 16px 0;padding:12px;border:1px solid #8886;border-radius:16px;overflow-wrap:anywhere;font-size:13px}
+.v-wallet-preview .v-preview-stamps progress{display:block;margin-top:8px;width:100%;accent-color:var(--preview-accent)}
+.v-wallet-preview .v-preview-qr-pattern{max-width:100%;height:auto;aspect-ratio:1}
+.v-palette-grid button:focus-visible,.stamp-demo button:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media(max-width:360px){
+ .v-wallet-preview .v-preview-qr{padding:10px 4px;margin:12px 6px;min-height:0}
+ .v-wallet-preview .v-preview-logo-wrap{width:42px;height:42px}
+ .v-wallet-preview .v-preview-head{padding:12px 8px;gap:6px;min-height:0}
+ .v-wallet-preview .v-preview-counter strong{font-size:22px}
+ .v-wallet-preview .v-preview-summary{padding-inline:8px}
+ .stamp-demo{padding:12px}
+}
 </style></head>
 <body class="velora-ui velora-dashboard merchant">
 <div class="wrap">
@@ -850,6 +865,8 @@ const views={
    progressLabel=node("span",{text:"PROGRESS"}),progress=node("strong",{text:"250 نقطة"}),
    valueCol=node("div",{className:"v-preview-summary-cell"},node("span",{text:"VALUE"})),
    value=node("strong",{text:"حسب مكافآت المتجر"}),rewardSummary=node("strong",{text:"اسأل المتجر عن الاستبدال"}),
+   stampLabel=node("strong"),stampBar=node("progress",{max:1,value:0}),
+   stampSummary=node("div",{className:"v-preview-stamps",hidden:true},stampLabel,stampBar),
    message=node("div",{className:"v-preview-marketing"}),
    qr=node("div",{className:"v-preview-qr"},node("div",{className:"v-preview-qr-pattern",text:"QR"}),node("small",{text:"معاينة فقط — الرمز الحقيقي يظهر على كارت العميل"})),
    sample=node("div",{className:"v-brand-preview v-wallet-preview"},
@@ -861,12 +878,17 @@ const views={
      node("div",{className:"v-preview-summary-cell"},progressLabel,progress),
      valueCol,
      node("div",{className:"v-preview-summary-cell"},node("span",{text:"REWARD"}),rewardSummary)),
-    message,qr);
+    message,stampSummary,qr);
+  stampBar.setAttribute("aria-label","تقدم الأختام التجريبي");
   valueCol.append(value);
   function image(el,value){el.hidden=true;el.removeAttribute("src");const fallback=el===brandImg?logoFallback:coverFallback;fallback.hidden=false;try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||u.hash)return;el.referrerPolicy="no-referrer";el.onload=()=>{el.hidden=false;fallback.hidden=true};el.onerror=()=>{el.hidden=true;fallback.hidden=false};el.src=u.href}catch(_){}}
   const luminance=hex=>{const rgb=hex.match(/[a-f0-9]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]};
-  const contrast=node("div",{className:"notice"});
+  const contrast=node("div",{className:"notice",role:"status"});
   const palettes=node("div",{className:"v-palette-grid"}),savedColors=[bg.value,fg.value,accent.value];
+  const improveContrast=button("اختيار لون نص أوضح",()=>{
+   fg.value=luminance(bg.value)>.179?"#000000":"#ffffff";
+   sync();fg.focus();
+  });
   const themes=[
    ["زمرد","#123d35","#fffaf1","#edc785"],["إسبريسو","#38251f","#fff4df","#eda86c"],
    ["نيلي","#202657","#f6f5ff","#b5bcff"],["ورد","#fbe3ea","#541a38","#9e285d"],
@@ -881,20 +903,29 @@ const views={
    themes.forEach((colors,i)=>palettes.children[i].setAttribute("aria-pressed",String(colors.slice(1).join() === [bg.value,fg.value,accent.value].join())));
    sample.style.background=bg.value;sample.style.color=fg.value;sample.style.borderColor=accent.value;
    sample.style.setProperty("--preview-accent",accent.value);
+   sample.style.setProperty("--preview-accent-ink",luminance(accent.value)>.179?"#000000":"#ffffff");
    sample.style.setProperty("--preview-ink",fg.value);
    sample.style.setProperty("--preview-bg",bg.value);
    program.textContent=title.value||"LOYALTY MEMBER CARD";message.textContent=reward.value;
    const stampsOnly=!!mode.enabled&&!mode.points_enabled,hybrid=!!mode.enabled&&!!mode.points_enabled;
-   const goal=Number(mode.stamps_required)||8;
-   counterLabel.textContent=stampsOnly?"STAMPS":"POINTS";counter.textContent=stampsOnly?"3":"250";
-   progressLabel.textContent="PROGRESS";progress.textContent=stampsOnly?"3 / "+goal+" ختم":"250 نقطة";
+   const goal=Number(mode.stamps_required);
+   const validGoal=Number.isInteger(goal)&&goal>=2&&goal<=100;
+   const count=validGoal?Math.min(3,goal-1):0;
+   const stampText=validGoal?count+" / "+goal+" ختم":"راجع إعدادات الأختام";
+   counterLabel.textContent=stampsOnly?"STAMPS":"POINTS";counter.textContent=stampsOnly?(validGoal?String(count):"—"):"250";
+   progressLabel.textContent="PROGRESS";progress.textContent=stampsOnly?stampText:"250 نقطة";
+   stampSummary.hidden=!mode.enabled;stampBar.hidden=!validGoal;
+   if(validGoal){stampBar.max=goal;stampBar.value=count}
+   stampLabel.textContent=validGoal?(hybrid?stampText+" · ":"")+"باقي "+(goal-count)+" للحصول على "+(mode.reward_name||"مكافأة المتجر"):stampText;
    valueCol.hidden=stampsOnly;
    const rate=Number(pointValue.value);
    value.textContent=pointValue.value&&Number.isFinite(rate)&&rate>0&&rate<=1000?
     "≈ "+(Math.floor(250*rate*100+1e-8)/100).toFixed(2)+" ج.م":"حسب مكافآت المتجر";
-   rewardSummary.textContent=stampsOnly?"مكافأة بعد "+goal+" ختم":hybrid?"نقاط وأختام":reward.value||"مكافآت المتجر";
+   rewardSummary.textContent=stampsOnly?(validGoal?"مكافأة بعد "+goal+" ختم":stampText):hybrid?"نقاط وأختام":reward.value||"مكافآت المتجر";
    const a=luminance(bg.value),c=luminance(fg.value);
-   contrast.textContent=(Math.max(a,c)+.05)/(Math.min(a,c)+.05)<4.5?
+   const lowContrast=(Math.max(a,c)+.05)/(Math.min(a,c)+.05)<4.5;
+   improveContrast.hidden=!lowContrast;
+   contrast.textContent=lowContrast?
     "تنبيه: لون النص قريب من الخلفية. اختار تباين أقوى.":"تباين النص والخلفية مناسب للقراءة.";
   }
   function syncImages(){image(brandImg,logo.value||d.default_logo);image(photo,layout.value==="cover"?cover.value:"");}
@@ -902,7 +933,7 @@ const views={
   const stampsOnly=!!mode.enabled&&!mode.points_enabled;
   pointValue.disabled=stampsOnly;
   sync();syncImages();
-  const fields=node("div"),preview=node("div",{},node("h3",{text:"معاينة مباشرة"}),sample,contrast,notice("المعاينة بأرقام تجريبية، والـQR غير حقيقي. نوع برنامج النشاط: "+(mode.enabled?(mode.points_enabled?"Hybrid":"Stamps"):"Points")),button("تغيير نظام الولاء",()=>{settingsPane="program";return render("settings")}));
+  const fields=node("div"),preview=node("div",{},node("h3",{text:"معاينة مباشرة"}),sample,contrast,improveContrast,notice("المعاينة بأرقام تجريبية، والـQR غير حقيقي. نوع برنامج النشاط: "+(mode.enabled?(mode.points_enabled?"Hybrid":"Stamps"):"Points")),button("تغيير نظام الولاء",()=>{settingsPane="program";return render("settings")}));
   host.append(node("div",{className:"v-brand-editor"},fields,preview));
   let uploading=false;
   async function prepareBrandImage(file,kind){
@@ -920,7 +951,7 @@ const views={
    }finally{bitmap.close();}
   }
   function uploadField(kind,target){
-   const file=input("file",{accept:"image/png,image/jpeg,image/webp"}),status=node("div",{className:"notice",text:"PNG / JPG / WebP · حتى 10 MB قبل الضغط"});
+   const file=input("file",{accept:"image/png,image/jpeg,image/webp"}),status=node("div",{className:"notice",role:"status",text:"PNG / JPG / WebP · حتى 10 MB قبل الضغط"});
    const upload=button("رفع الصورة",async()=>{
     if(uploading)return;const selected=file.files?.[0];if(!selected)throw Error("اختار الصورة أولًا.");
     uploading=true;file.disabled=true;target.disabled=true;status.textContent="جارٍ تجهيز الصورة ورفعها...";
@@ -940,7 +971,9 @@ const views={
   form(fields,[field("اسم برنامج الولاء",title),uploadField("logo",logo),field("أو رابط اللوجو (اختياري)",logo),field("شكل الكارت",layout),uploadField("cover",cover),field("أو رابط الغلاف (اختياري)",cover),node("div",{className:"v-brand-colors"},field("الخلفية",bg),field("النص",fg),field("اللون المميز",accent)),field("رسالة المكافأة (اختياري)",reward),field("قيمة كل نقطة بالجنيه المصري عند الاستبدال (اختياري)",pointValue),notice(stampsOnly?"نظام النشاط الحالي أختام فقط؛ قيمة النقطة مخفية ومقفولة في المعاينة. القيمة القديمة محفوظة لو رجعت لنظام نقاط لاحقًا.":"مثال: 0.10 جنيه لكل نقطة يعني 500 نقطة قيمتها المرجعية 50 جنيه. ده عرض لقيمة المكافآت فقط، مش رصيد نقدي أو خصم تلقائي. اتركها فارغة لو مفيش اتفاق على التحويل.")],"حفظ تصميم الكارت",async()=>{if(uploading)throw Error("انتظر انتهاء رفع الصورة أولًا.");if(!confirm("تطبيق التصميم على كروت هذا النشاط فقط؟"))return;await call("card-branding",{action:"save",program_title:title.value.trim(),logo_url:logo.value.trim(),cover_url:cover.value.trim(),background_color:bg.value,text_color:fg.value,accent_color:accent.value,reward_text:reward.value.trim(),layout:layout.value,value_per_point:pointValue.value.trim()===""?null:pointValue.value.trim()});await reload()});
   fields.prepend(node("h3",{text:"اختار ألوان البراند"}),notice("اختار مجموعة أو عدّل كل لون بنفسك. اللوجو والغلاف والمكافآت هيفضلوا زي ما هم لحد ما تغيّرهم."),palettes,
    button("رجوع للألوان المحفوظة",()=>{[bg.value,fg.value,accent.value]=savedColors;sync()}));
-  fields.append(button("استعادة ألوان Velora",()=>{if(uploading)return;bg.value="#18382f";fg.value="#ffffff";accent.value="#e8bd71";title.value="";logo.value="";cover.value="";reward.value="";layout.value="classic";sync();syncImages()}));
+  fields.append(button("استعادة ألوان Velora",()=>{
+   bg.value="#18382f";fg.value="#ffffff";accent.value="#e8bd71";sync();
+  }));
  },
  async settings(root,call,store,reload){
 // Preview only. The existing settings form owns the only persistence path.
@@ -951,7 +984,8 @@ function stampPreview(target,reward,storeName){
  marks.setAttribute("aria-hidden","true");
  const progress=node("progress",{max:1,value:0});
  progress.setAttribute("aria-label","تقدم الأختام التجريبي");
- const status=node("div",{role:"status"});
+ const status=node("div",{role:"status",id:"stampPreviewStatus"});
+ target.setAttribute("aria-describedby",status.id);
  const add=node("button",{type:"button",className:"demo-add",text:"جرّب ختم"});
  const reset=node("button",{type:"button",text:"تصفير المعاينة"});
  const actions=node("div",{className:"demo-actions"},add,reset);
@@ -959,6 +993,7 @@ function stampPreview(target,reward,storeName){
  function draw(){
   const goal=Number(target.value);
   const valid=Number.isInteger(goal)&&goal>=2&&goal<=100;
+  target.setAttribute("aria-invalid",String(!valid));
   for(const b of options.children)b.setAttribute("aria-pressed",String(valid&&Number(b.value)===goal));
   marks.replaceChildren();marks.hidden=!valid||goal>20;
   progress.hidden=actions.hidden=!valid;
@@ -970,7 +1005,7 @@ function stampPreview(target,reward,storeName){
   status.textContent=count+" / "+goal+" · "+(count===goal?"جاهز للاستبدال: "+gift:"باقي "+(goal-count)+" للحصول على "+gift);
   add.disabled=count>=goal;reset.disabled=count===0;
  }
- for(const goal of [5,6,8,10,12,20]){
+ for(const goal of [2,5,6,8,10,12,20,50,100]){
   const option=node("button",{type:"button",value:String(goal),text:String(goal)});
   option.addEventListener("click",()=>{target.value=String(goal);count=0;draw()});
   options.append(option);
@@ -1048,6 +1083,7 @@ function stampPreview(target,reward,storeName){
   }
   choices.forEach(x=>x.radio.addEventListener("change",sync));
   form(host,[node("div",{className:"v-mode-grid",role:"radiogroup","aria-label":"نوع برنامج الولاء"},choices.map(x=>x.card)),modeInfo,stampFields],"حفظ نظام الولاء",async()=>{
+    if(mode()!=="points"&&!target.checkValidity()){target.focus();throw Error("اختار عدد صحيح من ٢ إلى ١٠٠ ختم.")}
     if(mode()!=="points"&&reward.value.trim().length<2)throw Error("اكتب اسم مكافأة من حرفين على الأقل.");
     if(!confirm("تأكيد اختيار "+(mode()==="points"?"النقاط":mode()==="stamps"?"الأختام":"النقاط والأختام")+(mode()==="points"?"":" · "+target.value+" ختم مقابل "+reward.value.trim())+"؟ يسري التغيير على العمليات القادمة، وتظل الأرصدة القديمة محفوظة. الأختام تحتاج تسجيلًا منفصلًا من الكاشير."))return;
     await call("stamp-loyalty",{action:"mode",mode:mode(),stamps_required:Number(target.value),reward_name:reward.value});await reload();

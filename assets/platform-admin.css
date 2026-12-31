@@ -223,3 +223,12 @@ button:disabled{filter:none}
 @media(prefers-reduced-motion:reduce){
  #nav button,.chart-bar{transition:none!important}
 }
+
+#heading{scroll-margin-top:16px;overflow-wrap:anywhere}
+#heading:focus-visible,#menuToggle:focus-visible,#nav button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+#content .notice[role=alert]{color:var(--error);overflow-wrap:anywhere}
+@media(max-width:700px){
+ .sidebar .menu-toggle,#nav button,.pagination button{min-height:44px}
+ .pagination{flex-wrap:wrap}
+ .page-heading{flex-wrap:wrap;gap:10px}
+}
