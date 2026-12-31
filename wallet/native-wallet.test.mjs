@@ -5,6 +5,7 @@ import {upsertGoogleObject,deactivateGoogleObject,syncGoogleWallet} from './goog
 import {runWalletSync} from './sync-worker.mjs';
 
 const issuance='11111111-1111-4111-8111-111111111111',scan='a'.repeat(32);
+const lease={lease_id:'77777777-7777-4777-8777-777777777777',digest:'c'.repeat(64),issuance_id:issuance};
 const snapshot=()=>({
  issuance_id:issuance,scan_token:scan,store_name:'QA 5Roosters',
  points_balance:230,points_enabled:true,
@@ -62,12 +63,12 @@ test('Google object update is class-scoped and never overwrites an unrelated cla
  const object=googlePassObject(snapshot(),{issuerId:'123456',classId:'123456.velora'});
  const calls=[];const fetcher=async(url,opts)=>{
   calls.push({url,method:opts?.method||'GET',body:opts?.body});
-  return opts?.method==='PUT'?ok({}):ok({classId:object.classId});
+  return opts?.method==='PUT'?ok({}):ok({id:object.id,classId:object.classId});
  };
  assert.equal(await upsertGoogleObject(object,'temporary-test-access',fetcher),object.id);
  assert.deepEqual(calls.map(x=>x.method),['GET','PUT']);
  assert.equal(JSON.parse(calls[1].body).barcode.value,scan);
- await assert.rejects(()=>upsertGoogleObject(object,'temporary-test-access',async()=>ok({classId:'different.class'})),/mismatch/);
+ await assert.rejects(()=>upsertGoogleObject(object,'temporary-test-access',async()=>ok({id:object.id,classId:'different.class'})),/mismatch/);
 });
 test('Google object missing GET creates once; raced POST 409 re-checks and updates',async()=>{
  const object=googlePassObject(snapshot(),{issuerId:'123456',classId:'123456.velora'});
@@ -76,7 +77,7 @@ test('Google object missing GET creates once; raced POST 409 re-checks and updat
   const method=opts?.method||'GET';calls.push(method);
   if(index++===0)return missing;
   if(method==='POST')return {ok:false,status:409,json:async()=>({})};
-  return method==='PUT'?ok({}):ok({classId:object.classId});
+  return method==='PUT'?ok({}):ok({id:object.id,classId:object.classId});
  };
  assert.equal(await upsertGoogleObject(object,'qa',fetcher),object.id);
  assert.deepEqual(calls,['GET','POST','GET','PUT']);
@@ -88,13 +89,13 @@ test('Google deactivation checks class, uses INACTIVE patch, treats missing obje
  const id='123456.'+issuance,path=[];
  const fetcher=async(url,opts)=>{
   path.push({method:opts?.method||'GET',body:opts?.body,url});
-  return opts?.method==='PATCH'?ok({}):ok({classId:'123456.velora'});
+  return opts?.method==='PATCH'?ok({}):ok({id,classId:'123456.velora'});
  };
  assert.equal(await deactivateGoogleObject(id,'123456.velora','qa',fetcher),id);
  assert.deepEqual(path.map(x=>x.method),['GET','PATCH']);
  assert.deepEqual(JSON.parse(path[1].body),{state:'INACTIVE'});
  assert.equal(await deactivateGoogleObject(id,'123456.velora','qa',async()=>missing),id);
- await assert.rejects(()=>deactivateGoogleObject(id,'123456.velora','qa',async()=>ok({classId:'other'})),/mismatch/);
+ await assert.rejects(()=>deactivateGoogleObject(id,'123456.velora','qa',async()=>ok({id,classId:'other'})),/mismatch/);
 });
 test('Google sync refuses malformed revocation issuance and disabled issuer before signing',async()=>{
  for(const bad of [
@@ -110,7 +111,7 @@ test('Google sync refuses malformed revocation issuance and disabled issuer befo
   {enabled:false,issuerId:'123456',classId:'123456.velora'}),/not enabled/);
 });
 test('wallet sync worker acknowledges success and failure without exposing private snapshots',async()=>{
- const job={issuance_id:issuance,lease_id:'lease-qa',digest:'sha-qa',snapshot:{active:false,issuance_id:issuance,scan_token:scan}};
+ const job={...lease,provider:'google',snapshot:{active:false,issuance_id:issuance,scan_token:scan}};
  let claims=0;const calls=[];
  const db={rpc:async(name,args)=>{
   calls.push({name,args});
@@ -118,19 +119,19 @@ test('wallet sync worker acknowledges success and failure without exposing priva
   if(name==='finish_wallet_sync')return {data:true};
   throw Error('Unknown RPC');
  }};
- const result=await runWalletSync(db,'google',async s=>assert.equal(s.issuance_id,issuance),5);
+ const result=await runWalletSync(db,'google',async s=>assert.deepEqual(s,{active:false,issuance_id:issuance}),5);
  assert.deepEqual(result,{processed:1,confirmed:1,failed:0,leaseLost:0});
  assert.equal(calls[1].args.p_success,true);
  let claims2=0;
  const db2={rpc:async(name,args)=>name==='claim_wallet_sync'?
-  {data:claims2++===0?[job]:[]}:{data:true}};
+  {data:claims2++===0?[{...job,provider:'apple'}]:[]}:{data:true}};
  const failed=await runWalletSync(db2,'apple',async()=>{throw Error('credential leak not logged')},2);
  assert.deepEqual(failed,{processed:1,confirmed:0,failed:1,leaseLost:0});
  assert.equal(calls.filter(x=>x.name==='finish_wallet_sync').length,1);
 });
 test('wallet sync invalid configuration and lost leases fail safe',async()=>{
  const db={rpc:async(name)=>name==='claim_wallet_sync'?
-  {data:[{issuance_id:issuance,lease_id:'lease',digest:'d',snapshot:{active:false}}]}:{data:false}};
+  {data:[{...lease,provider:'google',snapshot:{active:false}}]}:{data:false}};
  assert.deepEqual(await runWalletSync(db,'google',async()=>{},1),{processed:1,confirmed:0,failed:0,leaseLost:1});
  await assert.rejects(()=>runWalletSync(db,'stripe',async()=>{},1),/Invalid wallet sync configuration/);
  await assert.rejects(()=>runWalletSync(db,'google',async()=>{},21),/Invalid wallet sync configuration/);
@@ -208,7 +209,7 @@ test('Google save link, rebrand and revoke use isolated mock transport and one i
   assert.equal(opts.redirect,'error');assert.ok(opts.signal instanceof AbortSignal);
   if(url==='https://oauth2.googleapis.com/token')return ok({access_token:'test-only'});
   assert.ok(url.endsWith('/genericObject/123.'+issuance));
-  if(!opts.method)return ok({classId:config.classId});
+  if(!opts.method)return ok({id:'123.'+issuance,classId:config.classId});
   writes.push(JSON.parse(opts.body));return ok({});
  };
  const s={...snapshot(),active:true};
@@ -229,7 +230,7 @@ test('Google save link, rebrand and revoke use isolated mock transport and one i
 });
 test('wrong-generation job cannot dispatch a replacement scan token',async()=>{
  const db={rpc:async(name,args)=>{
-  if(name==='claim_wallet_sync')return {data:[{issuance_id:issuance,lease_id:'test',digest:'test',snapshot:{...snapshot(),active:true,issuance_id:'replacement'}}]};
+  if(name==='claim_wallet_sync')return {data:[{...lease,provider:'apple',snapshot:{...snapshot(),active:true,issuance_id:'replacement'}}]};
   assert.equal(args.p_success,false);return {data:true};
  }};
  let dispatched=false;
@@ -264,4 +265,64 @@ test('delivery binds a private web registration to a fresh active generation and
  let attempted=false;
  await assert.rejects(deliverWalletCard({...options,issue:async()=>{attempted=true}}),/unavailable/);
  assert.equal(attempted,false);
+});
+
+import {authorizeApplePass,appleRefreshHint,applePushOutcome} from './apple-updates.mjs';
+test('PassKit authorization binds the independent credential to one pass and generation',()=>{
+ const passTypeIdentifier='pass.invalid.qa',token='x'.repeat(48);
+ const record={serial:issuance,passTypeIdentifier,authenticationToken:token};
+ const request={serial:issuance,passTypeIdentifier,authorization:'ApplePass '+token};
+ assert.equal(authorizeApplePass(request,record),true);
+ for(const changes of [{serial:'other'},{passTypeIdentifier:'pass.invalid.other'},
+  {authorization:'ApplePass '+scan},{authorization:'Bearer '+token},
+  {authorization:'ApplePass '+'y'.repeat(48)},{authorization:null}]){
+  assert.equal(authorizeApplePass({...request,...changes},record),false);
+ }
+ assert.equal(authorizeApplePass(request,null),false);
+});
+test('Apple refresh hints reveal no pass data and can refresh a revoked generation',()=>{
+ const identity={passTypeIdentifier:'pass.invalid.qa',teamIdentifier:'ABCDEFGHIJ',webServiceURL:'https://passes.example.invalid/'};
+ const registration={serial:issuance,passTypeIdentifier:identity.passTypeIdentifier,active:true};
+ const record={...registration,authenticationToken:'x'.repeat(48)};
+ for(const active of [true,false]){
+  const state={...snapshot(),active};
+  assert.deepEqual(appleRefreshHint(state,identity,record,registration),{topic:identity.passTypeIdentifier,payload:{}});
+  for(const changes of [{active:false},{serial:'other'},{passTypeIdentifier:'pass.invalid.other'}]){
+   assert.throws(()=>appleRefreshHint(state,identity,record,{...registration,...changes}),/registration/);
+  }
+ }
+});
+test('APNs retries and delayed invalidations preserve later registrations',()=>{
+ const invalid={status:410,reason:'Unregistered',timestamp:1700000000000};
+ assert.equal(applePushOutcome(invalid,invalid.timestamp-1),'retire-registration');
+ for(const offset of [0,1])assert.equal(applePushOutcome(invalid,invalid.timestamp+offset),'retry');
+ for(const status of [500,429,503])assert.equal(applePushOutcome({status}),'retry');
+ assert.equal(applePushOutcome({status:200}),'accepted');
+ for(const response of [null,{status:403},{status:410},{...invalid,timestamp:null}]){
+  assert.equal(applePushOutcome(response,1700000000000),'review');
+ }
+});
+test('Google rejects wrong object even in the same class and enforces transport bounds',async()=>{
+ const object=googlePassObject(snapshot(),{issuerId:'123',classId:'123.shop'});
+ let calls=0;
+ const fetcher=async(url,options)=>{
+  calls++;
+  assert.equal(options.redirect,'error');
+  assert.ok(options.signal instanceof AbortSignal);
+  assert.equal(options.method,undefined);
+  return ok({id:'123.other',classId:object.classId});
+ };
+ await assert.rejects(upsertGoogleObject(object,'qa',fetcher),/mismatch/);
+ await assert.rejects(deactivateGoogleObject(object.id,object.classId,'qa',fetcher),/mismatch/);
+ await assert.rejects(deactivateGoogleObject(object.id,'321.shop','qa',fetcher),/identity/);
+ assert.equal(calls,2);
+});
+test('worker never dispatches or acknowledges a malformed or foreign-provider lease',async()=>{
+ const job={...lease,provider:'apple',snapshot:{issuance_id:issuance,active:false}};
+ for(const changes of [{provider:'google'},{provider:null},{lease_id:'bad'},{lease_id:[lease.lease_id]},{digest:'bad'},{digest:[lease.digest]}]){
+  let calls=0;
+  const db={rpc:async()=>{calls++;return {data:[{...job,...changes}]}}};
+  await assert.rejects(runWalletSync(db,'apple',async()=>{calls++},1),/Invalid wallet lease/);
+  assert.equal(calls,1);
+ }
 });

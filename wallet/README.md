@@ -31,3 +31,11 @@ No external account was created, no keys were requested or stored, and no real n
 After authorization and abuse limits, deliverWalletCard prepares an issuance, reloads active state, registers synchronization before calling a trusted issuer, and rechecks the generation before returning. The provider callback must use validated server configuration and return either the result of issueGoogleWallet or the signed package from packageApplePass. Output shape checks are not verification of signatures. Interrupted writes need reconciliation. Google requests reject redirects and have per-request deadlines.
 
 For Apple updates the worker requires a protected per-issuance record with serial, passTypeIdentifier and stable independent authenticationToken plus a configured HTTPS webServiceURL. A minimal inactive snapshot generates a voided update with no QR. The database record store, authenticated device routes, APNs and deployment remain pending. Never expose these helpers directly or use a test CA for customers.
+
+## Offline update checks
+
+Run `node --test wallet/native-wallet.test.mjs` on Linux with Node 22+, OpenSSL, zip and unzip. All provider traffic is simulated.
+
+- `authorizeApplePass` checks the ApplePass header and exact pass type and serial for a single-pass operation. Resolve the trusted record server-side, retain it for voided updates, and rate-limit requests. Device registration storage and HTTP routes remain pending.
+- `appleRefreshHint` prepares an empty payload for a matching, active registration. A voided pass still needs a refresh. `applePushOutcome` classifies simulated APNs responses. Acceptance does not confirm the device fetched a pass. Only retire the matching registration version after checking the APNs timestamp against the registration time in milliseconds. Use bounded backoff for retries and review persistent failures. No APNs transport is installed.
+- The sync runner checks the provider and lease metadata before dispatch and strips inactive snapshots down to issuance ID and status. Google updates and deactivation check both the expected object ID and class before mutation.
