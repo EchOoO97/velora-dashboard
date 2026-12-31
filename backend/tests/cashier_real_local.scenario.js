@@ -76,6 +76,12 @@
     stage('reading_receipt');
     const ref=await window.qaReceipt();
     assert($('invoiceNumber').value===ref&&$('approve').disabled,'local OCR requires manual review before approval');
+    if(fixture.verifiedCode){
+     // The ordinary OCR number is not proof. Enter the separate, trusted POS code.
+     $('invoiceNumber').value=fixture.verifiedCode;
+     $('invoiceNumber').dispatchEvent(new Event('input',{bubbles:true}));
+     assert($('approve').disabled,'verified receipt still requires review');
+    }
    }else{
     $('manualInvoice').click();
     await wait(()=>!$('review').classList.contains('hidden'),'manual invoice');
@@ -106,6 +112,15 @@
    assert($('approvalStatus').textContent.includes('النقاط المكتسبة'),'real approved receipt displays points');
    assert($('points').textContent.trim()==='45','real browser balance updated once');
    stage('sale_approved');
+   if(fixture.verifiedCode){
+    await wait(()=>!$('useVerifiedInvoice').classList.contains('hidden')&&!$('stampEarn').disabled,'verified stamp control');
+    assert($('visitProgress').value===0&&!$('stampReceipt').value,'verified sale gives no implicit stamp');
+    $('useVerifiedInvoice').click();
+    assert($('stampReceipt').value===fixture.verifiedCode,'reuse the approved receipt only');
+    $('stampEarn').click();
+    await wait(()=>!$('stampEarn').disabled&&$('visitProgress').value===1,'one explicit verified stamp');
+    assert(!$('stampReceipt').value&&$('useVerifiedInvoice').classList.contains('hidden'),'consumed receipt cleared');
+   }
    const originalToken=$('tokenInput').value;
    $('nextCustomer').click();
    assert(!$('customerName').textContent&&!$('invoiceTotal').value&&!$('tokenInput').value&&!$('preview').hasAttribute('src'),'checkout reset removes approved receipt');

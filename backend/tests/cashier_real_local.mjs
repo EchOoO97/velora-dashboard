@@ -287,4 +287,34 @@ try{
  }
  assert.equal(sql(`SELECT count(*) FROM public.transactions WHERE store_id='${store}'`),'6','One sale per confirmed receipt');
  console.log('PASS REAL LOCAL OCR both widths: synthetic PNG, local Tesseract, assigned cashier, real sale and card');
+ // Opt this synthetic legacy store into mandatory verification only after the
+ // original legacy scenarios. Simulate a paid POS feed inside the disposable DB.
+ sql(`UPDATE public.stores SET require_verified_receipts=true WHERE id='${store}'`);
+ for(const width of [1440,390]){
+  const registration=await post('/functions/v1/register-customer',{
+   store_slug:'qa-real-pos-store',full_name:'QA Real Cashier Member',phone:width===390?'01098880008':'01098880007'
+  },anon);
+  assert.equal(registration.status,201,'Member for verified checkout');
+  const token=registration.data.public_token;
+  const source='QA-VERIFIED-'+width;
+  const verifiedCode=sql(`SELECT velora_private.issue_paid_receipt('${store}','${source}',45)`);
+  assert.ok(/^VL-[A-F0-9]{32}$/.test(verifiedCode),'Trusted test receipt');
+  await runPos(width,{...staff,store,token,branch,phase:'ocr',verifiedCode},[
+   'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟','إضافة ختم للعميل الحالي؟'
+  ]);
+  await checkMemberCard(token,width,45,1);
+  const transaction_id=sql(`SELECT id FROM public.transactions WHERE store_id='${store}' AND branch_id='${branch}'
+   AND reference_number='${verifiedCode}' AND status='completed' AND amount=45 AND points_earned=45`);
+  assert.ok(uuid.test(transaction_id),'Exactly one verified branch sale');
+  const cancel=()=>setup('cancel-sale-transaction',{transaction_id,reason:'QA verified return'});
+  assert.equal((await cancel()).status,409,'Cannot reverse before source void');
+  const pending=JSON.parse(sql(`SELECT velora_private.void_paid_receipt('${store}','${source}',45)`));
+  assert.ok(pending.pending_sale&&pending.linked_stamp,'Both awards require settlement');
+  const reversed=await cancel();
+  assert.equal(reversed.status,200);
+  assert.equal(reversed.data.stamps_reversed,1);
+  assert.equal(reversed.data.points_reversed,45);
+  await checkMemberCard(token,width,0,0);
+  console.log('PASS verified checkout, explicit stamp, source void and restored web card '+width);
+ }
 }finally{await new Promise(resolve=>server.close(resolve))}
