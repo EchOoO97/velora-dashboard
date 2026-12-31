@@ -71,6 +71,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f backend/tests/security_smoke.sql
           psql -X -v ON_ERROR_STOP=1 -f backend/tests/tenant_rls_isolation.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/security-access-audit.sql
+      - name: Check read-only migration preflight against synthetic conflicts
+        run: node backend/tests/migration-preflight.test.mjs
       - name: Run rollback journeys against synthetic owner and cashier fixtures
         run: |
           set -euo pipefail
