@@ -1,3 +1,4 @@
+import {onboardPilot} from './onboard_pilot_local.mjs';
 import {localScanner} from '../../tests/qr/scanner.mjs';
 // Acceptance of actual cashier browser -> Supabase Auth -> Edge -> PostgreSQL.
 // Explicit hard-stop unless Supabase API is disposable localhost.
@@ -112,9 +113,9 @@ files.set('/__qa/real-card.js',['application/javascript',`
    ?location.search==='?lang=en'&&document.documentElement.lang==='en'&&$('showMemberQR').textContent==='Show QR to cashier'
    :!location.search&&document.documentElement.lang==='ar'&&$('showMemberQR').textContent==='عرض QR للكاشير','Localized private card');
   check(points()===expected,'Customer card header matches persisted points');
-  check($('programTitle').textContent==='QA Club'&&$('card').style.getPropertyValue('--card-accent')==='#A2B3C4','Store branding');
+  check($('programTitle').textContent===(window.__QA_PILOT?'QA Pilot Club':'QA Club')&&$('card').style.getPropertyValue('--card-accent')==='#A2B3C4','Store branding');
   check($('customer').textContent==='QA Real Cashier Member','Correct customer name');
-  check($('store').textContent==='QA Real POS Store','Correct store');
+  check($('store').textContent===(window.__QA_PILOT?'QA Pilot Store':'QA Real POS Store'),'Correct store');
   check(!$('qrPanel').hidden&&!$('copyMemberCode').hidden,'QR area and copy fallback available');
   check(window.checkMemberQR(),'QR pixels decode to this membership');
   $('showMemberQR').click();
@@ -131,12 +132,12 @@ files.set('/__qa/real-card.js',['application/javascript',`
  }catch(e){const result=document.createElement('pre');result.id='qa-result';result.textContent=JSON.stringify({success:false,checks,error:e.message});document.body.append(result);}
 })();
 `]);
-async function checkMemberCard(token,width,points,stamps=0){
+async function checkMemberCard(token,width,points,stamps=0,pilot=false){
  assert.ok(/^[a-f0-9]{32}$/i.test(token),'Invalid test membership');
  const origin='http://127.0.0.1:'+server.address().port;
  const result=await runChromePage(origin+'/card.html'+(width===390?'?lang=en':'')+'#token='+token,{
   width,height:width===390?844:1000,timeout:40000,startupTimeout:35000,commandTimeout:30000,
-  preloadScript:'window.__QA_EXPECTED_POINTS='+points+';window.__QA_STAMPS='+stamps+';',
+  preloadScript:'window.__QA_PILOT='+pilot+';window.__QA_EXPECTED_POINTS='+points+';window.__QA_STAMPS='+stamps+';',
   interceptRequest:req=>{
    const u=new URL(req.url);
    if(u.origin===origin||u.origin===api)return null;
@@ -185,16 +186,42 @@ async function runPos(width,fixture,confirmations){
  console.log('PASS REAL LOCAL CASHIER '+width+' '+fixture.phase+': '+result.checks.join('; '));
  return result;
 }
-try{
- for(const width of [1440,390]){
-  // Every viewport must receive a fresh wallet and ledger, never an earlier result.
-  const signup=await runChromePage(origin+'/register.html?store=qa-real-pos-store',{
+async function enroll(width,slug){
+  const signup=await runChromePage(origin+'/register.html?store='+slug,{
    width,height:width===390?844:1000,timeout:40000,
    interceptRequest:req=>[origin,api].includes(new URL(req.url).origin)?null:{statusCode:403,body:'Blocked'}
   });
   assert.equal(signup.success,true,'Browser enrollment and private link handoff');
   assert.equal(signup.actualWidth,width);
-  const token=signup.token;
+  assert.ok(/^[a-f0-9]{32}$/.test(signup.token),'Private enrollment token');
+  return signup.token;
+}
+async function verifiedCheckout({store,branch,staff,setup},width,token,pilot){
+  const source=(pilot?'QA-PILOT-':'QA-VERIFIED-')+width;
+  const verifiedCode=sql(`SELECT velora_private.issue_paid_receipt('${store}','${source}',45)`);
+  assert.ok(/^VL-[A-F0-9]{32}$/.test(verifiedCode),'Trusted test receipt');
+  await runPos(width,{...staff,store,token,branch,phase:'ocr',verifiedCode},[
+   'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟','إضافة ختم للعميل الحالي؟'
+  ]);
+  await checkMemberCard(token,width,45,1,pilot);
+  const transaction_id=sql(`SELECT id FROM public.transactions WHERE store_id='${store}' AND branch_id='${branch}'
+   AND reference_number='${verifiedCode}' AND status='completed' AND amount=45 AND points_earned=45`);
+  assert.ok(uuid.test(transaction_id),'Exactly one verified branch sale');
+  const cancel=()=>setup('cancel-sale-transaction',{transaction_id,reason:'QA verified return'});
+  assert.equal((await cancel()).status,409,'Cannot reverse before source void');
+  const pending=JSON.parse(sql(`SELECT velora_private.void_paid_receipt('${store}','${source}',45)`));
+  assert.ok(pending.pending_sale&&pending.linked_stamp,'Both awards require settlement');
+  const reversed=await cancel();
+  assert.equal(reversed.status,200);
+  assert.equal(reversed.data.stamps_reversed,1);
+  assert.equal(reversed.data.points_reversed,45);
+  await checkMemberCard(token,width,0,0,pilot);
+  console.log('PASS verified checkout, explicit stamp, source void and restored web card '+width);
+}
+try{
+ for(const width of [1440,390]){
+  // Every viewport must receive a fresh wallet and ledger, never an earlier result.
+  const token=await enroll(width,'qa-real-pos-store');
   await checkMemberCard(token,width,0);
   async function cashier(phase,member,confirmations){
    return runPos(width,{email,password,store,token:member,phase},confirmations);
@@ -299,25 +326,15 @@ try{
   },anon);
   assert.equal(registration.status,201,'Member for verified checkout');
   const token=registration.data.public_token;
-  const source='QA-VERIFIED-'+width;
-  const verifiedCode=sql(`SELECT velora_private.issue_paid_receipt('${store}','${source}',45)`);
-  assert.ok(/^VL-[A-F0-9]{32}$/.test(verifiedCode),'Trusted test receipt');
-  await runPos(width,{...staff,store,token,branch,phase:'ocr',verifiedCode},[
-   'تأكيد اعتماد الفاتورة وإضافة المستحق للعميل؟','إضافة ختم للعميل الحالي؟'
-  ]);
-  await checkMemberCard(token,width,45,1);
-  const transaction_id=sql(`SELECT id FROM public.transactions WHERE store_id='${store}' AND branch_id='${branch}'
-   AND reference_number='${verifiedCode}' AND status='completed' AND amount=45 AND points_earned=45`);
-  assert.ok(uuid.test(transaction_id),'Exactly one verified branch sale');
-  const cancel=()=>setup('cancel-sale-transaction',{transaction_id,reason:'QA verified return'});
-  assert.equal((await cancel()).status,409,'Cannot reverse before source void');
-  const pending=JSON.parse(sql(`SELECT velora_private.void_paid_receipt('${store}','${source}',45)`));
-  assert.ok(pending.pending_sale&&pending.linked_stamp,'Both awards require settlement');
-  const reversed=await cancel();
-  assert.equal(reversed.status,200);
-  assert.equal(reversed.data.stamps_reversed,1);
-  assert.equal(reversed.data.points_reversed,45);
-  await checkMemberCard(token,width,0,0);
-  console.log('PASS verified checkout, explicit stamp, source void and restored web card '+width);
+  await verifiedCheckout({store,branch,staff,setup},width,token,false);
+ }
+ // Repeat with accounts that have no membership in the legacy store. The
+ // same synthetic phone must produce a separate, empty card in the new store.
+ const pilot=await onboardPilot({api,anon,service,post,sql,uuid});
+ for(const width of [1440,390]){
+  const token=await enroll(width,pilot.slug);
+  await checkMemberCard(token,width,0,0,true);
+  await verifiedCheckout(pilot,width,token,true);
+  console.log('PASS pilot '+width+': onboarding to localized signup, scanned sale, stamp, source void and zero balance');
  }
 }finally{await new Promise(resolve=>server.close(resolve))}

@@ -12,8 +12,9 @@
  out.hidden=true;
  try{
   await wait(()=>!$('submit').disabled && !$('form').hidden);
-  if($('storeName').textContent!=='QA Real POS Store')throw Error('Store mismatch');
-  if($('programName').textContent!=='QA Club'||
+  const pilot=new URLSearchParams(location.search).get('store')==='qa-pilot-store';
+  if($('storeName').textContent!==(pilot?'QA Pilot Store':'QA Real POS Store'))throw Error('Store mismatch');
+  if($('programName').textContent!==(pilot?'QA Pilot Club':'QA Club')||
      $('enrollmentBrand').style.getPropertyValue('--enroll-accent')!=='#A2B3C4')throw Error('Brand mismatch');
   $('fullName').value='QA Real Cashier Member';
   $('phone').value=innerWidth===390?'٠١٠٩٨٨٨٠٠٠٢':'01098880001';
