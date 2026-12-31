@@ -125,7 +125,7 @@ function exportSample(){
  }
  function label(value,x,y,size,width,color='#fff',align='right'){
   ctx.textAlign=align;ctx.direction='rtl';ctx.fillStyle=color;
-  ctx.font='bold '+size+'px Tahoma, Arial, sans-serif';
+  ctx.font='650 '+size+'px Alexandria, Tahoma, sans-serif';
   ctx.fillText(value,x,y,width);
  }
  rect(bg,0,0,1080,1200);
@@ -160,8 +160,8 @@ function exportSample(){
  const link=document.createElement('a');
  link.href=png.toDataURL('image/png');link.download='Velora-design.png';link.click();
 }
-byId('saveDesign').onclick=()=>{
- try{exportSample();byId('saveStatus').textContent='الصورة للتصميم فقط، من غير رمز عضوية.'}
+byId('saveDesign').onclick=async()=>{
+ try{await document.fonts.ready;exportSample();byId('saveStatus').textContent='الصورة للتصميم فقط، من غير رمز عضوية.'}
  catch{byId('saveStatus').textContent='تعذّر تنزيل الصورة على المتصفح ده.'}
 };
 function ink(hex){

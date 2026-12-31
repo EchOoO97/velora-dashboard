@@ -5,11 +5,19 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8').replace(/\r\n?/g,'\n');
-const css=read('assets/velora-home.css'),js=read('assets/velora-home.js');
-assert.doesNotMatch(css,/<\/style|@import|url\s*\(/i);
+const sourceCss=read('assets/velora-home.css'),js=read('assets/velora-home.js');
+const fontUrl='url("/assets/fonts/Alexandria-Variable.ttf")';
+assert.equal(sourceCss.split(fontUrl).length,2,'one approved font URL');
+assert.doesNotMatch(sourceCss.replace(fontUrl,''),/<\/style|@import|url\s*\(/i);
+const font=readFileSync(new URL('../assets/fonts/Alexandria-Variable.ttf',import.meta.url));
+assert.equal(font.length,332488);
+assert.equal(createHash('sha1').update('blob '+font.length+'\0').update(font).digest('hex'),'2c6c226dc74899321d4939f32d55f6acb97a59b2');
+const license=read('assets/fonts/OFL-Alexandria.txt');
+assert.doesNotMatch(license,/\*\/|<\/style/i);
+const css='/*\n'+license+'\n*/\n'+sourceCss.replace(fontUrl,'url("data:font/ttf;base64,'+font.toString('base64')+'")');
 assert.doesNotMatch(js,/<\/script/i);
 const hash=text=>"'sha256-"+createHash('sha256').update(text).digest('base64')+"'";
-const policy="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; style-src "+hash(css)+"; script-src "+hash(js);
+const policy="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; font-src data:; style-src "+hash(css)+"; script-src "+hash(js);
 const html=read('velora-home.html')
  .replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'">')
  .replace('<link rel="stylesheet" href="/assets/velora-home.css">',()=>'<style>'+css+'</style>')

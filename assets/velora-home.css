@@ -1,9 +1,11 @@
-:root{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#103c32;background:#fafbf6;--mint:#83f3bf;--ink:#072e27;--edge:max(6vw,calc(50% - 583px))}
+/* Alexandria is redistributed under the SIL OFL; see assets/fonts/OFL-Alexandria.txt. */
+@font-face{font-family:Alexandria;src:url("/assets/fonts/Alexandria-Variable.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}
+:root{--type-display:Alexandria,"Segoe UI",Tahoma,sans-serif;--type-body:Alexandria,"Segoe UI",Tahoma,sans-serif;font-family:var(--type-body);color:#103c32;background:#fafbf6;--mint:#83f3bf;--ink:#072e27;--edge:max(6vw,calc(50% - 583px))}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body,h1,h2,h3,p{margin:0}
 a{color:inherit;text-decoration:none}
-button,input{font:inherit}
+button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #df9f32;outline-offset:4px}
@@ -257,3 +259,43 @@ footer small{color:#adc4b3}
 #copyFallback{resize:none}
 @media(min-width:961px){.preview-wrap{position:sticky;top:18px}}
 @media(max-width:480px){.studio-templates,.swatch-list{grid-template-columns:repeat(2,minmax(0,1fr))}.art-controls{grid-template-columns:1fr}.design-controls{padding:16px}}
+
+/* Landing typography: a single variable Arabic/Latin family with a deliberate
+   editorial display scale. No tracking on connected Arabic text. */
+body{font-size:15px;font-weight:400;line-height:1.75}
+h1,h2,h3{font-family:var(--type-display);font-weight:700;letter-spacing:normal}
+.hero h1{font-size:clamp(36px,4.05vw,59px);line-height:1.37;font-weight:750;letter-spacing:normal}
+.hero h1 em{font-weight:650}
+.hero-copy p{font-size:clamp(15px,1.25vw,18px);line-height:1.95;font-weight:400}
+.eyebrow{font-size:13px;font-weight:500}
+nav{font-size:14px;font-weight:500}
+.button,.login,#coffeeAction{font-weight:650}
+.identity{font-family:var(--type-display);font-weight:800;letter-spacing:1.3px}
+.section h2{font-size:clamp(26px,3.1vw,44px);font-weight:700;line-height:1.5}
+.designer-head h2,.statement h2{font-size:clamp(29px,3.65vw,52px)}
+.section article h3{font-size:20px;font-weight:650;line-height:1.6}
+.section article p,.faq details p{font-weight:400;line-height:1.9}
+.design-controls label,.mode-group legend,.studio-palettes legend,.stamp-options legend{font-size:13px;font-weight:600}
+.design-controls input:not([type=radio]):not([type=color]):not([type=range]):not([type=file]),.design-controls select{font-size:16px;font-weight:400}
+.feedback,.preview-foot{font-size:12px;line-height:1.85}
+.preview-brand strong{font-size:17px;font-weight:650;line-height:1.6}
+.preview-count strong,#stampCount,.goalReadout,output{font-variant-numeric:tabular-nums}
+.preview-brand span,.preview-count small,.industry-grid small{letter-spacing:.7px}
+.preview-detail strong{font-size:13px;font-weight:600;line-height:1.8}
+.preview-cover{font-weight:650}
+.preview-qr small{font-size:10px;line-height:1.65}
+.studio-step strong{font-size:15px;font-weight:650}
+.trial-actions button,.preset,.swatch-list button{font-weight:550}
+@media(max-width:960px){nav{font-size:13px}}
+@media(max-width:760px){
+ .hero h1{font-size:clamp(28px,8vw,44px);line-height:1.45}
+ .hero-copy p{font-size:15px;line-height:1.9}
+ .hero-buttons .button{font-size:13px;gap:6px}
+ .identity{font-size:16px}
+ .login{font-size:12px}
+ .section h2{font-size:clamp(25px,6.6vw,34px)}
+ .designer-head h2,.statement h2{font-size:clamp(27px,7vw,36px)}
+ .preview-brand strong{font-size:15px}
+ .segments span{font-size:11px;line-height:1.6}
+}
+@media(max-width:360px){.hero-buttons{flex-wrap:wrap}.hero-buttons .button{flex:1 1 100%}.perks{flex-wrap:wrap}.identity{font-size:14px}.identity svg{width:24px}.top-actions{gap:5px}}

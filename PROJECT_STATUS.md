@@ -208,3 +208,7 @@ At [b0dc853](https://github.com/EchOoO97/velora-dashboard/commit/b0dc85340afebb5
 
 ## 2026-12-31 — Public Card Studio UX upgrade
 Baseline [bcd0a1e](https://github.com/EchOoO97/velora-dashboard/commit/bcd0a1effea532e27c90b86dac2f57573f6188c9) all four workflows passed. Reference: Koroot public website advertises template → logo/colors/strip → link; its authenticated editor was not accessible. Improved the existing offline public VELORA designer with four industry templates, selectable palettes, configurable demo stamp count/mark, local cover position, preserved previous image on invalid replacement, grouped controls and sample PNG export adaptation. Added browser scenarios. No changes to real merchant schema, payments, card-token issuance or production. New CI not yet verified. Merchant editor integration/crop persistence and real enrollment QR poster acceptance remain separate gates.
+
+
+## 2026-12-31 — Arabic landing typography correction
+Owner rejected the screenshot typography. Prior [ce9f3ed](https://github.com/EchOoO97/velora-dashboard/commit/ce9f3ed04a9d4ea5f27ea17907125bfc0b07d9cd) passed all four workflows. Public home/designer now use local Alexandria Variable (OFL), a calibrated Arabic display/body hierarchy, mobile scale and canvas export font. Binary asset is pinned and preserved by static build; offline export embeds licensed bytes without remote requests. Browser scenarios require loaded font and existing privacy checks. New CI and visual acceptance pending; authenticated dashboards unchanged, no production release.

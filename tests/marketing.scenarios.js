@@ -4,6 +4,9 @@
  const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label)};
  const get=()=>({name:$('previewName').textContent,mode:$('previewCard').dataset.mode,reward:$('previewReward').textContent});
  try{
+ await document.fonts.ready;
+ const faces=await document.fonts.load('750 36px Alexandria','كل زيارة');
+ assert(faces.length>0&&faces.every(face=>face.status==='loaded')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Alexandria'),'local Arabic variable font actually loaded');
  assert(document.querySelector('h1')?.textContent.includes('زيارة'),'marketing headline');
  assert(!!$('designForm')&&!!$('previewCard'),'designer and card live');
  assert(get().mode==='points'&&$('balanceValue').textContent==='250','default points preset');
@@ -48,7 +51,7 @@
  let png;
  try{
   HTMLAnchorElement.prototype.click=function(){png=this.href};
-  $('saveDesign').click();
+  $('saveDesign').click();await new Promise(resolve=>setTimeout(resolve,30));
  }finally{HTMLAnchorElement.prototype.click=original}
  const exported=new Image();exported.src=png;await exported.decode();
  assert(exported.width===1080&&exported.height===1200,'valid design PNG');

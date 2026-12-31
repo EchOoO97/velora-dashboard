@@ -1,6 +1,7 @@
 import {readFile, writeFile, mkdir, rm, lstat, mkdtemp, rename} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
 import {hardenStoreDashboard} from './store-session-hardening.mjs';
 import {hardenPointsAdjustment} from './store-points-adjustment.mjs';
 import {resolveSalesContact,compileSalesContact} from './marketing-contact.mjs';
@@ -12,11 +13,12 @@ export const PUBLIC_FILES=Object.freeze([
  'register.html','card.html','owner-activate.html','registration-qr.html',
  'velora-ui.css','assets/platform-admin.css','assets/platform-admin.js','assets/member-card.js','assets/enrollment.js','assets/owner-activation.js',
  'velora-card-showcase.html','assets/brand-showcase.js',
- 'velora-home.html','assets/velora-home.css','assets/velora-home.js'
+ 'velora-home.html','assets/velora-home.css','assets/velora-home.js',
+ 'assets/fonts/Alexandria-Variable.ttf','assets/fonts/OFL-Alexandria.txt'
 ]);
 export const OUTPUT_DIRECTORY='public';
 export const GENERATED_PUBLIC_FILES=Object.freeze(['velora-deployment.json']);
-export const SHOWCASE_FILES=Object.freeze(['velora-card-showcase.html','assets/brand-showcase.js','velora-home.html','assets/velora-home.css','assets/velora-home.js']);
+export const SHOWCASE_FILES=Object.freeze(['velora-card-showcase.html','assets/brand-showcase.js','velora-home.html','assets/velora-home.css','assets/velora-home.js','assets/fonts/Alexandria-Variable.ttf','assets/fonts/OFL-Alexandria.txt']);
 // In an unconfigured preview, every operational page stays disabled. Only this
 // fixed fictional/zero-backend showcase is available for product review.
 export const BLOCKED_PUBLIC_FILES=Object.freeze([...PUBLIC_FILES.filter(name=>name.endsWith('.html')&&!SHOWCASE_FILES.includes(name)),...GENERATED_PUBLIC_FILES]);
@@ -59,7 +61,12 @@ export async function buildStatic(root=fileURLToPath(new URL('../',import.meta.u
  const sources=await Promise.all(PUBLIC_FILES.map(async name=>{
   const source=path.join(resolved,name),stat=await lstat(source);
   if(!stat.isFile()||stat.isSymbolicLink())throw new Error('Expected regular public source file: '+name);
-  let bytes=await readFile(source),text=bytes.toString('utf8');
+  let bytes=await readFile(source);
+  if(name==='assets/fonts/Alexandria-Variable.ttf'){
+   if(bytes.length!==332488||bytes.readUInt32BE(0)!==0x00010000||createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')!=='2c6c226dc74899321d4939f32d55f6acb97a59b2')throw new Error('Unexpected local font asset');
+   return {name,bytes};
+  }
+  let text=bytes.toString('utf8');
   validatePublicText(name,text);
   if(name==='velora-home.html')text=compileSalesContact(text,salesContact);
   if(config.configured)text=compileDeploymentText(name,text,config);
@@ -79,7 +86,7 @@ export async function buildStatic(root=fileURLToPath(new URL('../',import.meta.u
  ];
  files.push({name:GENERATED_PUBLIC_FILES[0],bytes:Buffer.from(JSON.stringify(manifest(config),null,2)+'\n','utf8')});
  const outputConfig=JSON.stringify(buildOutputConfig(config),null,2)+'\n';
- for(const file of files){const text=file.bytes.toString('utf8');validatePublicText(file.name,text);rejectProductionInStaging(file.name,text,config);}
+ for(const file of files){if(file.name==='assets/fonts/Alexandria-Variable.ttf')continue;const text=file.bytes.toString('utf8');validatePublicText(file.name,text);rejectProductionInStaging(file.name,text,config);}
  validatePublicText('Build Output API config',outputConfig);rejectProductionInStaging('Build Output API config',outputConfig,config);
  // An existing .vercel parent must not redirect build writes outside this project.
  try{const stat=await lstat(path.dirname(vercelOutput));if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('Expected a regular .vercel directory');}

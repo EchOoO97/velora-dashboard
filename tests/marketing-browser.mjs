@@ -13,6 +13,7 @@ const contents=new Map([
  ['/velora-home.html',['text/html',html]],
  ['/assets/velora-home.css',['text/css',file('assets/velora-home.css')]],
  ['/assets/velora-home.js',['application/javascript',file('assets/velora-home.js')]],
+ ['/assets/fonts/Alexandria-Variable.ttf',['font/ttf',readFileSync(new URL('../assets/fonts/Alexandria-Variable.ttf',import.meta.url))]],
  ['/__qa/marketing.js',['application/javascript',file('tests/marketing.scenarios.js')]]
 ]);
 const checks=deploymentHeaders({mode:'blocked'}).filter(x=>x.source.includes('velora-home'));
@@ -21,12 +22,13 @@ const policy=checks[0].headers.find(x=>x.key==='Content-Security-Policy')?.value
 assert.match(policy,/connect-src 'none'/);
 assert.match(policy,/script-src 'self'/);
 assert.match(policy,/style-src 'self'/);
+assert.match(policy,/font-src 'self'/);
 assert.doesNotMatch(policy,/https?:|unsafe-eval|unsafe-inline/);
 const server=createServer((req,res)=>{
  const route=new URL(req.url,'http://127.0.0.1').pathname;
  const data=contents.get(route);
  if(!data){res.statusCode=404;res.end();return}
- res.setHeader('Content-Type',data[0]+'; charset=utf-8');
+ res.setHeader('Content-Type',data[0]==='font/ttf'?data[0]:data[0]+'; charset=utf-8');
  res.setHeader('Content-Security-Policy',policy);
  res.setHeader('Referrer-Policy','no-referrer');
  res.end(data[1]);
