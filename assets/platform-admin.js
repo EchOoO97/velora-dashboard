@@ -283,7 +283,7 @@ const views={
   ]);
  },
  async subscriptions(host,ctx){
-  const scope=ctx.args.scope||null,results=el('div'),editor=card('اتفاق خاص مع نشاط'),heading=el('h3',{text:'تسجيل اتفاق'});
+  const scope=ctx.args.scope||null,results=el('div',{id:'agreementResults'}),editor=card('اتفاق خاص مع نشاط'),heading=el('h3',{text:'تسجيل اتفاق'});
   host.replaceChildren();scopeBar(host,scope,'subscriptions');
   const windowFilter=select([['','كل الاتفاقات'],['7','تنتهي خلال ٧ أيام'],['30','تنتهي خلال ٣٠ يومًا'],['overdue','انتهى تاريخها وتحتاج مراجعة'],['open','سارية بلا تاريخ نهاية'],['future','تبدأ لاحقًا'],['expired','مسجلة كمنتهية'],['cancelled','ملغاة'],['missing','أنشطة بدون اتفاق']],ctx.args.window||'');
   const cycleFilter=select([['','كل الدوريات'],['monthly','شهري'],['yearly','سنوي'],['custom','بدون دورية محددة']],'');
