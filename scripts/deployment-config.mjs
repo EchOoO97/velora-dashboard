@@ -126,7 +126,7 @@ export function deploymentHeaders(config){
  // The only intentionally accessible blocked-preview page is a disconnected,
  // fictional card showcase. Even its JavaScript cannot send network requests.
  const showcase={source:'/velora-card-showcase\\.html',headers:[{key:'Content-Security-Policy',value:"default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'"}]};
- const marketing={source:'/(?:velora-home\\.html)?',headers:[{key:'Content-Security-Policy',value:"default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'"}]};
+ const marketing={source:'/(?:velora-home\\.html)?',headers:[{key:'Content-Security-Policy',value:"default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'"}]};
  if(!blocked)assertBackendConfig(config);
  const common=[
   {key:'X-Content-Type-Options',value:'nosniff'},

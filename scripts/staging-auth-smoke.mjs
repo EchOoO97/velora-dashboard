@@ -30,6 +30,19 @@ async function boundedJSON(resp,signal){
  finally{try{await reader.cancel()}catch(_){}try{reader.releaseLock()}catch(_){}}
 }
 
+// This checks destination and scope before transmission. Only Auth can
+// validate the signature and confirm the actual user.
+function stagingSubject(token,origin){
+ try{
+  if(typeof token!=='string'||token.length<32||token.length>8192||
+     !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return null;
+  const claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'));
+  return claims.iss===origin+'/auth/v1'&&claims.role==='authenticated'&&claims.aud==='authenticated'&&
+   claims.is_anonymous!==true&&uuid(claims.sub)&&Number.isSafeInteger(claims.exp)&&claims.exp>Date.now()/1000
+    ?claims.sub:null;
+ }catch{return null}
+}
+
 export async function runStagingAuthSmoke(env,target,token,{fetchImpl=globalThis.fetch,timeoutMs=10000}={}){
  // The public deployment manifest is validated WITHOUT transmitting the access token.
  const setup=await runStagingPreflight(env,target,{fetchImpl,timeoutMs});
@@ -37,7 +50,8 @@ export async function runStagingAuthSmoke(env,target,token,{fetchImpl=globalThis
  if(config.mode!=='staging'||!config.e2e||!config.configured||
   config.projectRef!==setup.projectRef||config.appOrigin!==setup.appOrigin)throw fault('unsafe-target');
  // An explicit test-user token is never persisted or included in output.
- if(typeof token!=='string'||token.length<32||token.length>8192||/[\s]/.test(token))throw fault('test-token-required');
+ const subject=stagingSubject(token,config.supabaseOrigin);
+ if(!subject)throw fault('test-token-required');
  if(typeof fetchImpl!=='function'||!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>15000)throw fault('invalid-options');
  const origin=config.supabaseOrigin;
  async function get(route){
@@ -56,10 +70,11 @@ export async function runStagingAuthSmoke(env,target,token,{fetchImpl=globalThis
   finally{clearTimeout(timer)}
  }
  const user=await get('/auth/v1/user');
- if(!uuid(user?.id)||user?.role!=='authenticated')throw fault('unverified-user');
- const memberships=await get('/rest/v1/store_members?select=store_id,role,status&user_id=eq.'+user.id+'&limit=100');
+ if(user?.id!==subject||user.is_anonymous===true||user?.role!=='authenticated')throw fault('unverified-user');
+ const memberships=await get('/rest/v1/store_members?select=user_id,store_id,role,status&user_id=eq.'+user.id+'&limit=101');
  if(!Array.isArray(memberships)||memberships.length>100||
-  memberships.some(m=>!uuid(m?.store_id)||!['owner','admin','cashier'].includes(m.role)||!['active','inactive','suspended'].includes(m.status)))throw fault('invalid-memberships');
+  new Set(memberships.map(m=>m?.store_id)).size!==memberships.length||
+  memberships.some(m=>m?.user_id!==subject||!uuid(m.store_id)||!['owner','admin','cashier'].includes(m.role)||!['active','inactive'].includes(m.status)))throw fault('invalid-memberships');
  return Object.freeze({success:true,scope:'staging-auth-read-only',projectRef:setup.projectRef,
   roleSummary:Object.freeze({owner:memberships.filter(m=>m.role==='owner'&&m.status==='active').length,
    admin:memberships.filter(m=>m.role==='admin'&&m.status==='active').length,

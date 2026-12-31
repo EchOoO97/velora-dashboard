@@ -110,3 +110,9 @@ This validates browser state transitions and layout against a simulated API, **n
 - Native Wallet issuance/synchronization and recovery/OTP remain separately gated and disabled until provider and security acceptance succeeds.
 
 A finite scheduled review is configured separately for low-risk test/documentation follow-ups while the owner is away. It is not continuous background development and must honor subsequent stop instructions.
+
+## Receipt image acceptance
+
+Install the scanner with `npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund`. Run `npm ci --prefix tests/ocr --ignore-scripts --no-audit --no-fund` and `node tests/ocr/browser.mjs` with Chrome. The browser uses the real html5-qrcode scanner with a synthetic video stream from a QR canvas. This test uses real Tesseract.js and WASM on localhost, Arabic and English language data, a generated English receipt image, and mock cashier Auth/API. The file contains a subtotal and tax as well as the final amount. A separate set of simulated worker failures covers cancellation, reset, sign-out and manual recovery.
+
+The disposable cashier workflow additionally uses this image with the real local cashier identity, confirms a separate sale at each viewport and checks the store, branch, employee, reference, points and stamps. Neither test proves recognition of photos from a specific phone or printed Arabic receipt. Test these separately with synthetic receipts on an approved device. Check rotation, glare, low light, permission denial, network loss, manual corrections and that no credit is awarded before confirmation.

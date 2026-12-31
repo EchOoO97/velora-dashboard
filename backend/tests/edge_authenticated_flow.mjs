@@ -22,7 +22,7 @@ async function req(route,data,key,token){
  assert.ok(response.status<300||response.status>=400,'Redirect forbidden');
  assert.equal(response.url,url);
  let body;try{body=JSON.parse((await response.text()).slice(0,16384))}catch{body={error:'Non-JSON response'}}
- return {status:response.status,body};
+ return {status:response.status,body,retryAfter:response.headers.get('retry-after'),cache:response.headers.get('cache-control')};
 }
 function expect(r,status,label){
  assert.equal(r.status,status,label+' status '+r.status+': '+String(r.body?.error||'').slice(0,110));
@@ -60,6 +60,12 @@ expect(otherBranches,403,'Foreign branch report');
 const ownBranches=await req('/functions/v1/store-branches',
  {store_id:a,action:'report',from_date:'2026-12-01',to_date:'2026-12-30'},anon,token);
 expect(ownBranches,200,'Owner branch report');
+async function checkActivity(web_card,points_redeemed,stamp_earned,stamps_redeemed){
+ const res=await req('/functions/v1/store-launch-readiness',{store_id:a},anon,token);
+ expect(res,200,'Read merchant activity without member credentials');
+ assert.deepEqual(res.body.activity,{web_card,points_redeemed,stamp_earned,stamps_redeemed});
+}
+await checkActivity(false,false,false,false);
 const registration=await req('/functions/v1/register-customer',
  {store_slug:'qa-local-restaurant',full_name:'QA Synthetic Member',phone:'01099998888'},anon);
 expect(registration,201,'Local registration');
@@ -69,6 +75,17 @@ assert.match(publicToken||'',/^[a-f0-9]{32}$/);checks++;
 const firstCard=await req('/functions/v1/get-customer-card',{public_token:publicToken},anon);
 expect(firstCard,200,'First web card');assert.equal(firstCard.body.card?.points_balance,0);
 const customer=firstCard.body.card?.customer_id;assert.match(customer||'',uuid);checks++;
+await checkActivity(true,false,false,false);
+const brandingBase={action:'save',store_id:a,program_title:'QA Club',logo_url:'',cover_url:'',background_color:'#123d35',text_color:'#ffffff',accent_color:'#edc785',reward_text:'QA gift',layout:'classic',value_per_point:null};
+const brandingSave=body=>req('/functions/v1/card-branding',body,anon,token);
+expect(await brandingSave({...brandingBase,stamp_mark:'heart'}),200,'Save brand stamp artwork');
+expect(await brandingSave({...brandingBase,store_id:b,stamp_mark:'star'}),403,'Deny foreign artwork save');
+expect(await brandingSave({...brandingBase,stamp_mark:'<img>'}),400,'Reject non-allowlisted artwork');
+const savedBrand=await req('/functions/v1/get-customer-card',{public_token:publicToken},anon);
+expect(savedBrand,200,'Customer reads artwork');
+assert.equal(savedBrand.body.card.branding.stamp_mark,'heart');assert.equal(savedBrand.body.card.points_balance,0);checks+=2;
+expect(await brandingSave(brandingBase),200,'Legacy v2 branding save');
+assert.equal(sql("SELECT stamp_mark FROM velora_private.card_branding WHERE store_id="+q(a)),'heart','legacy save preserves new artwork');checks++;
 const saleData={store_id:a,customer_id:customer,amount:25,reference_number:'QA-LOCAL-ONLY-001',request_id:randomUUID()};
 const firstSale=await req('/functions/v1/record-sale-transaction',saleData,anon,token);
 expect(firstSale,200,'Authenticated sale');assert.equal(firstSale.body.success,true);
@@ -82,10 +99,14 @@ const reward=await req('/functions/v1/create-reward',
  {store_id:a,name:'QA Synthetic Free Dessert',points_required:20},anon,token);
 expect(reward,201,'Owner reward creation');
 const rewardId=reward.body.reward?.id;assert.match(rewardId||'',uuid);checks++;
-const redeem=await req('/functions/v1/redeem-reward',
- {store_id:a,customer_id:customer,reward_id:rewardId,request_id:randomUUID()},anon,token);
+const rewardBody={store_id:a,customer_id:customer,reward_id:rewardId};
+const redeemPoints=body=>req('/functions/v1/redeem-reward',body,anon,token);
+expect(await redeemPoints(rewardBody),400,'Reject missing redemption request ID');
+const redemption={...rewardBody,request_id:randomUUID()};
+const redeem=await redeemPoints(redemption);
 expect(redeem,201,'Authorized redemption');
 assert.equal(sql('SELECT points_balance FROM public.customers WHERE id='+q(customer)),'30');checks++;
+await checkActivity(true,true,false,false);
 const deniedSale=await req('/functions/v1/record-sale-transaction',
  {store_id:b,customer_id:customer,amount:10,reference_number:'QA-FOREIGN-DENIED',request_id:randomUUID()},anon,token);
 assert.ok([403,404].includes(deniedSale.status),'Cross-store sale unexpectedly allowed');
@@ -94,6 +115,14 @@ assert.equal(sql('SELECT count(*) FROM public.transactions WHERE store_id='+q(b)
 const switched=await req('/functions/v1/stamp-loyalty',
  {action:'mode',store_id:a,mode:'stamps',stamps_required:3,reward_name:'QA Free Haircut'},anon,token);
 expect(switched,200,'Switch to stamps-only');
+const paused=await redeemPoints({...rewardBody,request_id:randomUUID()});
+expect(paused,409,'Stamps-only mode must protect historical points');
+assert.equal(paused.body.code,'points_paused');
+const prior=await redeemPoints(redemption);
+expect(prior,201,'Existing redemption still resolves after mode change');
+assert.equal(prior.body.replayed,true);
+assert.equal(prior.body.redemption_id,redeem.body.redemption_id);
+assert.equal(sql('SELECT count(*) FROM public.redemptions WHERE customer_id='+q(customer)),'1');
 const stampCard=await req('/functions/v1/get-customer-card',{public_token:publicToken},anon);
 expect(stampCard,200,'Stamp card with historical points');
 assert.equal(stampCard.body.card?.points_enabled,false,'points must be paused');
@@ -118,7 +147,9 @@ const earnedCard=await req('/functions/v1/get-customer-card',{public_token:publi
 expect(earnedCard,200,'Stamp card after visits');
 assert.equal(Number(earnedCard.body.card?.stamps?.balance),3,'three earned stamps missing');
 assert.equal(earnedCard.body.card?.points_balance,30,'stamps must not spend old points');
+assert.equal(earnedCard.body.card?.branding?.stamp_mark,'heart','stamp earning preserves merchant artwork');
 checks+=2;
+await checkActivity(true,true,true,false);
 const stampRedeem=await req('/functions/v1/stamp-loyalty',
  {store_id:a,customer_id:customer,action:'redeem',request_id:randomUUID()},anon,token);
 expect(stampRedeem,200,'Redeem finished stamp book');
@@ -134,8 +165,32 @@ expect(cashierBefore,200,'Cashier can read active web card');
 assert.equal(cashierBefore.body.card?.customer_id,customer,'cashier matched wrong member');checks++;
 const cardId=sql('SELECT id FROM public.wallet_cards WHERE customer_id='+q(customer));
 assert.match(cardId,uuid);checks++;
-const reissueData={store_id:a,card_id:cardId,request_id:randomUUID(),action:'reissue',reason:'QA Local Card Reissue'};
-const reissued=await req('/functions/v1/manage-web-card',reissueData,anon,token);
+const lookup=(route,body)=>req('/functions/v1/'+route,{store_id:a,...body},anon,token);
+const getDetail=()=>lookup('get-wallet-card-details',{card_id:cardId});
+const detail=await getDetail();
+expect(detail,200,'Read mutable card version');
+const version=detail.body.wallet_card.card_version;
+assert.ok(Number.isInteger(version)&&version>0&&!('public_token' in detail.body.wallet_card));checks++;
+for(const [search_by,search] of [['phone','٩۸٨٨٨'],['name','Synthetic Member'],['serial',detail.body.wallet_card.serial_number]]){
+ const found=await lookup('list-wallet-cards',{search_by,search,status:'active'});
+ expect(found,200,'Manager finds active card by '+search_by);
+ const match=found.body.wallet_cards.find(c=>c.id===cardId);
+ assert.ok(match?.customers?.full_name==='QA Synthetic Member'&&!('phone' in match.customers)&&!('public_token' in match));checks++;
+}
+const reissueData={store_id:a,card_id:cardId,expected_version:version,request_id:randomUUID(),action:'reissue',reason:'QA Local Card Reissue'};
+const manage=data=>lookup('manage-web-card',data);
+expect(await manage({...reissueData,expected_version:undefined}),400,'Missing card version rejected');
+const secondId=randomUUID();
+const rotationRace=await Promise.all([reissueData,{...reissueData,request_id:secondId}].map(manage));
+const rotationWinner=rotationRace.findIndex(r=>r.status===200);
+assert.ok(rotationWinner>=0,'One card rotation must succeed');
+const reissued=rotationRace[rotationWinner];
+expect(rotationRace[1-rotationWinner],409,'Another manager view cannot replace the just-issued card');
+assert.ok(!rotationRace[1-rotationWinner].body.public_token);checks++;
+// Both commands are identical except for the idempotency key.
+if(rotationWinner===1)reissueData.request_id=secondId;
+expect(await manage({...reissueData,reason:'Different reason'}),409,'Cannot alter the audited reason on replay');
+expect(await manage({...reissueData,action:'disable',request_id:randomUUID()}),409,'A stale editor cannot disable the new card');
 expect(reissued,200,'Manager reissues web card');
 assert.equal(reissued.body.success,true);
 const newToken=reissued.body.public_token;
@@ -153,14 +208,59 @@ const activeAgain=await req('/functions/v1/get-customer-card',{public_token:newT
 expect(activeAgain,200,'New reissued card token');
 assert.equal(activeAgain.body.card?.points_balance,30,'Reissue must preserve historical points');
 assert.equal(Number(activeAgain.body.card?.stamps?.balance),0,'Reissue must preserve stamp state');checks+=2;
+await checkActivity(true,true,true,true);
 const cashierAfter=await req('/functions/v1/cashier-get-customer',{store_id:a,public_token:newToken},anon,token);
 expect(cashierAfter,200,'Cashier reads new QR');
-const disabled=await req('/functions/v1/manage-web-card',
- {store_id:a,card_id:cardId,request_id:randomUUID(),action:'disable',reason:'QA Local Disable Card'},anon,token);
+const disableData={store_id:a,card_id:cardId,request_id:randomUUID(),action:'disable',reason:'QA Local Disable Card',expected_version:version+1};
+const disabled=await manage(disableData);
 expect(disabled,200,'Manager disables web card');
+const retryDisable=await manage(disableData);
+expect(retryDisable,200,'Safe disable replay');
+assert.ok(retryDisable.body.replayed&&!retryDisable.body.public_token);checks++;
+expect(await manage(reissueData),409,'Superseded request cannot retrieve the token');
+const off=await lookup('list-wallet-cards',{status:'disabled',search_by:'name',search:'Synthetic Member'});
+expect(off,200,'Filter disabled cards');
+assert.equal(off.body.wallet_cards[0]?.id,cardId);checks++;
+assert.equal((await getDetail()).body.wallet_card.card_version,version+2);checks++;
+assert.equal(sql('SELECT count(*) FROM velora_private.card_actions WHERE card_id='+q(cardId)),'2');checks++;
 const blockedCard=await req('/functions/v1/get-customer-card',{public_token:newToken},anon);
 expect(blockedCard,404,'Disabled web card unavailable');
 const blockedCashier=await req('/functions/v1/cashier-get-customer',{store_id:a,public_token:newToken},anon,token);
 expect(blockedCashier,404,'Disabled QR unavailable at cashier');
 assert.equal(sql('SELECT points_balance FROM public.customers WHERE id='+q(customer)),'30','Card lifecycle changed points');checks++;
+await checkActivity(false,true,true,true);
+// Run after the disable checks so the extra card cannot affect the activity assertions.
+const enroll=(slug,phone)=>req('/functions/v1/register-customer',{
+ store_slug:slug,full_name:'عميل تجريبي',phone
+},anon);
+const variants=['+20 (100) 888-1122','٢٠١٠٠٨٨٨١١٢٢','+۲۰۱۰۰۸۸۸۱۱۲۲'];
+const race=await Promise.all(variants.map(phone=>enroll('qa-local-restaurant',phone)));
+assert.deepEqual(race.map(r=>r.status).sort(),[201,409,409],'Exactly one registration across digit forms');checks++;
+const winner=race.find(r=>r.status===201);
+assert.ok(/^[a-f0-9]{32}$/.test(winner.body.public_token),'One issued credential');checks++;
+for(const rejected of race.filter(r=>r.status===409)){
+ assert.deepEqual(Object.keys(rejected.body),['error'],'Duplicate response contains no membership fields');
+ assert.ok(!rejected.body.error.includes(winner.body.public_token),'No credential in duplicate message');checks+=2;
+}
+// Five attempts per ten-minute window. Allow a single boundary crossing.
+let limited;
+for(let i=0;i<8;i++){
+ const res=await enroll('qa-local-restaurant',variants[i%variants.length]);
+ if(res.status===429){limited=res;break;}
+ assert.equal(res.status,409,'Duplicate within the rate limit');
+ assert.deepEqual(Object.keys(res.body),['error']);
+}
+assert.ok(limited,'Formatting must not create a separate rate limit');checks++;
+assert.ok(Number.isInteger(limited.body.retry_after)&&limited.body.retry_after>=1&&limited.body.retry_after<=600);
+assert.equal(limited.retryAfter,String(limited.body.retry_after));
+assert.equal(limited.cache,'no-store');
+assert.deepEqual(Object.keys(limited.body).sort(),['error','retry_after']);checks+=4;
+assert.equal(sql("SELECT count(*) FROM public.customers c JOIN public.wallet_cards w ON w.customer_id=c.id AND w.store_id=c.store_id WHERE c.store_id="+q(a)+" AND ltrim(c.phone,'+')='201008881122' AND w.wallet_type='web'"),'1');checks++;
+const separate=await enroll('qa-local-foreign',variants[1]);
+expect(separate,201,'Same phone in a separate store is independent');
+assert.ok(separate.body.public_token&&separate.body.public_token!==winner.body.public_token,'Separate private credentials');checks++;
+const foreignLookup=await req('/functions/v1/cashier-get-customer',{
+ store_id:a,public_token:separate.body.public_token
+},anon,token);
+expect(foreignLookup,404,'Other store card rejected even for matching phone');
 console.log('PASS real local Auth+Edge+SQL: '+checks+' checks; registration, points, stamps, rewards, tenant isolation, QR reissue and disable. No real data.');

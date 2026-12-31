@@ -2,6 +2,41 @@
 -- Generated from current deployed app database on 2026-12-28.
 -- Apply AFTER creating app tables and before triggers/security; may require manual dependency ordering.
 
+-- public.require_pos_access(p_store_id uuid, p_actor_id uuid, p_lock boolean)
+CREATE OR REPLACE FUNCTION public.require_pos_access(p_store_id uuid, p_actor_id uuid, p_lock boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE actor_role text; location_id uuid; merchant_name text;
+BEGIN
+ -- Only service-side callers supply an Auth-verified actor. Write paths hold
+ -- the same membership row as set_cashier_branch, then the active branch.
+ IF p_lock THEN
+  PERFORM 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id
+   WHERE m.store_id=p_store_id AND m.user_id=p_actor_id FOR SHARE OF m,s;
+ END IF;
+ SELECT m.role,s.name INTO actor_role,merchant_name
+ FROM public.store_members m JOIN public.stores s ON s.id=m.store_id
+ WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active'
+   AND s.status='active' AND m.role IN ('owner','admin','cashier');
+ IF NOT FOUND THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ IF actor_role='cashier' THEN
+  SELECT branch_id INTO location_id FROM public.store_cashier_branches
+   WHERE store_id=p_store_id AND user_id=p_actor_id;
+  IF location_id IS NOT NULL THEN
+   IF p_lock THEN
+    PERFORM 1 FROM public.store_branches WHERE store_id=p_store_id AND id=location_id AND is_active FOR SHARE;
+   ELSE
+    PERFORM 1 FROM public.store_branches WHERE store_id=p_store_id AND id=location_id AND is_active;
+   END IF;
+   IF NOT FOUND THEN RAISE EXCEPTION 'Access denied: branch unavailable' USING ERRCODE='42501'; END IF;
+  END IF;
+ END IF;
+ RETURN jsonb_build_object('role',actor_role,'store_name',merchant_name,'assigned_branch_id',location_id);
+END; $function$
+;
+
 -- public.adjust_customer_points(p_store_id uuid, p_customer_id uuid, p_points integer, p_reason text, p_actor_id uuid)
 CREATE OR REPLACE FUNCTION public.adjust_customer_points(p_store_id uuid, p_customer_id uuid, p_points integer, p_reason text, p_actor_id uuid)
  RETURNS jsonb
@@ -85,6 +120,7 @@ BEGIN
   RETURN jsonb_build_object('success',true,'message','تم اعتماد الفاتورة وإضافة النقاط','transaction_id',v_result->'transaction_id','points_added',v_result->'points_earned','new_balance',v_result->'new_balance');
  EXCEPTION
  WHEN unique_violation THEN RETURN jsonb_build_object('success',false,'message','رقم الفاتورة مسجل بالفعل، لا يمكن تكرارها');
+ WHEN insufficient_privilege THEN RETURN jsonb_build_object('success',false,'message','ليس لديك صلاحية لاعتماد الفواتير');
  WHEN raise_exception THEN
   v_message:=CASE WHEN SQLERRM LIKE 'Access denied%' THEN 'ليس لديك صلاحية لاعتماد الفواتير'
    WHEN SQLERRM LIKE 'Store is inactive%' THEN 'المتجر غير نشط أو غير موجود'
@@ -108,29 +144,18 @@ CREATE OR REPLACE FUNCTION public.cancel_redemption(p_store_id uuid, p_redemptio
 AS $function$
 DECLARE
   v_redemption record;
+  access_ctx jsonb;
   v_new_balance bigint;
 BEGIN
-  -- التحقق من عضوية الموظف النشطة
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.store_members sm
-    WHERE sm.store_id = p_store_id
-      AND sm.user_id = p_actor_id
-      AND sm.role IN ('owner', 'admin', 'cashier')
-      AND sm.status = 'active'
-  ) THEN
-    RAISE EXCEPTION 'Access denied: inactive or unauthorized membership';
-  END IF;
-
-  IF NOT EXISTS (SELECT 1 FROM public.stores WHERE id=p_store_id AND status='active') THEN
-    RAISE EXCEPTION 'Store not found or inactive';
-  END IF;
+  access_ctx:=public.require_pos_access(p_store_id,p_actor_id,true);
 
   SELECT r.id, r.customer_id, r.points_spent, r.status
   INTO v_redemption
   FROM public.redemptions r
   WHERE r.id = p_redemption_id
     AND r.store_id = p_store_id
+    AND (access_ctx->>'role'<>'cashier' OR
+      (r.requested_by=p_actor_id AND r.assigned_branch_id IS NOT DISTINCT FROM (access_ctx->>'assigned_branch_id')::uuid))
   FOR UPDATE;
 
   IF NOT FOUND THEN
@@ -185,37 +210,62 @@ CREATE OR REPLACE FUNCTION public.cancel_sale_transaction(p_store_id uuid, p_act
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE t public.transactions%ROWTYPE; c public.customers%ROWTYPE; old_cancel velora_private.sale_cancellations%ROWTYPE; credit velora_private.cashback_events%ROWTYPE; credit_amount numeric:=0; credit_balance numeric;
+DECLARE t public.transactions%ROWTYPE; c public.customers%ROWTYPE; old_cancel velora_private.sale_cancellations%ROWTYPE; credit velora_private.cashback_events%ROWTYPE; credit_amount numeric:=0; credit_balance numeric; linked_stamp velora_private.stamp_events%ROWTYPE; linked_spend velora_private.cashback_events%ROWTYPE; stamp_balance bigint; stamp_reversed integer:=0; spend_refund numeric:=0;
 BEGIN
  IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 200 THEN RAISE EXCEPTION 'Cancellation reason required' USING ERRCODE='22023';END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
+ IF coalesce(public.require_pos_access(p_store_id,p_actor_id,true)->>'role','') NOT IN ('owner','admin') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
  SELECT * INTO t FROM public.transactions WHERE id=p_transaction_id AND store_id=p_store_id;
  IF NOT FOUND THEN RAISE EXCEPTION 'Transaction not found' USING ERRCODE='P0002';END IF;
  SELECT * INTO c FROM public.customers WHERE id=t.customer_id AND store_id=p_store_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Customer not found' USING ERRCODE='P0002';END IF;
  SELECT * INTO t FROM public.transactions WHERE id=p_transaction_id AND store_id=p_store_id FOR UPDATE;
  SELECT * INTO old_cancel FROM velora_private.sale_cancellations WHERE transaction_id=t.id;
- IF FOUND THEN RETURN jsonb_build_object('success',true,'replayed',true,'points_reversed',old_cancel.points_reversed,'cashback_reversed',old_cancel.cashback_reversed);END IF;
+ IF FOUND THEN RETURN jsonb_build_object('success',true,'replayed',true,'points_reversed',old_cancel.points_reversed,'cashback_reversed',old_cancel.cashback_reversed,'stamps_reversed',old_cancel.stamps_reversed,'cashback_refunded',old_cancel.cashback_refunded);END IF;
  IF t.status<>'completed' THEN RAISE EXCEPTION 'Only completed sales can be cancelled' USING ERRCODE='22023';END IF;
- -- Independent stamp and discount receipts need reconciliation, not silent deletion.
- IF EXISTS(SELECT 1 FROM velora_private.stamp_events WHERE store_id=p_store_id AND event_type='earn' AND reference_number=upper(btrim(t.reference_number))) THEN RAISE EXCEPTION 'Linked stamp requires manual reconciliation' USING ERRCODE='22023';END IF;
- IF EXISTS(SELECT 1 FROM velora_private.cashback_events WHERE store_id=p_store_id AND kind='spend' AND reference_number=upper(btrim(t.reference_number))) THEN RAISE EXCEPTION 'Linked discount requires manual reconciliation' USING ERRCODE='22023';END IF;
+ -- Serialize manager cancellation with new claims for this receipt. Do not allow
+ -- a manager to reverse a trusted paid sale until its source has confirmed void.
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':receipt:'||upper(btrim(t.reference_number)),0));
+ IF t.reference_number LIKE 'VL-%' AND NOT EXISTS(SELECT 1 FROM velora_private.issued_receipts
+  WHERE store_id=p_store_id AND verification_code=t.reference_number AND voided_at IS NOT NULL FOR SHARE) THEN
+  RAISE EXCEPTION 'Trusted receipt must be voided by its source before cancellation' USING ERRCODE='22023';
+ END IF;
+ -- Only source-confirmed trusted receipts qualify for linked reversal.
+ SELECT * INTO linked_stamp FROM velora_private.stamp_events WHERE store_id=p_store_id AND event_type='earn' AND reference_number=upper(btrim(t.reference_number));
+ SELECT * INTO linked_spend FROM velora_private.cashback_events WHERE store_id=p_store_id AND kind='spend' AND reference_number=upper(btrim(t.reference_number));
+ IF linked_stamp.id IS NOT NULL THEN
+  IF t.reference_number NOT LIKE 'VL-%' OR linked_stamp.customer_id<>t.customer_id THEN RAISE EXCEPTION 'Linked stamp requires manual reconciliation' USING ERRCODE='22023';END IF;
+  SELECT coalesce(sum(delta),0) INTO stamp_balance FROM velora_private.stamp_events WHERE store_id=p_store_id AND customer_id=t.customer_id;
+  IF stamp_balance<1 THEN RAISE EXCEPTION 'Insufficient stamps to reverse sale' USING ERRCODE='22023';END IF;
+  stamp_reversed:=1;
+ END IF;
+ IF linked_spend.id IS NOT NULL THEN
+  IF t.reference_number NOT LIKE 'VL-%' OR linked_spend.customer_id<>t.customer_id THEN RAISE EXCEPTION 'Linked discount requires manual reconciliation' USING ERRCODE='22023';END IF;
+  spend_refund:=-linked_spend.delta;
+ END IF;
  IF EXISTS(SELECT 1 FROM velora_private.referrals WHERE store_id=p_store_id AND approved_transaction_id=t.id AND status='approved') THEN RAISE EXCEPTION 'Approved referral requires manual reconciliation' USING ERRCODE='22023';END IF;
  IF c.points_balance<t.points_earned THEN RAISE EXCEPTION 'Insufficient points to reverse sale' USING ERRCODE='22023';END IF;
  SELECT * INTO credit FROM velora_private.cashback_events WHERE transaction_id=t.id AND store_id=p_store_id AND customer_id=t.customer_id AND kind='earn';
  IF FOUND THEN
  credit_amount:=credit.delta;
  SELECT coalesce(sum(delta),0) INTO credit_balance FROM velora_private.cashback_events WHERE store_id=p_store_id AND customer_id=t.customer_id;
- IF credit_balance<credit_amount THEN RAISE EXCEPTION 'Insufficient cashback to reverse sale' USING ERRCODE='22023';END IF;
+ IF credit_balance+spend_refund<credit_amount THEN RAISE EXCEPTION 'Insufficient cashback to reverse sale' USING ERRCODE='22023';END IF;
  INSERT INTO velora_private.cashback_events(store_id,customer_id,actor_id,delta,kind,reference_number,reverses_event_id) VALUES(p_store_id,t.customer_id,p_actor_id,-credit_amount,'reverse_earn',t.reference_number,credit.id);
+ END IF;
+ IF stamp_reversed=1 THEN
+  INSERT INTO velora_private.stamp_events(store_id,customer_id,actor_id,request_id,event_type,delta,reference_number,assigned_branch_id,reverses_event_id)
+  VALUES(p_store_id,t.customer_id,p_actor_id,gen_random_uuid(),'reverse_earn',-1,t.reference_number,linked_stamp.assigned_branch_id,linked_stamp.id);
+ END IF;
+ IF spend_refund>0 THEN
+  INSERT INTO velora_private.cashback_events(store_id,customer_id,actor_id,delta,kind,reference_number,assigned_branch_id,reverses_event_id)
+  VALUES(p_store_id,t.customer_id,p_actor_id,spend_refund,'reverse_spend',t.reference_number,linked_spend.assigned_branch_id,linked_spend.id);
  END IF;
  IF t.points_earned>0 THEN
  UPDATE public.customers SET points_balance=points_balance-t.points_earned WHERE id=t.customer_id AND store_id=p_store_id;
  INSERT INTO public.points_ledger(store_id,customer_id,transaction_id,points_change,reason) VALUES(p_store_id,t.customer_id,t.id,-t.points_earned,'Sale cancellation: '||btrim(p_reason));
  END IF;
  UPDATE public.transactions SET status='cancelled' WHERE id=t.id AND store_id=p_store_id;
- INSERT INTO velora_private.sale_cancellations(transaction_id,store_id,customer_id,actor_id,reason,points_reversed,cashback_reversed) VALUES(t.id,p_store_id,t.customer_id,p_actor_id,btrim(p_reason),t.points_earned,credit_amount);
- RETURN jsonb_build_object('success',true,'replayed',false,'points_reversed',t.points_earned,'cashback_reversed',credit_amount);
+ INSERT INTO velora_private.sale_cancellations(transaction_id,store_id,customer_id,actor_id,reason,points_reversed,cashback_reversed,stamps_reversed,cashback_refunded) VALUES(t.id,p_store_id,t.customer_id,p_actor_id,btrim(p_reason),t.points_earned,credit_amount,stamp_reversed,spend_refund);
+ RETURN jsonb_build_object('success',true,'replayed',false,'points_reversed',t.points_earned,'cashback_reversed',credit_amount,'stamps_reversed',stamp_reversed,'cashback_refunded',spend_refund);
 END; $function$
 ;
 
@@ -384,7 +434,7 @@ CREATE OR REPLACE FUNCTION public.get_cashback_state(p_store_id uuid, p_actor_id
  SET search_path TO ''
 AS $function$
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
+ PERFORM public.require_pos_access(p_store_id,p_actor_id,false);
  IF p_customer_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active') THEN RAISE EXCEPTION 'Customer not found or blocked' USING ERRCODE='P0002';END IF;
  RETURN velora_private.cashback_state(p_store_id,p_customer_id);
 END; $function$
@@ -474,7 +524,7 @@ CREATE OR REPLACE FUNCTION public.get_customer_tier(p_store_id uuid, p_actor_id 
  SET search_path TO ''
 AS $function$
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ PERFORM public.require_pos_access(p_store_id,p_actor_id,false);
  IF NOT EXISTS(SELECT 1 FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active') THEN RAISE EXCEPTION 'Customer not found or blocked' USING ERRCODE='P0002';END IF;
  RETURN jsonb_build_object('success',true,'tier',velora_private.calculate_tier(p_store_id,p_customer_id));
 END; $function$
@@ -616,8 +666,7 @@ CREATE OR REPLACE FUNCTION public.get_stamp_state(p_store_id uuid, p_actor_id uu
 AS $function$
 DECLARE v_program velora_private.stamp_programs%ROWTYPE; v_balance bigint:=0;
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN
- RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ PERFORM public.require_pos_access(p_store_id,p_actor_id,false);
  SELECT * INTO v_program FROM velora_private.stamp_programs WHERE store_id=p_store_id;
  IF p_customer_id IS NOT NULL THEN
  IF NOT EXISTS(SELECT 1 FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active') THEN RAISE EXCEPTION 'Customer not found or blocked' USING ERRCODE='P0002'; END IF;
@@ -648,7 +697,7 @@ BEGIN
  daily AS (SELECT (created_at AT TIME ZONE p_timezone)::date AS day,count(*) AS transactions,sum(amount) AS sales,sum(points_earned) AS points FROM current_sales GROUP BY 1),
  complete_days AS (SELECT p_from+i AS day FROM generate_series(0,days-1) i),
  redemption_stats AS (SELECT count(*) FILTER(WHERE status='completed') AS completed,count(*) FILTER(WHERE status='cancelled') AS cancelled,coalesce(sum(points_spent) FILTER(WHERE status='completed'),0) AS points_spent FROM public.redemptions WHERE store_id=p_store_id AND created_at>=a AND created_at<b),
- stamp_stats AS (SELECT coalesce(sum(delta) FILTER(WHERE event_type='earn'),0) AS earned, count(*) FILTER(WHERE event_type='redeem') AS redeemed FROM velora_private.stamp_events WHERE store_id=p_store_id AND created_at>=a AND created_at<b)
+ stamp_stats AS (SELECT coalesce(sum(delta) FILTER(WHERE event_type='earn'),0) AS earned, count(*) FILTER(WHERE event_type='reverse_earn') AS reversed, count(*) FILTER(WHERE event_type='redeem') AS redeemed FROM velora_private.stamp_events WHERE store_id=p_store_id AND created_at>=a AND created_at<b)
  SELECT jsonb_build_object('success',true,'currency',curr,'timezone',p_timezone,'from',p_from,'to',p_to,'branch_id',p_branch_id,
  'summary',(SELECT jsonb_build_object('sales',coalesce(sum(amount),0),'transactions',count(*),'average_invoice',coalesce(round(avg(amount),2),0),'points_earned',coalesce(sum(points_earned),0),'purchasing_customers',count(DISTINCT customer_id)) FROM current_sales),
  'previous',(SELECT jsonb_build_object('sales',coalesce(sum(amount),0),'transactions',count(*),'average_invoice',coalesce(round(avg(amount),2),0),'points_earned',coalesce(sum(points_earned),0),'purchasing_customers',count(DISTINCT customer_id)) FROM previous_sales),
@@ -696,7 +745,18 @@ BEGIN
  SELECT count(*) INTO branch_count FROM public.store_branches WHERE store_id=p_store_id AND is_active;
  SELECT count(*) INTO customer_count FROM public.customers WHERE store_id=p_store_id AND status='active';
  SELECT count(*) INTO sale_count FROM public.transactions WHERE store_id=p_store_id AND status='completed';
- RETURN jsonb_build_object('success',true,'program_ready',points OR stamps,'mode',CASE WHEN points AND stamps THEN 'hybrid' WHEN points THEN 'points' WHEN stamps THEN 'stamps' ELSE 'none' END,'branding_saved',b.store_id IS NOT NULL,'has_logo',coalesce(nullif(b.logo_url,''),nullif(s.logo_url,'')) IS NOT NULL,'active_rewards',reward_count,'staff',staff_count,'branches',branch_count,'customers',customer_count,'completed_sales',sale_count);
+ RETURN jsonb_build_object('success',true,'program_ready',points OR stamps,'mode',CASE WHEN points AND stamps THEN 'hybrid' WHEN points THEN 'points' WHEN stamps THEN 'stamps' ELSE 'none' END,'branding_saved',b.store_id IS NOT NULL,'has_logo',coalesce(nullif(b.logo_url,''),nullif(s.logo_url,'')) IS NOT NULL,'active_rewards',reward_count,'staff',staff_count,'branches',branch_count,'customers',customer_count,'completed_sales',sale_count,
+   'activity',jsonb_build_object(
+     'web_card',EXISTS(SELECT 1 FROM public.wallet_cards w
+        JOIN public.customers c ON c.store_id=w.store_id AND c.id=w.customer_id
+        WHERE w.store_id=p_store_id AND w.wallet_type='web' AND w.status='active' AND c.status='active'),
+     'points_redeemed',EXISTS(SELECT 1 FROM public.redemptions
+        WHERE store_id=p_store_id AND status='completed' AND points_spent>0),
+     'stamp_earned',EXISTS(SELECT 1 FROM velora_private.stamp_events
+        WHERE store_id=p_store_id AND event_type='earn'),
+     'stamps_redeemed',EXISTS(SELECT 1 FROM velora_private.stamp_events
+        WHERE store_id=p_store_id AND event_type='redeem')
+   ));
 END; $function$
 ;
 
@@ -769,3 +829,113 @@ BEGIN
 END;
 $function$
 ;
+
+-- public.reconcile_standalone_receipt(p_store_id uuid, p_actor_id uuid, p_code text, p_reason text)
+CREATE OR REPLACE FUNCTION public.reconcile_standalone_receipt(p_store_id uuid,p_actor_id uuid,p_code text,p_reason text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+ stamp velora_private.stamp_events%ROWTYPE;
+ spend velora_private.cashback_events%ROWTYPE;
+ member_id uuid;
+ stamp_done boolean;
+ spend_done boolean;
+BEGIN
+ IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 200 OR p_code IS NULL OR p_code !~ '^VL-[A-F0-9]{32}$' THEN
+  RAISE EXCEPTION 'Invalid reconciliation request' USING ERRCODE='22023';
+ END IF;
+ IF coalesce(public.require_pos_access(p_store_id,p_actor_id,true)->>'role','') NOT IN ('owner','admin') THEN
+  RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';
+ END IF;
+ -- Only a committed source void can get here. No new actions can attach after
+ -- that void because each verified claim holds a share lock until commit.
+ PERFORM 1 FROM velora_private.issued_receipts
+ WHERE store_id=p_store_id AND verification_code=p_code AND voided_at IS NOT NULL FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Voided receipt not found' USING ERRCODE='P0002'; END IF;
+ IF EXISTS(SELECT 1 FROM public.transactions WHERE store_id=p_store_id AND upper(btrim(reference_number))=p_code) THEN
+  RAISE EXCEPTION 'Use sale cancellation' USING ERRCODE='22023';
+ END IF;
+ SELECT * INTO stamp FROM velora_private.stamp_events
+ WHERE store_id=p_store_id AND event_type='earn' AND reference_number=p_code;
+ SELECT * INTO spend FROM velora_private.cashback_events
+ WHERE store_id=p_store_id AND kind='spend' AND reference_number=p_code;
+ member_id:=coalesce(stamp.customer_id,spend.customer_id);
+ IF stamp.customer_id<>spend.customer_id THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ -- Serialize with both other manager attempts and customer redemptions.
+ PERFORM 1 FROM public.customers WHERE store_id=p_store_id AND id=member_id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'No standalone awards' USING ERRCODE='P0002'; END IF;
+ SELECT EXISTS(SELECT 1 FROM velora_private.stamp_events WHERE store_id=p_store_id AND customer_id=member_id
+   AND event_type='reverse_earn' AND reverses_event_id=stamp.id) INTO stamp_done;
+ SELECT EXISTS(SELECT 1 FROM velora_private.cashback_events WHERE store_id=p_store_id AND customer_id=member_id
+   AND kind='reverse_spend' AND reverses_event_id=spend.id) INTO spend_done;
+ IF stamp_done OR spend_done THEN
+  IF (stamp.id IS NOT NULL AND NOT stamp_done) OR (spend.id IS NOT NULL AND NOT spend_done) THEN
+   RAISE EXCEPTION 'Partial settlement requires manual review' USING ERRCODE='22023';
+  END IF;
+ ELSE
+  IF stamp.id IS NOT NULL THEN
+   IF (SELECT coalesce(sum(delta),0) FROM velora_private.stamp_events WHERE store_id=p_store_id AND customer_id=member_id)<1 THEN
+    RAISE EXCEPTION 'Insufficient stamps to reverse sale' USING ERRCODE='22023';
+   END IF;
+   INSERT INTO velora_private.stamp_events(store_id,customer_id,actor_id,request_id,event_type,delta,reference_number,assigned_branch_id,reverses_event_id,reversal_reason)
+   VALUES(p_store_id,member_id,p_actor_id,gen_random_uuid(),'reverse_earn',-1,p_code,stamp.assigned_branch_id,stamp.id,btrim(p_reason));
+  END IF;
+  IF spend.id IS NOT NULL THEN
+   INSERT INTO velora_private.cashback_events(store_id,customer_id,actor_id,delta,kind,reference_number,assigned_branch_id,reverses_event_id,reversal_reason)
+   VALUES(p_store_id,member_id,p_actor_id,-spend.delta,'reverse_spend',p_code,spend.assigned_branch_id,spend.id,btrim(p_reason));
+  END IF;
+ END IF;
+ RETURN jsonb_build_object('success',true,'replayed',stamp_done OR spend_done,'points_reversed',0,'cashback_reversed',0,
+  'stamps_reversed',coalesce(stamp.delta,0),'cashback_refunded',coalesce(-spend.delta,0));
+END; $function$;
+REVOKE ALL ON FUNCTION public.reconcile_standalone_receipt(uuid,uuid,text,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.reconcile_standalone_receipt(uuid,uuid,text,text) TO service_role;
+
+-- public.preview_return_visits(p_store_id uuid, p_actor_id uuid, p_days integer)
+CREATE OR REPLACE FUNCTION public.preview_return_visits(p_store_id uuid,p_actor_id uuid,p_days integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql STABLE
+ SET search_path TO ''
+AS $function$
+DECLARE today date:=(now() AT TIME ZONE 'Africa/Cairo')::date; result jsonb;
+BEGIN
+ IF NOT EXISTS(SELECT FROM public.store_members m JOIN public.stores s ON s.id=m.store_id
+  WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.role IN ('owner','admin')
+    AND m.status='active' AND s.status='active') THEN
+  RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';
+ END IF;
+ IF p_days IS NULL OR p_days NOT BETWEEN 1 AND 365 THEN
+  RAISE EXCEPTION 'Invalid interval' USING ERRCODE='22023';
+ END IF;
+ -- Counts describe visits only. No recipient list, consent inference or dispatch.
+ WITH events AS (
+  SELECT customer_id,created_at,reference_number FROM public.transactions
+   WHERE store_id=p_store_id AND status='completed' AND created_at<=now()
+  UNION ALL
+  SELECT e.customer_id,e.created_at,e.reference_number FROM velora_private.stamp_events e
+   WHERE e.store_id=p_store_id AND e.event_type='earn' AND e.created_at<=now()
+     AND NOT EXISTS(SELECT FROM public.transactions t WHERE t.store_id=p_store_id
+       AND t.customer_id=e.customer_id AND upper(btrim(t.reference_number))=upper(btrim(e.reference_number)))
+     AND NOT EXISTS(SELECT FROM velora_private.stamp_events x WHERE x.store_id=p_store_id
+       AND x.reverses_event_id=e.id AND x.event_type='reverse_earn')
+ ), visits AS (
+  SELECT e.customer_id,(e.created_at AT TIME ZONE 'Africa/Cairo')::date AS visit_day
+  FROM events e
+  WHERE NOT EXISTS(SELECT FROM velora_private.issued_receipts r
+   WHERE r.store_id=p_store_id AND r.verification_code=upper(btrim(e.reference_number)) AND r.voided_at IS NOT NULL)
+ ), history AS (
+  SELECT customer_id,min(visit_day) first_day,max(visit_day) last_day FROM visits GROUP BY customer_id
+ )
+ SELECT jsonb_build_object('success',true,'interval_days',p_days,'as_of',today,
+   'due',count(*) FILTER (WHERE last_day<=today-p_days),
+   'recent',count(*) FILTER (WHERE last_day>today-p_days),
+   'no_visit',count(*) FILTER (WHERE last_day IS NULL),
+   'returning',count(*) FILTER (WHERE first_day<last_day))
+ INTO result FROM public.customers c LEFT JOIN history h ON h.customer_id=c.id
+ WHERE c.store_id=p_store_id AND c.status='active';
+ RETURN result;
+END; $function$;
+REVOKE ALL ON FUNCTION public.preview_return_visits(uuid,uuid,integer) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.preview_return_visits(uuid,uuid,integer) TO service_role;

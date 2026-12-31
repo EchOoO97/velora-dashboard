@@ -220,36 +220,46 @@ BEGIN
 END; $function$
 ;
 
--- public.manage_web_card(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text)
-CREATE OR REPLACE FUNCTION public.manage_web_card(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text)
+-- public.manage_web_card(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text, p_expected_version integer)
+CREATE OR REPLACE FUNCTION public.manage_web_card(p_store_id uuid, p_actor_id uuid, p_card_id uuid, p_request_id uuid, p_action text, p_reason text, p_expected_version integer)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
 DECLARE c public.wallet_cards%ROWTYPE; prior velora_private.card_actions%ROWTYPE; v_token text;v_hash text;
 BEGIN
- IF p_request_id IS NULL OR p_action IS NULL OR p_action NOT IN ('disable','reissue') OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 200 THEN RAISE EXCEPTION 'Invalid card request' USING ERRCODE='22023';END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
+ IF p_expected_version IS NULL OR p_expected_version<1 OR p_request_id IS NULL OR p_action IS NULL OR p_action NOT IN ('disable','reissue') OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 200 THEN RAISE EXCEPTION 'Invalid card request' USING ERRCODE='22023';END IF;
+ PERFORM 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id
+ WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active'
+   AND m.role IN ('owner','admin') AND s.status='active' FOR SHARE OF m,s;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':card:'||p_request_id::text,0));
  SELECT * INTO c FROM public.wallet_cards WHERE id=p_card_id AND store_id=p_store_id AND wallet_type='web' FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Web card not found' USING ERRCODE='P0002';END IF;
  SELECT * INTO prior FROM velora_private.card_actions WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
- IF prior.card_id<>p_card_id OR prior.actor_id<>p_actor_id OR prior.action<>p_action THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023';END IF;
+ IF prior.card_id<>p_card_id OR prior.actor_id<>p_actor_id OR prior.action<>p_action
+    OR prior.reason IS DISTINCT FROM btrim(p_reason) OR prior.expected_version<>p_expected_version THEN
+  RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023';
+ END IF;
+ -- A lost response can be retried only while its result is still current.
+ IF c.card_version<>prior.expected_version+1 THEN RAISE EXCEPTION 'Card changed since original request' USING ERRCODE='22023'; END IF;
  IF p_action='reissue' THEN
+ IF NOT EXISTS(SELECT 1 FROM public.customers WHERE id=c.customer_id AND store_id=p_store_id AND status='active') THEN RAISE EXCEPTION 'Customer blocked' USING ERRCODE='22023';END IF;
  IF c.status<>'active' OR prior.token_hash IS DISTINCT FROM encode(sha256(convert_to(c.public_token,'UTF8')),'hex') THEN RAISE EXCEPTION 'Card changed since original request' USING ERRCODE='22023';END IF;
  v_token:=c.public_token;
  END IF;
  RETURN jsonb_build_object('success',true,'status',c.status,'public_token',v_token,'replayed',true);
  END IF;
+ IF c.card_version<>p_expected_version THEN RAISE EXCEPTION 'Card changed since original request' USING ERRCODE='22023'; END IF;
  IF p_action='reissue' THEN
  IF NOT EXISTS(SELECT 1 FROM public.customers WHERE id=c.customer_id AND store_id=p_store_id AND status='active') THEN RAISE EXCEPTION 'Customer blocked' USING ERRCODE='22023';END IF;
  v_token:=replace(gen_random_uuid()::text,'-','');v_hash:=encode(sha256(convert_to(v_token,'UTF8')),'hex');
- UPDATE public.wallet_cards SET public_token=v_token,status='active' WHERE id=c.id;
+ UPDATE public.wallet_cards SET public_token=v_token,status='active',card_version=card_version+1 WHERE id=c.id;
  ELSE
- UPDATE public.wallet_cards SET status='disabled' WHERE id=c.id;
+ UPDATE public.wallet_cards SET status='disabled',card_version=card_version+1 WHERE id=c.id;
  END IF;
- INSERT INTO velora_private.card_actions(store_id,card_id,actor_id,request_id,action,reason,token_hash) VALUES(p_store_id,c.id,p_actor_id,p_request_id,p_action,btrim(p_reason),v_hash);
+ INSERT INTO velora_private.card_actions(store_id,card_id,actor_id,request_id,action,reason,token_hash,expected_version) VALUES(p_store_id,c.id,p_actor_id,p_request_id,p_action,btrim(p_reason),v_hash,p_expected_version);
  RETURN jsonb_build_object('success',true,'status',CASE WHEN p_action='reissue' THEN 'active' ELSE 'disabled' END,'public_token',v_token,'replayed',false);
 END; $function$
 ;
@@ -286,7 +296,7 @@ BEGIN
   RAISE EXCEPTION 'Invalid store input' USING ERRCODE='22023';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=p_owner_id AND platform_role='user') THEN RAISE EXCEPTION 'Owner account not found' USING ERRCODE='P0002'; END IF;
- INSERT INTO public.stores(name,slug,status) VALUES(btrim(p_name),p_slug,'pending') RETURNING id INTO v_store_id;
+ INSERT INTO public.stores(name,slug,status,require_verified_receipts) VALUES(btrim(p_name),p_slug,'pending',true) RETURNING id INTO v_store_id;
  INSERT INTO public.store_members(store_id,user_id,role,status) VALUES(v_store_id,p_owner_id,'owner','active');
  INSERT INTO public.loyalty_programs(store_id,name,points_per_currency,currency,is_active) VALUES(v_store_id,'Points',p_points_rate,p_currency,true);
  RETURN jsonb_build_object('success',true,'store_id',v_store_id,'status','pending');
@@ -405,20 +415,21 @@ CREATE OR REPLACE FUNCTION public.record_branch_sale_once(p_store_id uuid, p_cus
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE prev velora_private.sale_requests%ROWTYPE;t public.transactions%ROWTYPE;result jsonb;bal bigint;ref text;
+DECLARE prev velora_private.sale_requests%ROWTYPE;result jsonb;ref text;
 BEGIN
  IF p_request_id IS NULL OR p_amount IS NULL OR p_amount='NaN'::numeric OR p_amount<=0 OR p_amount>100000000 OR p_amount<>round(p_amount,2) OR p_reference_number IS NULL OR length(btrim(p_reference_number)) NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'Invalid invoice request' USING ERRCODE='22023';END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
- ref:=upper(btrim(p_reference_number));
+ -- Acquire the same authorization locks before the request lock as resolve_pending_sale.
+ PERFORM public.require_pos_access(p_store_id,p_actor_id,true);
+ ref:=upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':sale:'||p_request_id::text,0));
  IF EXISTS(SELECT 1 FROM velora_private.abandoned_sale_requests WHERE store_id=p_store_id AND request_id=p_request_id) THEN RAISE EXCEPTION 'Invoice request closed' USING ERRCODE='22023';END IF;
  SELECT * INTO prev FROM velora_private.sale_requests WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
  IF prev.actor_id IS DISTINCT FROM p_actor_id OR prev.customer_id IS DISTINCT FROM p_customer_id OR prev.branch_id IS DISTINCT FROM p_branch_id OR prev.amount IS DISTINCT FROM p_amount OR prev.reference_number IS DISTINCT FROM ref THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023';END IF;
- SELECT * INTO t FROM public.transactions WHERE id=prev.transaction_id AND store_id=p_store_id;
- SELECT points_balance INTO bal FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active';
- IF NOT FOUND THEN RAISE EXCEPTION 'Customer not found or inactive' USING ERRCODE='P0002';END IF;
- RETURN jsonb_build_object('success',true,'replayed',true,'transaction_id',t.id,'status',t.status,'points_earned',t.points_earned,'new_balance',bal,'amount',t.amount,'branch_id',t.branch_id);
+ -- Use the same current branch authorization as a pending-sale status lookup.
+ result:=public.resolve_pending_sale(p_store_id,p_actor_id,p_request_id,false);
+ IF result->>'new_balance' IS NULL THEN RAISE EXCEPTION 'Customer not found or inactive' USING ERRCODE='P0002';END IF;
+ RETURN (result - 'state' - 'reference_number' - 'customer_id') || jsonb_build_object('replayed',true,'branch_id',prev.branch_id);
  END IF;
  result:=public.record_branch_sale(p_store_id,p_customer_id,p_amount,ref,p_actor_id,p_branch_id);
  INSERT INTO velora_private.sale_requests(store_id,request_id,actor_id,transaction_id,customer_id,branch_id,amount,reference_number) VALUES(p_store_id,p_request_id,p_actor_id,(result->>'transaction_id')::uuid,p_customer_id,p_branch_id,p_amount,ref);
@@ -488,11 +499,11 @@ CREATE OR REPLACE FUNCTION public.record_stamp_event(p_store_id uuid, p_actor_id
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE v_program velora_private.stamp_programs%ROWTYPE; v_prior velora_private.stamp_events%ROWTYPE; v_balance bigint; v_delta integer; v_ref text; v_reward text; v_id uuid;
+DECLARE access_ctx jsonb; v_program velora_private.stamp_programs%ROWTYPE; v_prior velora_private.stamp_events%ROWTYPE; v_balance bigint; v_delta integer; v_ref text; v_reward text; v_id uuid;
 BEGIN
  IF p_request_id IS NULL OR p_event_type IS NULL OR p_event_type NOT IN ('earn','redeem') THEN RAISE EXCEPTION 'Invalid stamp request' USING ERRCODE='22023'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
- v_ref:=CASE WHEN p_event_type='earn' THEN upper(btrim(p_reference_number)) ELSE NULL END;
+ access_ctx:=public.require_pos_access(p_store_id,p_actor_id,true);
+ v_ref:=CASE WHEN p_event_type='earn' THEN upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')) ELSE NULL END;
  IF p_event_type='earn' AND (v_ref IS NULL OR length(v_ref) NOT BETWEEN 1 AND 100) THEN RAISE EXCEPTION 'Receipt reference required' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':stamp:'||p_request_id::text,0));
  PERFORM 1 FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active' FOR UPDATE;
@@ -500,8 +511,14 @@ BEGIN
  SELECT coalesce(sum(delta),0) INTO v_balance FROM velora_private.stamp_events WHERE store_id=p_store_id AND customer_id=p_customer_id;
  SELECT * INTO v_prior FROM velora_private.stamp_events WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
+  IF access_ctx->>'role'='cashier' AND v_prior.assigned_branch_id IS DISTINCT FROM (access_ctx->>'assigned_branch_id')::uuid THEN
+   RAISE EXCEPTION 'Access denied: branch changed' USING ERRCODE='42501';
+  END IF;
  IF v_prior.actor_id IS DISTINCT FROM p_actor_id OR v_prior.customer_id IS DISTINCT FROM p_customer_id OR v_prior.event_type IS DISTINCT FROM p_event_type OR v_prior.reference_number IS DISTINCT FROM v_ref THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023'; END IF;
  RETURN jsonb_build_object('success',true,'event_id',v_prior.id,'delta',v_prior.delta,'balance',v_balance,'reward_name',v_prior.reward_name,'replayed',true);
+ END IF;
+ IF p_event_type='earn' THEN
+  PERFORM velora_private.require_receipt_scope(p_store_id,p_customer_id,(access_ctx->>'assigned_branch_id')::uuid,v_ref,'stamp');
  END IF;
  IF p_event_type='earn' AND EXISTS(SELECT 1 FROM public.transactions WHERE store_id=p_store_id AND upper(btrim(reference_number))=v_ref AND status='cancelled') THEN RAISE EXCEPTION 'Receipt cancelled' USING ERRCODE='22023';END IF;
  SELECT * INTO v_program FROM velora_private.stamp_programs WHERE store_id=p_store_id FOR SHARE;
@@ -510,8 +527,8 @@ BEGIN
  ELSE v_delta:=-v_program.stamps_required;v_reward:=v_program.reward_name;
  IF v_balance+v_delta<0 THEN RAISE EXCEPTION 'Insufficient stamps' USING ERRCODE='22023'; END IF;
  END IF;
- INSERT INTO velora_private.stamp_events(store_id,customer_id,actor_id,request_id,event_type,delta,reference_number,reward_name)
- VALUES(p_store_id,p_customer_id,p_actor_id,p_request_id,p_event_type,v_delta,v_ref,v_reward) RETURNING id INTO v_id;
+ INSERT INTO velora_private.stamp_events(store_id,customer_id,actor_id,request_id,event_type,delta,reference_number,reward_name,assigned_branch_id)
+ VALUES(p_store_id,p_customer_id,p_actor_id,p_request_id,p_event_type,v_delta,v_ref,v_reward,(access_ctx->>'assigned_branch_id')::uuid) RETURNING id INTO v_id;
  RETURN jsonb_build_object('success',true,'event_id',v_id,'delta',v_delta,'balance',v_balance+v_delta,'reward_name',v_reward,'replayed',false);
 END; $function$
 ;
@@ -537,7 +554,7 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.customers WHERE id=w.customer_id AND store_id=s AND status='active') THEN RETURN NULL;END IF;
  new_token:=replace(gen_random_uuid()::text,'-','');
  new_code:=replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-','');
- UPDATE public.wallet_cards SET public_token=new_token WHERE id=w.id;
+ UPDATE public.wallet_cards SET public_token=new_token,card_version=card_version+1 WHERE id=w.id;
  UPDATE velora_private.card_recovery_codes SET code_hash=encode(sha256(convert_to(new_code,'UTF8')),'hex'),web_token_hash=encode(sha256(convert_to(new_token,'UTF8')),'hex'),created_at=now() WHERE card_id=w.id;
  INSERT INTO velora_private.card_recovery_history(card_id) VALUES(w.id);
  RETURN jsonb_build_object('success',true,'public_token',new_token,'recovery_code',new_code);
@@ -552,30 +569,21 @@ CREATE OR REPLACE FUNCTION public.redeem_reward(p_store_id uuid, p_customer_id u
  SET search_path TO ''
 AS $function$
 DECLARE
+  access_ctx jsonb;
   v_balance bigint;
   v_required bigint;
   v_redemption_id uuid;
   v_new_balance bigint;
 BEGIN
-  -- التحقق من أن عضوية الموظف نشطة
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.store_members sm
-    WHERE sm.store_id = p_store_id
-      AND sm.user_id = p_actor_id
-      AND sm.role IN ('owner', 'admin', 'cashier')
-      AND sm.status = 'active'
-  ) THEN
-    RAISE EXCEPTION 'Access denied: inactive or unauthorized membership';
-  END IF;
+  access_ctx:=public.require_pos_access(p_store_id,p_actor_id,true);
 
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.stores s
-    WHERE s.id = p_store_id
-      AND s.status = 'active'
-  ) THEN
-    RAISE EXCEPTION 'Store not found or inactive';
+  -- Hold the active program through the debit, serializing with set_loyalty_mode.
+  -- redeem_reward_once returns completed retries before reaching this new-write guard.
+  PERFORM 1 FROM public.loyalty_programs
+  WHERE store_id = p_store_id AND is_active
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Points redemption paused' USING ERRCODE = '22023';
   END IF;
 
   SELECT c.points_balance
@@ -617,6 +625,7 @@ BEGIN
   RETURNING points_balance INTO v_new_balance;
 
   INSERT INTO public.redemptions (
+    assigned_branch_id, requested_by,
     store_id,
     customer_id,
     reward_id,
@@ -624,6 +633,7 @@ BEGIN
     status
   )
   VALUES (
+    (access_ctx->>'assigned_branch_id')::uuid, p_actor_id,
     p_store_id,
     p_customer_id,
     p_reward_id,

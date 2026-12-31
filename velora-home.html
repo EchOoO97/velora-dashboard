@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#102a26">
-<meta name="description" content="Velora تساعد براندك يكسب زيارات متكررة بكروت ولاء رقمية بنظام نقاط أو أختام، مع QR ولوحة تحكم لكل نشاط.">
+<meta name="description" content="Velora تساعد براندك يكسب زيارات متكررة بكروت ولاء رقمية بنظام نقاط أو أختام أو الاتنين معًا، مع QR ولوحة تحكم لكل نشاط.">
 <title>VELORA | خلي عميلك يرجع تاني</title>
 <link rel="stylesheet" href="/assets/velora-home.css">
 <script defer src="/assets/velora-home.js"></script>
@@ -11,62 +11,123 @@
 <body>
 <a class="skip" href="#main">انتقل للمحتوى</a>
 <header class="top">
- <a class="identity" href="/velora-home.html" aria-label="Velora الرئيسية"><span class="mark" aria-hidden="true">V</span><span><b>VELORA</b><small>LOYALTY, MADE PERSONAL.</small></span></a>
- <nav aria-label="التنقل الرئيسي" id="nav"><a href="#how">إزاي بتشتغل؟</a><a href="#industries">لأنشطة كتير</a><a href="#designer">جرّب تصميم الكارت</a><a href="#questions">الأسئلة الشائعة</a><a href="/store-dashboard.html">دخول المتجر</a></nav>
- <div class="top-actions"><a class="button pale" href="#designer">صمّم كارتك</a><button type="button" class="menu" id="menuToggle" aria-controls="nav" aria-expanded="false" aria-label="فتح القائمة">☰</button></div>
+ <a class="identity" href="#main" aria-label="Velora الرئيسية">
+  <svg viewBox="0 0 44 40" width="38" aria-hidden="true"><path fill="#0a4435" d="M0 3h12l12 25-5 10h-3z"/><path fill="#17a674" d="M17 3h27L26 38h-9l13-26h-9z"/></svg>VELORA
+ </a>
+ <nav aria-label="التنقل الرئيسي" id="nav"><a href="#how">إزاي بتشتغل؟</a><a href="#industries">برامج الولاء</a><a href="#designer">مصمّم الكارت</a><a href="#questions">الأسئلة الشائعة</a></nav>
+ <div class="top-actions"><a class="button login" href="/store-dashboard.html">دخول المتجر <span aria-hidden="true">←</span></a><button type="button" class="menu" id="menuToggle" aria-controls="nav" aria-expanded="false" aria-label="فتح القائمة"><svg viewBox="0 0 24 24" width="24" aria-hidden="true"><path d="M2 5h20M2 12h20M8 19h14" stroke="currentColor" stroke-width="2"/></svg></button></div>
 </header>
 <main id="main">
 <section class="hero" aria-labelledby="heroTitle">
  <div class="hero-copy">
-  <span class="eyebrow"><i class="pulse" aria-hidden="true"></i> DIGITAL LOYALTY · BUILT FOR YOUR BRAND</span>
-  <h1 id="heroTitle">خلي كل زيارة<br><em>سبب لزيارة تانية.</em></h1>
-  <p>كارت ولاء رقمي باسم محلك، بألوانك ولوجوك. نقاط للمطاعم والكافيهات، أو أختام للحلاقين والصالونات. عميلك يفتح الكارت على موبايله من غير ما ينزّل تطبيق.</p>
-  <div class="hero-buttons"><a class="button primary" href="#designer">صمّم كارتك دلوقتي <span aria-hidden="true">↗</span></a><a class="button outline" href="#how">شوف إزاي بتشتغل <span aria-hidden="true">←</span></a></div>
-  <div class="trust-line"><span>01 <b>تصميم باسم البراند</b></span><span>02 <b>نقاط أو أختام</b></span><span>03 <b>QR للكاشير</b></span></div>
+  <span class="eyebrow"><i></i> كروت ولاء رقمية باسم محلك</span>
+  <h1 id="heroTitle">خلّي كل زيارة<br><em>سبب لزيارة تانية.</em></h1>
+  <p>عميلك يمسح الـ QR عند الكاشير، يسجّل، ويستلم كارتك على موبايله. إنت تختار نقاط على الفاتورة، أختام على الزيارات، أو الاتنين مع بعض.</p>
+  <div class="hero-buttons"><a class="button primary" href="#designer">صمّم كارتك <span aria-hidden="true">←</span></a><a class="button outline" href="#how">إزاي بتشتغل؟ <span aria-hidden="true">↓</span></a></div>
+  <div class="perks"><span>من غير تحميل تطبيق</span><span>بألوانك ولوجوك</span></div>
  </div>
- <div class="hero-visual" aria-label="معاينة تخيلية لكروت ولاء">
-  <div class="halo halo-one"></div><div class="halo halo-two"></div>
-  <div class="floating-card back-card" aria-hidden="true"><div class="mini-h">SALEM <span>✂</span></div><div class="mini-sub">STAMP CLUB</div><div class="mini-dots">● ● ● ● ○ ○</div><div class="mini-reward">زيارة سابعة مجانًا</div></div>
-  <div class="floating-card main-card"><div class="main-card-head"><span class="chicken-mark" aria-hidden="true">🍗</span><div><b>5 ROOSTERS</b><small>REWARDS CLUB</small></div><span class="count"><small>POINTS</small><strong>250</strong></span></div><div class="card-art"><span>كل زيارة<br>طعمها مكافأة</span><span class="food-icon" aria-hidden="true">✦</span></div><div class="main-card-info"><div><small>رصيد نقاطك</small><strong>250 نقطة</strong></div><div><small>مكافآتك</small><strong>حسب نظام المطعم</strong></div></div><div class="demo-code" aria-label="رمز بصري توضيحي لا يعمل كرمز عضوية"><div class="code-pattern" aria-hidden="true">▦ ▣ ▧<br>▥ ▩ ▣<br>▣ ▦ ▨</div><span>DEMO · QR غير فعّال</span></div></div>
-  <span class="float-badge">✦ كل براند وليه شخصيته</span>
+ <div class="showcase" aria-label="نموذج تفاعلي لكارت كافيه">
+  <div class="handset">
+   <div class="status" dir="ltr" aria-hidden="true">9:41<i></i><svg viewBox="0 0 46 12" width="46"><path d="M1 11V8h2v3m2 0V6h2v5m2 0V4h2v7m2 0V1h2v10M17 4Q23-2 29 4l-6 7zM32 1h12v10H32z" fill="currentColor"/></svg></div>
+   <div class="demo-head">كارت الولاء <small>تجربة تفاعلية</small></div>
+   <article class="coffee-card">
+    <div class="coffee-top"><strong dir="ltr"><svg viewBox="0 0 26 26" width="26" aria-hidden="true"><path d="M1 18Q6 0 23 5Q23 24 1 21Q12 10 18 9Q9 10 1 18" fill="currentColor"/></svg>BUNN</strong><b id="stampCount" dir="ltr">4 / 6</b></div>
+    <svg class="landscape" viewBox="0 0 300 118" aria-hidden="true">
+     <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f6c184"/><stop offset="1" stop-color="#ffebbd"/></linearGradient></defs>
+     <path fill="url(#sky)" d="M0 0h300v118H0z"/>
+     <circle cx="211" cy="40" r="30" fill="#fff3c6"/>
+     <path fill="#d49155" d="M0 39Q22 22 46 30L94 48Q165 3 211 66Q274 20 300 30V118H0Z"/>
+     <path fill="#98824b" d="M0 55Q52 24 136 78Q204 32 300 53V118H0Z"/>
+     <path fill="#498367" d="M0 43Q75 41 170 103Q240 48 300 45V118H0Z"/>
+     <path fill="#15584a" d="M0 67Q73 68 157 112Q260 60 300 65V118H0Z"/>
+     <g stroke="#b9c37e" fill="none"><path d="M0 50Q76 50 160 107M0 56Q69 56 154 107M0 62Q70 62 150 110M300 54Q242 58 175 104M300 60Q246 64 174 106M300 70Q246 76 174 110M300 79Q237 87 190 115"/></g>
+     <path fill="#093f34" d="M0 83Q58 80 142 114Q260 90 300 94V118H0Z"/>
+     <ellipse cx="148" cy="106" rx="68" ry="8" fill="#062d25"/>
+     <ellipse cx="148" cy="101" rx="63" ry="7" fill="#f1bc6a"/>
+     <path stroke="#fff5d6" stroke-width="7" fill="none" d="M185 61q30-8 24 12q-4 12-30 12"/>
+     <path fill="#fff5d6" d="M99 52H191Q190 102 145 102Q101 102 99 52"/>
+     <ellipse cx="145" cy="52" rx="46" ry="9" fill="#f7daa6"/><ellipse cx="145" cy="53" rx="41" ry="6" fill="#543524"/>
+     <path fill="#084337" d="M134 86Q138 68 155 72Q153 90 134 88Q145 77 150 76Q141 77 134 86"/>
+     <path d="M139 39c8-10-12-11-2-24m14 21c8-9-6-11 0-17" stroke="#fff9db" fill="none" stroke-width="3" stroke-linecap="round"/>
+     <path fill="#06382b" d="M0 118V49q27 13 21 51Q19 65 52 59Q53 86 27 103Q54 85 73 110L40 118M300 118V39Q273 53 280 88Q265 52 246 61Q248 85 275 98Q244 85 231 109L275 118"/>
+    </svg>
+    <div class="coffee-stamps" id="coffeeStamps" aria-hidden="true"></div>
+    <div class="coffee-reward"><svg width="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 11v10h16V11M2 7h20v4H2zM12 7v14M12 7C0 8 5-4 12 7C24 8 19-4 12 7"/></svg>مشروب مجاني <small>بعد ٦ أختام</small></div>
+    <div class="ticket" aria-hidden="true"><div></div>VLR ・ DEMO</div>
+   </article>
+   <p id="coffeeStatus" aria-live="polite">فاضل ختمين على مكافأتك</p>
+   <button type="button" id="coffeeAction">＋ أضف ختم تجريبي</button>
+  </div>
  </div>
 </section>
-<section class="ticker" aria-label="مزايا الخدمة"><span>BRANDED CARDS</span><i>✦</i><span>POINTS & STAMPS</span><i>✦</i><span>QR CHECK-IN</span><i>✦</i><span>MERCHANT DASHBOARD</span><i>✦</i><span>NO APP DOWNLOAD</span></section>
-<section class="intro section" id="how"><div class="section-head"><span class="eyebrow dark">HOW IT WORKS</span><h2>من أول زيارة،<br>لحد ما عميلك يبقى دايمًا راجع.</h2><p>تجربة بسيطة للبراند والكاشير والعميل.</p></div><div class="steps">
-<article><span class="step">01</span><div class="step-icon">✦</div><h3>صمّم كارت براندك</h3><p>اختار اسم المحل والألوان ونوع برنامج الولاء والمكافأة اللي تناسب نشاطك.</p></article>
-<article><span class="step">02</span><div class="step-icon">▣</div><h3>سجّل العميل وفعّل QR</h3><p>العميل ياخد لينك كارت رقمي، والكاشير يقدر يتعرّف على الكارت من الرمز.</p></article>
-<article><span class="step">03</span><div class="step-icon">↗</div><h3>كافئ العميل على رجوعه</h3><p>بعد اعتماد الفاتورة أو الزيارة المؤهلة، النقاط أو الأختام تتحدث في الكارت.</p></article>
-</div></section>
-<section class="industries section" id="industries"><div class="section-head"><span class="eyebrow dark">MADE FOR EVERY BRAND</span><h2>برنامج ولاء شبه محلك.<br>مش شبه أي حد تاني.</h2></div><div class="industry-grid">
-<article class="industry restaurant"><span class="industry-icon">🍗</span><span class="industry-type">POINTS</span><h3>مطاعم وكافيهات</h3><p>نقاط على مشتريات العميل، واستبدال بمكافآت من اختيارك.</p></article>
-<article class="industry salon"><span class="industry-icon">✂</span><span class="industry-type">STAMPS</span><h3>حلاقين وصالونات</h3><p>كل زيارة مؤهلة بختم، وبعد اكتمال الأختام مكافأة ترجع العميل.</p></article>
-<article class="industry retail"><span class="industry-icon">✳</span><span class="industry-type">YOUR BRAND</span><h3>تجزئة وخدمات</h3><p>كارت بألوان ولوجو النشاط مع قواعد ولاء تناسب نوع التعامل.</p></article>
-</div></section>
-<section class="designer section" id="designer"><div class="designer-head"><span class="eyebrow">MAKE IT YOURS</span><h2>جرّب كارت براندك<br><em>قدام عينك.</em></h2><p>غيّر الاسم واللون والبرنامج، وشوف المعاينة وهي بتتحدث فورًا. <strong>تجربة تصميم فقط، مش إصدار كارت حقيقي.</strong></p></div>
+<section class="intro section" id="how">
+ <div class="section-head"><span class="eyebrow dark">رحلة العميل</span><h2>من أول مسحة لحد المكافأة</h2></div>
+ <div class="steps">
+  <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7V2h5m10 0h5v5m0 10v5h-5m-10 0H2v-5M6 6h4v4H6zM14 6h4v4h-4zM6 14h4v4H6zm8 0h2v2h2m-4 2h1"/></svg><h3>امسح وسجّل</h3><p>حط رمز التسجيل عند الكاشير. العميل يمسحه بكاميرا موبايله ويملا استمارة باسم محلك.</p></article>
+  <article><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="M2 10h20M6 15h5"/></svg><h3>احفظ الكارت</h3><p>بعد التسجيل، الكارت بيفتح في المتصفح. العميل يحفظ رابطه الخاص ويوري رمز العضوية للكاشير في كل زيارة.</p></article>
+  <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v10h16V11M2 7h20v4H2zM12 7v14M12 7C0 8 5-4 12 7C24 8 19-4 12 7"/></svg><h3>اجمع واستبدل</h3><p>بعد تأكيد الفاتورة، النقاط بتتحسب تلقائيًا. الكاشير بيضيف الختم بشكل منفصل ويستبدل المكافأة لما تكتمل.</p></article>
+ </div>
+</section>
+<section class="industries section" id="industries">
+ <div class="section-head"><span class="eyebrow dark">برامج الولاء</span><h2>اختار اللي يناسب نشاطك</h2></div>
+ <div class="industry-grid">
+  <article><small>POINTS</small><h3>نقاط على المشتريات</h3><p>لمطعمك، حدّد كام نقطة يكسبها العميل على كل جنيه، وخليه يختار مكافأة برصيده.</p><a href="#designer" data-example="restaurant">جرّب كارت مطعم ←</a></article>
+  <article><small>STAMPS</small><h3>أختام على الزيارات</h3><p>للكافيه أو الصالون، اختار عدد الزيارات المؤهلة وحدّد هدية زي مشروب مجاني.</p><a href="#designer" data-example="cafe">جرّب كارت كافيه ←</a></article>
+  <article><small>HYBRID</small><h3>نقاط وأختام مع بعض</h3><p>لمتجرك، كافئ العميل على قيمة مشترياته وعلى رجوعه. كل رصيد له حسابه ومكافأته.</p><a href="#designer" data-example="retail">جرّب كارت متجر ←</a></article>
+ </div>
+</section>
+<section class="designer section" id="designer"><div class="designer-head"><span class="eyebrow">MAKE IT YOURS</span><h2>صمّم كارتك <em>وجرّبه</em></h2><p>غيّر الاسم واللون والبرنامج، وشوف المعاينة وهي بتتحدث فورًا. <strong>تجربة تصميم فقط، مش إصدار كارت حقيقي.</strong></p></div>
 <div class="design-grid">
- <form id="designForm" class="design-controls" autocomplete="off">
-  <fieldset class="mode-group"><legend>نوع برنامج الولاء</legend><div class="segments"><label><input type="radio" name="mode" value="points" checked><span>✦ نقاط Points</span></label><label><input type="radio" name="mode" value="stamps"><span>✂ أختام Stamps</span></label></div></fieldset>
+ <form id="designForm" class="design-controls" autocomplete="off" novalidate>
+  <div class="studio-step"><span>01</span><strong>اختار برنامجك</strong></div>
+  <fieldset class="mode-group"><legend>نوع برنامج الولاء</legend><div class="segments"><label><input type="radio" name="mode" value="points" checked><span>✦ نقاط Points</span></label><label><input type="radio" name="mode" value="stamps"><span>✂ أختام Stamps</span></label><label><input type="radio" name="mode" value="hybrid"><span>الاتنين Hybrid</span></label></div></fieldset>
+  <p class="feedback" id="modeHint" aria-live="polite"></p>
+  <div class="presets studio-templates"><button type="button" class="preset" data-preset="cafe">كافيه</button><button type="button" class="preset" data-preset="restaurant">مثال مطعم</button><button type="button" class="preset" data-preset="barber">مثال حلاق</button><button type="button" class="preset" data-preset="retail">متجر</button></div>
+  <div class="studio-step"><span>02</span><strong>خلّي الكارت بهويتك</strong></div>
   <label for="brandName">اسم البراند</label><input id="brandName" maxlength="36" value="محلّك الجميل" placeholder="اسم محلك" required>
   <label for="rewardText">وصف المكافأة</label><input id="rewardText" maxlength="75" value="مكافآت خاصة لعملائنا" placeholder="المكافأة بعد الزيارات" required>
+  <fieldset id="stampOptions" class="stamp-options" hidden><legend>تخصيص الأختام التجريبية</legend><label for="stampGoal">عدد الأختام: <output id="goalReadout" for="stampGoal">6</output></label><input id="stampGoal" type="range" min="2" max="12" step="1" value="6"><label for="stampMark">شكل الختم</label><select id="stampMark"><option value="✓">علامة صح</option><option value="★">نجمة</option><option value="♥">قلب</option><option value="☕">فنجان</option><option value="brand">أول حرف من البراند</option></select><p class="feedback">عدد الأختام هنا للمعاينة فقط. وصف المكافأة قابل للتعديل.</p></fieldset>
+  <fieldset class="studio-palettes"><legend>ألوان جاهزة أو اختار ألوانك</legend><div class="swatch-list"><button type="button" data-palette="emerald" aria-pressed="false"><i class="swatch emerald" aria-hidden="true"></i>زمرد</button><button type="button" data-palette="espresso" aria-pressed="false"><i class="swatch espresso" aria-hidden="true"></i>إسبريسو</button><button type="button" data-palette="navy" aria-pressed="false"><i class="swatch navy" aria-hidden="true"></i>نيلي</button><button type="button" data-palette="rose" aria-pressed="false"><i class="swatch rose" aria-hidden="true"></i>ورد</button></div></fieldset>
   <div class="colors"><label for="bgColor">لون الكارت<input id="bgColor" type="color" value="#174b39"></label><label for="accentColor">اللون المميز<input id="accentColor" type="color" value="#e5bf7b"></label></div>
-  <div class="presets"><button type="button" class="preset" data-preset="restaurant">🍗 مثال مطعم</button><button type="button" class="preset" data-preset="barber">✂ مثال حلاق</button></div>
-  <button id="copyBrief" class="button primary full" type="button">انسخ تفاصيل التصميم <span aria-hidden="true">↗</span></button>
-  <a id="contactChannel" class="button light full" data-whatsapp="" data-email="" href="#" rel="noopener noreferrer" target="_blank" hidden>اطلب عرض سعر خاص بالتصميم ↗</a>
+  <div class="art-controls">
+   <div><label for="logoFile">لوجو البراند</label><input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp"><button hidden type="button" id="clearLogo">إزالة اللوجو</button></div>
+   <div><label for="coverFile">غلاف الكارت</label><input id="coverFile" type="file" accept="image/png,image/jpeg,image/webp"><button hidden type="button" id="clearCover">إزالة الغلاف</button></div>
+  </div>
+  <p class="feedback">الصور بتفضل على جهازك. اختار PNG أو JPG أو WebP بحد أقصى ٤ ميجا لكل صورة.</p>
+  <div id="coverPosition" class="cover-position" hidden><label for="coverX">مكان الغلاف أفقيًا</label><input type="range" id="coverX" min="0" max="100" value="50"><label for="coverY">مكان الغلاف رأسيًا</label><input type="range" id="coverY" min="0" max="100" value="50"><button id="centerCover" type="button" class="preset">توسيط الصورة</button></div>
+  <p id="artMessage" role="status"></p>
+  <div class="studio-step"><span>03</span><strong>جرّب وشارك التصميم</strong></div>
+  <a class="button jump-preview" href="#previewCard">شوف الكارت وجرّبه ↓</a>
+  <button id="copyBrief" class="button primary full" type="button">انسخ تفاصيل التصميم <span aria-hidden="true">←</span></button>
+  <a id="contactChannel" class="button light full" data-whatsapp="" data-email="" href="#" rel="noopener noreferrer" target="_blank" hidden>اطلب عرض سعر خاص بالتصميم ←</a>
   <p id="contactChannelNotice" class="feedback" hidden>رسالتك هتفتح في تطبيق التواصل اللي تختاره بعد الضغط فقط. لا بنخزن بيانات التواصل في المعاينة.</p>
   <p id="copyResult" class="feedback" role="status" aria-live="polite">انسخ الملخص وشاركه مع فريق Velora عند طلب العرض.</p>
  </form>
- <div class="preview-wrap"><div class="preview-label">LIVE DESIGN PREVIEW <span>●</span></div><article class="preview-card" id="previewCard" data-mode="points">
-  <div class="preview-top"><span class="preview-symbol">V.</span><div class="preview-brand"><strong id="previewName">محلّك الجميل</strong><span>VELORA REWARDS</span></div><div class="preview-count"><small id="balanceLabel">POINTS</small><strong id="balanceValue">250</strong></div></div>
-  <div class="preview-cover"><span id="previewCover">كل مرة<br>تفرق.</span><span class="preview-glow" aria-hidden="true">✳</span></div>
+ <div class="preview-wrap"><div class="preview-label"><span class="live-label">● معاينة مباشرة</span><span class="demo-label">DEMO · غير مفعّل</span></div><article class="preview-card" id="previewCard" data-mode="points">
+  <div class="preview-top"><span class="preview-symbol" id="symbol">V.</span><canvas id="logoArt" width="192" height="192" hidden></canvas><div class="preview-brand"><strong id="previewName">محلّك الجميل</strong><span>VELORA REWARDS</span></div><div class="preview-count"><small id="balanceLabel">POINTS</small><strong id="balanceValue">250</strong></div></div>
+  <div class="preview-cover"><canvas id="coverArt" width="1200" height="360" hidden></canvas><span id="previewCover">كل مرة<br>تفرق.</span><span class="preview-glow" aria-hidden="true">✳</span></div>
   <div class="preview-detail"><div><small id="progressLabel">رصيدك</small><strong id="progressValue">250 نقطة</strong></div><div><small>مكافأتك</small><strong id="previewReward">مكافآت خاصة لعملائنا</strong></div></div>
   <div class="preview-stamps" id="previewStamps" hidden aria-label="أختام توضيحية"><span>✂</span><span>✂</span><span>✂</span><span>✂</span><span>○</span><span>○</span></div>
   <div class="preview-qr"><div class="illustration-code" aria-hidden="true">▩ ▦ ▣<br>▧ ▣ ▦<br>▣ ▩ ▧</div><small>QR تجريبي غير قابل للمسح</small></div>
-  </article><p class="preview-foot">لا توجد بيانات عميل حقيقية في المعاينة، ولن تتم إضافة نقاط أو أختام.</p></div>
+  </article>
+  <div class="preview-actions"><button type="button" class="button primary" id="saveDesign">نزّل صورة التصميم ↓</button><a href="#designForm">عدّل التصميم</a></div>
+  <p id="saveStatus" role="status"></p>
+  <section class="trial" aria-labelledby="trialTitle">
+   <h3 id="trialTitle">جرّب دور الكاشير</h3>
+   <div class="trial-actions">
+    <button id="trialSale" type="button">فاتورة تجريبية بـ ٥٠ جنيه</button>
+    <button id="trialStamp" type="button" hidden>إضافة ختم</button>
+    <button id="trialRedeem" type="button" hidden>استبدال ٦ أختام</button>
+    <button id="trialReset" type="button">إعادة التجربة</button>
+   </div>
+   <p id="trialStatus" role="status"></p>
+  </section>
+  <p class="preview-foot">الأرصدة للتجربة بس. مفيش بيانات عملاء أو معاملات حقيقية.</p></div>
 </div></section>
-<section class="statement section"><span class="eyebrow">VELORA FOR BUSINESS</span><h2>متاجر مختلفة.<br><em>نفس الهدف: عميل يرجع.</em></h2><p>كل براند له تصميمه وبرنامج ولائه وإدارته الخاصة. والتكلفة؟ اتفاق خاص حسب احتياج النشاط، من غير باقات أو أسعار معلنة.</p><a class="button light" href="#designer">ابدأ بمعاينة كارتك <span aria-hidden="true">↗</span></a></section>
+<section class="statement section"><span class="eyebrow">VELORA FOR BUSINESS</span><h2><em>كل براند له كارت.</em></h2><p>كل براند له تصميمه وبرنامج ولائه وإدارته الخاصة. والتكلفة؟ اتفاق خاص حسب احتياج النشاط، من غير باقات أو أسعار معلنة.</p><a class="button light" href="#designer">ابدأ بمعاينة كارتك <span aria-hidden="true">←</span></a></section>
 <section class="faq section" id="questions"><div class="section-head"><span class="eyebrow dark">FAQ</span><h2>قبل ما تبدأ.</h2></div><div class="faq-list">
 <details><summary>هل العميل محتاج ينزّل تطبيق؟</summary><p>لأ، في نسخة الويب يقدر يفتح الكارت من لينك على موبايله. إضافة الكارت مباشرة لمحافظ Apple وGoogle ميزة منفصلة ما زالت تحت التجهيز والاختبار.</p></details>
-<details><summary>ينفع أختار بين Points وStamps؟</summary><p>أيوه. المطاعم والكافيهات ممكن تستخدم نقاط، والحلاقين ممكن يستخدموا أختام، مع إعدادات مختلفة لكل نشاط.</p></details>
+<details><summary>إيه الفرق بين Points وStamps وHybrid؟</summary><p>النقاط بتتحسب على قيمة الفاتورة حسب المعدّل اللي بتحدده. الأختام بتتضاف للزيارات المؤهلة لحد ما العميل يوصل للمكافأة. مع Hybrid الاتنين على كارت واحد، وكل رصيد مستقل. الفاتورة لوحدها مش بتضيف ختم.</p></details>
 <details><summary>هل الكارت التجريبي ده شغال عند الكاشير؟</summary><p>لأ، الكارت هنا نموذج للتصميم فقط. الكارت الحقيقي ورمز QR الفعّال بيصدروا للعميل من نظام المتجر بعد تفعيله.</p></details>
 <details><summary>بكام اشتراك Velora؟</summary><p>مفيش باقات أو أسعار عامة ثابتة. الاتفاق بيكون خاص بكل براند حسب احتياجاته.</p></details>
 <details><summary>هل Apple Wallet وGoogle Wallet والإشعارات متاحة؟</summary><p>دي مميزات بنجهزها، لكنها مش مفعلة للإنتاج حاليًا. نسخة الويب هي الأساس الجاهز للاختبار أولًا.</p></details>

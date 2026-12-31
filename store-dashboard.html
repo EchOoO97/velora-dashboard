@@ -13,7 +13,66 @@
 .login-shell{min-height:75vh;display:grid;place-items:center}.login{width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow)}.login h2{margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.7}.field{margin:18px 0}.field label{display:block;font-size:13px;margin-bottom:8px}.field input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);outline-color:var(--brand)}.error{color:var(--red);font-size:13px;min-height:20px;margin:10px 0}.hidden{display:none!important}
 .layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px}.sidebar,.panel,.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.sidebar{padding:14px;height:max-content}.storebox{padding:12px;border-bottom:1px solid var(--line);margin-bottom:10px}.storebox strong{display:block}.storebox small{color:var(--muted)}.nav{display:grid;gap:5px}.nav button{text-align:right;padding:12px;border-radius:10px;background:transparent;color:var(--muted)}.nav button.active,.nav button:hover{background:#eaf4f5;color:var(--brand2)}.main{min-width:0}.welcome{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 18px}.welcome h2{margin:0 0 6px;font-size:24px}.welcome p{margin:0;color:var(--muted);font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.stat{padding:18px}.stat span{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:25px;margin-top:12px}.panel{padding:20px}.panel h3{margin:0 0 10px}.notice{background:#f1f7f8;border:1px solid #dcebed;padding:14px;border-radius:12px;color:#31596a;font-size:13px;line-height:1.8}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#163d4e;color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:5}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.nav{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:1fr 1fr}.wrap{padding:13px}}
-.table-wrap{overflow:auto;margin:12px 0 18px}.table-wrap table{border-collapse:collapse;width:100%;min-width:480px}.table-wrap th,.table-wrap td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.toolbar input,.field select,.toolbar select,#storeChooser{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;max-width:100%}.field{display:block}.field span{display:block;margin-bottom:8px;font-size:13px}.field select{width:100%}#storeChooser{width:100%;margin-top:10px}.panel h3{margin:20px 0 10px}.panel h3:first-child{margin-top:0}</style>
+.table-wrap{overflow:auto;margin:12px 0 18px}.table-wrap table{border-collapse:collapse;width:100%;min-width:480px}.table-wrap th,.table-wrap td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.toolbar input,.field select,.toolbar select,#storeChooser{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;max-width:100%}.field{display:block}.field span{display:block;margin-bottom:8px;font-size:13px}.field select{width:100%}#storeChooser{width:100%;margin-top:10px}.panel h3{margin:20px 0 10px}.panel h3:first-child{margin-top:0}
+.v-activity{margin:20px 0;padding:18px;border:1px solid currentColor;border-radius:16px}
+.v-activity p{font-size:13px;line-height:1.8}
+.v-activity ul{list-style:none;padding:0;margin:0}
+.v-activity li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;font-size:14px}
+.v-activity li+li{border-top:1px solid #82938c55}
+#enrollmentUrl{width:100%;min-width:0}
+.wc-heading,.wc-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wc-heading h3{margin:0!important}
+.wc-count,.wc-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:20px;background:var(--surface2);color:var(--brand);font-size:12px;font-weight:700;white-space:nowrap}
+.wc-count:empty,.wc-detail:empty{display:none}
+.wc-badge:before{content:"";width:7px;height:7px;border-radius:50%;background:#a97948}
+.wc-badge.is-on:before{background:#26a16e}
+.wc-search{display:grid;grid-template-columns:1fr 1.7fr 1fr auto auto;gap:10px;align-items:end;padding:16px 0}
+.wc-search .field{margin:0;min-width:0}
+.wc-search :is(input,select,button){min-height:44px;width:100%;min-width:0}
+.wc-row{padding:16px 0;border-top:1px solid var(--line);font-size:14px}
+.wc-person{flex:1;min-width:0;overflow-wrap:anywhere}
+.wc-serial{display:block;font:12px/1.6 monospace;overflow-wrap:anywhere;margin-top:6px;opacity:.8;text-align:right}
+.wc-type{color:var(--muted);font-size:12px}
+.wc-detail{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin:8px 0 20px;scroll-margin:20px}
+.wc-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start;margin-top:14px}
+.wc-member{background:radial-gradient(ellipse at 0 0,#357761,transparent 72%),#112f29;color:#fff;border-radius:18px;padding:20px;overflow-wrap:anywhere;box-shadow:0 10px 24px #0c38251c}
+.wc-benefits{display:grid;gap:7px;margin-top:14px;color:#f0f7ee;font-size:13px;line-height:1.6}
+.wc-benefits progress{appearance:none;display:block;height:7px;background:#ffffff2e;border:0;border-radius:8px;overflow:hidden;accent-color:#efc778;width:100%}
+.wc-benefits progress::-webkit-progress-bar{background:#ffffff2e}
+.wc-benefits progress::-webkit-progress-value{background:#efc778;border-radius:8px}
+.wc-benefits progress::-moz-progress-bar{background:#efc778}
+.wc-member small{color:#dfedd9;font-weight:700;letter-spacing:1px}
+.wc-member>strong{display:block;font-size:20px;margin-top:26px}
+.wc-member .wc-heading:last-child{margin-top:24px;border-top:1px solid #ffffff35;padding-top:14px}
+.wc-tools{min-width:0}.wc-tools .toolbar{gap:10px}.wc-tools .muted{line-height:1.75;margin:10px 0}
+.wc-output:not(:empty){display:grid;justify-items:center;gap:10px;margin:12px 0}
+.wc-qr{padding:10%;box-sizing:border-box;width:min(100%,310px);background:white;border:1px solid var(--line);border-radius:14px}
+.wc-qr :is(img,canvas){width:100%;height:auto;image-rendering:pixelated}
+@media(max-width:970px){.wc-columns{grid-template-columns:minmax(0,1fr)}.wc-search{grid-template-columns:repeat(2,minmax(0,1fr))}.wc-search label:nth-child(2){order:1;grid-column:1/-1}.wc-search button{order:2}}
+@media(max-width:560px){.wc-type{display:none}.wc-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.wc-person{grid-column:1/-1}.wc-badge{justify-self:start}.wc-detail{padding:12px}.wc-member{padding:15px}}
+.nt-modes,.nt-fields,.nt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.nt-modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nt-grid>*{min-width:0}
+.nt-presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.nt-audience{display:grid;gap:12px;margin-top:16px;line-height:1.7}
+.nt-audience .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nt-audience .stat{padding:12px;overflow-wrap:anywhere}
+.nt-audience[hidden],.nt-presets[hidden]{display:none}
+.nt-modes button{background:var(--surface);color:var(--text);text-align:right;padding:15px;border-radius:14px;border:1px solid var(--line);line-height:1.7}
+.nt-modes button[aria-pressed=true]{background:var(--brand2);color:#fff;box-shadow:inset 0 -4px #e5c184}
+.nt-modes small{display:block;font-size:12px;opacity:.88}
+.nt-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start;gap:20px}
+.nt-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nt-fields[hidden],.nt-fields [hidden]{display:none!important}
+.nt-grid :is(textarea,input,select){box-sizing:border-box;width:100%;min-width:0}
+.nt-grid textarea{border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;resize:vertical;padding:12px}
+.nt-preview{background:linear-gradient(130deg,#346c59,#102e28);color:white;padding:20px;border-radius:21px;overflow-wrap:anywhere;line-height:1.8;font-size:14px}
+.nt-message{background:#fffffff5;border-radius:16px;color:#16372d;padding:18px;margin:18px 0 6px;white-space:pre-wrap}
+.nt-preview p{border-top:1px solid #ffffff45;padding-top:12px;margin-bottom:0}
+.nt-preview small{color:#ffdda0}
+@media(max-width:820px){.nt-grid{grid-template-columns:minmax(0,1fr)}.nt-modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.nt-modes button{padding:10px 6px;font-size:13px;text-align:center}.nt-modes small{font-size:11px}}
+@media(max-width:560px){.wc-row.nt-row{grid-template-columns:1fr auto auto}.nt-fields{grid-template-columns:minmax(0,1fr)}}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="velora-ui.css"><style>.v-upload-field{border:1px dashed #9daaa1;border-radius:14px;padding:12px;margin:10px 0}.v-upload-field .notice{font-size:12px;margin:8px 0}.v-upload-field .btn{margin:4px 0 0 5px}.v-brand-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}.v-brand-preview{border:1px solid;border-radius:22px;padding:20px;overflow:hidden;max-width:380px;margin:auto;box-shadow:0 12px 30px #0002;overflow-wrap:anywhere}.v-preview-head{display:flex;align-items:center;gap:12px}.v-preview-logo{width:54px;height:54px;object-fit:contain;border-radius:12px;background:#fff}.v-preview-cover{width:calc(100% + 40px);max-width:none;margin:16px -20px 0;height:150px;object-fit:cover}.v-preview-balance{margin:16px 0;padding:16px;border-radius:14px;font-size:23px;font-weight:800}.v-preview-qr{width:144px;height:144px;margin:20px auto 0;background:#fff;color:#222;border-radius:12px;display:grid;place-items:center;text-align:center;font-size:12px;border:2px dashed #b6b6b6}.v-brand-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v-brand-colors input[type=color]{height:44px;padding:4px;width:100%}@media(max-width:850px){.v-brand-editor{grid-template-columns:1fr}.v-brand-editor>div:last-child{grid-row:1}}</style><style>.v-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.v-settings-heading h3{margin:0 0 4px}.v-settings-heading p{margin:0;font-size:13px;opacity:.82}.v-settings-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #9daaa155;padding:0 0 14px;margin-bottom:20px}.v-settings-tabs .btn{margin:0;min-height:42px}.v-settings-tabs .btn.selected{background:#18594e;color:#fff;border-color:#18594e;box-shadow:0 0 0 1px #18594e}.v-settings-pane{min-height:120px}.v-settings-pane>h3:first-child{margin-top:0}@media(max-width:560px){.v-settings-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v-settings-tabs .btn{width:100%;padding:10px 5px;font-size:13px}}</style><style>.v-report-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.v-report-comparison{display:block;font-size:11px;margin-top:6px;opacity:.8;line-height:1.7}.v-report-meta{font-size:13px;padding:14px 0;overflow-wrap:anywhere}.v-chart-panel{border:1px solid #9daaa155;border-radius:16px;padding:18px;margin:18px 0}.v-chart-header,.v-chart-axis{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}.v-sales-chart{height:150px;display:flex;align-items:stretch;gap:2px;margin:15px 0;direction:ltr;border-bottom:1px solid #9daaa1}.v-sales-column{flex:1;min-width:0;display:flex;align-items:flex-end}.v-sales-bar{width:100%;background:#218b74;border-radius:2px 2px 0 0}.v-chart-axis{direction:ltr}@media(max-width:550px){.v-report-filters{grid-template-columns:1fr}}@media print{body.velora-dashboard .sidebar,body.velora-dashboard .top,body.velora-dashboard .welcome,body.velora-dashboard .toolbar,body.velora-dashboard form,body.velora-dashboard button{display:none!important}body.velora-dashboard .wrap,body.velora-dashboard .layout,body.velora-dashboard .main{display:block!important;width:100%!important;max-width:none!important;padding:0!important}body.velora-dashboard .panel,body.velora-dashboard .stat{box-shadow:none!important;break-inside:avoid}.v-sales-bar{print-color-adjust:exact}}</style><style>.v-launch-summary{border:1px solid #9daaa155;border-radius:14px;padding:16px;margin:14px 0;display:grid;gap:12px}.v-launch-progress{width:100%;height:12px;accent-color:#218b74}.v-launch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.v-launch-item{border:1px solid #9daaa155;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:flex-start}.v-launch-item h3{margin:8px 0}.v-launch-item p{font-size:13px;line-height:1.7;flex:1}.v-launch-state{font-size:12px;color:inherit;opacity:.8}.v-launch-item .btn{margin-top:8px}</style><style>
 /* Loyalty card designer: match the customer-facing Wallet-style hierarchy without embedding credentials. */
 .v-wallet-preview{padding:0;max-width:420px;background:var(--preview-bg);color:var(--preview-ink);border-radius:22px;direction:rtl;overflow:hidden}
@@ -41,10 +100,46 @@
 .v-wallet-preview .v-preview-qr-pattern{width:190px;height:190px;display:grid;place-items:center;background:repeating-linear-gradient(90deg,#111 0 8px,#fff 8px 15px);border:16px solid white;outline:1px solid #ddd;color:#111;text-shadow:0 0 2px #fff;font-weight:900}
 .v-wallet-preview .v-preview-qr small{font-size:10px;color:#444;text-align:center}
 @media(max-width:450px){.v-wallet-preview .v-preview-head{padding:14px}.v-wallet-preview .v-preview-merchant strong{font-size:13px}.v-wallet-preview .v-preview-summary{padding:14px 12px 8px;gap:7px}}
+.v-palette-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.v-palette-grid button{border:1px solid #8885;min-height:56px;border-radius:14px;cursor:pointer;font:700 14px Cairo,Arial,sans-serif}
+.v-palette-grid button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-5px}
+.v-palette-grid button span{display:inline-block;width:13px;height:13px;border-radius:50%;margin-inline-end:8px;vertical-align:middle}
+.v-wallet-preview .v-preview-cover-fallback{background:repeating-radial-gradient(ellipse 63% 170% at 88% 130%,transparent 0 13px,color-mix(in srgb,var(--preview-accent) 42%,transparent) 14px 15px,transparent 16px 22px),linear-gradient(115deg,var(--preview-bg),color-mix(in srgb,var(--preview-accent) 26%,var(--preview-bg)));color:var(--preview-ink);font:800 46px/1.2 Cairo,Arial,sans-serif;overflow:hidden}
+.v-wallet-preview .v-preview-head{flex-direction:row-reverse}
+.v-wallet-preview .v-preview-merchant{flex-direction:row}
+.v-wallet-preview .v-preview-summary-cell span,.v-wallet-preview .v-preview-counter span{color:var(--preview-ink)}
+.stamp-demo{background:linear-gradient(130deg,#103b32,#152c2a);border:1px solid #45685c;border-radius:20px;color:#f7fcf8;padding:18px;margin:12px 0;min-width:0;overflow-wrap:anywhere}
+.stamp-demo [hidden],.stamp-demo[hidden]{display:none!important}
+.stamp-demo .demo-title{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#edce92}
+.stamp-demo .demo-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.stamp-demo button{cursor:pointer;padding:8px 4px;border-radius:12px;color:white;border:1px solid #ffffff55;background:#ffffff0a;font:inherit;min-height:44px;min-width:0}
+.stamp-demo button[aria-pressed=true],.stamp-demo .demo-add{color:#12362b;background:#abefc9;font-weight:700}
+.stamp-demo button:disabled{opacity:.5;cursor:default}
+.stamp-demo .demo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(32px,1fr));gap:6px;margin:16px 0}
+.stamp-demo .demo-grid span{display:grid;place-items:center;aspect-ratio:1;max-width:52px;width:100%;justify-self:center;border:1px dashed #b2c7bc;border-radius:50%}
+.stamp-demo .demo-grid .done{color:#13372b;background:#efce90;border-style:solid}
+.stamp-demo progress{display:block;width:100%;accent-color:#94e8c0;margin:14px 0}
+.stamp-demo .demo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.stamp-demo small{color:#d2e7db}
+.v-brand-editor [hidden]{display:none!important}
+.v-wallet-preview .v-preview-merchant>div{min-width:0;overflow-wrap:anywhere}
+.v-wallet-preview .v-preview-logo-fallback{color:var(--preview-accent-ink)}
+.v-wallet-preview .v-preview-stamps{margin:12px 16px 0;padding:12px;border:1px solid #8886;border-radius:16px;overflow-wrap:anywhere;font-size:13px}
+.v-wallet-preview .v-preview-stamps progress{display:block;margin-top:8px;width:100%;accent-color:var(--preview-accent)}
+.v-wallet-preview .v-preview-qr-pattern{max-width:100%;height:auto;aspect-ratio:1}
+.v-palette-grid button:focus-visible,.stamp-demo button:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media(max-width:360px){
+ .v-wallet-preview .v-preview-qr{padding:10px 4px;margin:12px 6px;min-height:0}
+ .v-wallet-preview .v-preview-logo-wrap{width:42px;height:42px}
+ .v-wallet-preview .v-preview-head{padding:12px 8px;gap:6px;min-height:0}
+ .v-wallet-preview .v-preview-counter strong{font-size:22px}
+ .v-wallet-preview .v-preview-summary{padding-inline:8px}
+ .stamp-demo{padding:12px}
+}
 </style></head>
-<body class="velora-ui velora-dashboard">
+<body class="velora-ui velora-dashboard merchant">
 <div class="wrap">
-<header class="top"><div class="brand"><div class="logo">V</div><div><h1>Velora</h1><small>STORE MANAGEMENT</small></div></div><div class="toolbar"><button id="storeTheme" class="btn secondary" type="button" aria-label="تبديل المظهر" aria-pressed="false">المظهر الداكن</button><button id="logoutBtn" class="btn secondary hidden">تسجيل الخروج</button></div></header>
+<header class="top"><div class="brand"><svg viewBox="0 0 44 40" width="38" aria-hidden="true"><path fill="#0a4435" d="M0 3h12l12 25-5 10h-3z"/><path fill="#17a674" d="M17 3h27L26 38h-9l13-26h-9z"/></svg><div><h1>VELORA</h1><small>لوحة المتجر</small></div></div><div class="toolbar"><button id="storeTheme" class="btn secondary" type="button" aria-label="تبديل المظهر" aria-pressed="false">المظهر الداكن</button><button id="logoutBtn" class="btn secondary hidden">تسجيل الخروج</button></div></header>
 <section id="loginView" class="login-shell"><div class="login">
 <h2>دخول لوحة المتجر</h2><p class="muted">سجّل الدخول بحساب صاحب المتجر أو مدير المتجر.</p>
 <form id="loginForm">
@@ -54,11 +149,31 @@
 </form></div></section>
 <section id="appView" class="hidden"><div class="layout">
 <aside class="sidebar"><div class="storebox"><strong id="storeName">اسم المتجر</strong><small id="userRole">حساب المتجر</small><select id="storeChooser" class="hidden" aria-label="اختيار المتجر"></select></div>
-<nav class="nav" id="nav">
-<button class="active" data-section="home">▦ الرئيسية</button><button data-section="launch">✓ تجهيز النشاط</button><button data-section="branches">⌂ الفروع</button><button data-section="employees">♙ إدارة الموظفين</button><button data-section="customers">♧ العملاء</button><button data-section="points">✧ إدارة النقاط</button><button data-section="rewards">♜ المكافآت</button><button data-section="transactions">⇄ المعاملات</button><button data-section="redemptions">↺ الاسترداد</button><button data-section="wallet">▤ الكروت</button><button data-section="reports">▥ التقارير</button><button data-section="branding">◇ تصميم الكارت</button><button data-section="settings">⚙ إعدادات البرنامج</button><button data-section="subscription">▤ اشتراك Velora</button>
+<button id="openSections" type="button" aria-controls="nav" aria-expanded="false">الأقسام</button>
+<nav class="nav" id="nav" aria-label="أقسام المتجر">
+<strong class="nav-label">نظرة عامة</strong>
+<button class="active" data-section="home"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>الرئيسية</button>
+<button data-section="launch"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>تجهيز النشاط</button>
+<button data-section="reports"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V9"/></svg>التقارير</button>
+<strong class="nav-label">العملاء والولاء</strong>
+<button data-section="customers"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21v-2a7 6 0 0 1 14 0v2M9 3a4 4 0 1 0 .01 0M17 4a4 4 0 0 1 0 7m1 3q4 1 4 7"/></svg>العملاء</button>
+<button data-section="wallet"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v14H2zM2 10h20M6 15h4"/></svg>الكروت</button>
+<button data-section="branding"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4"/></svg>تصميم الكارت</button>
+<button data-section="points"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>إدارة النقاط</button>
+<button data-section="rewards"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11v10h16V11M2 7h20v4H2zM12 7v14M12 7C0 8 5-4 12 7C24 8 19-4 12 7"/></svg>المكافآت</button>
+<button data-section="notifications"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18l-2-4v-3a7 7 0 0 0-14 0v3zM10 20q2 3 4 0"/></svg>إشعارات العملاء</button>
+<strong class="nav-label">المبيعات</strong>
+<button data-section="transactions"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18l-4-4M21 17H3l4 4"/></svg>المعاملات</button>
+<button data-section="redemptions"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 8"/></svg>الاسترداد</button>
+<strong class="nav-label">إدارة النشاط</strong>
+<button data-section="branches"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v11h18V10M2 10l3-7h14l3 7H2M9 21v-7h6v7"/></svg>الفروع</button>
+<button data-section="employees"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v15H3zM8 5V2m8 3V2M6 16q3-5 6 0M9 8a2 2 0 1 0 .01 0M15 10h3m-3 4h3"/></svg>إدارة الموظفين</button>
+<button data-section="settings"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6m4 0h8M3 18h10m4 0h4M11 4a2 2 0 1 0 .01 0m4 10a2 2 0 1 0 .01 0"/></svg>إعدادات البرنامج</button>
+<button data-section="subscription"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14v20l-4-2-3 2-3-2-4 2zM9 8h6m-6 5h4"/></svg>اشتراك Velora</button>
 </nav></aside>
-<main class="main"><div class="welcome"><div><h2 id="pageTitle">أهلاً بك في لوحة متجرك</h2><p id="pageSubtitle">إدارة برنامج الولاء الخاص بمتجرك من مكان واحد.</p></div></div>
-<div id="homeContent"><div class="stats"><div class="stat"><span>العملاء</span><strong>—</strong></div><div class="stat"><span>النقاط الممنوحة</span><strong>—</strong></div><div class="stat"><span>المعاملات</span><strong>—</strong></div></div><div class="panel"><h3>تم تسجيل الدخول بنجاح</h3><div class="notice">تم التحقق من جلسة حسابك وعضويتك في المتجر. سنربط بيانات العملاء والنقاط والمعاملات بعد تجهيز العمليات الآمنة.</div></div></div>
+<main class="main"><div class="welcome"><div><h2 id="pageTitle">أهلاً بك في لوحة متجرك</h2><p id="pageSubtitle">إدارة برنامج الولاء الخاص بمتجرك من مكان واحد.</p></div>
+<a class="pos-link" href="velora-cashier-pos.html"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v14H2zM2 10h20M6 15h4"/></svg>فتح نقطة البيع</a></div>
+<div id="homeContent"></div>
 <div id="sectionContent" class="panel hidden"></div></main></div></section>
 </div><div class="toast" id="toast"></div>
 <script>
@@ -68,10 +183,11 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_D91tjBXNzor_RRbIwjr1Sg_0fwGfwg6
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 let user=null,stores=[],current=null,view="home",epoch=0,settingsPane="program";
-const names={home:"الرئيسية",launch:"تجهيز النشاط",branches:"إدارة الفروع",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",redemptions:"الاسترداد",wallet:"الكروت الرقمية",reports:"التقارير",branding:"تصميم كارت الولاء",settings:"إعدادات البرنامج",subscription:"اشتراك Velora"};
+const names={home:"نظرة عامة",launch:"تجهيز النشاط",branches:"إدارة الفروع",employees:"إدارة الموظفين",customers:"العملاء",points:"إدارة النقاط",rewards:"المكافآت",transactions:"المعاملات",redemptions:"الاسترداد",wallet:"الكروت الرقمية",notifications:"إشعارات العملاء",reports:"التقارير",branding:"تصميم كارت الولاء",settings:"إعدادات البرنامج",subscription:"اشتراك Velora"};
 const roleText=r=>({owner:"صاحب المتجر",admin:"مدير المتجر",cashier:"كاشير"}[r]||r);
 const statusText=s=>({active:"نشط",inactive:"موقوف",blocked:"محظور",disabled:"معطل",completed:"مكتملة",pending:"معلقة",cancelled:"ملغاة"}[s]||s);
 const fmt=n=>n==null?"—":Number(n).toLocaleString("ar-EG");
+const receiptLabel=v=>/^VL-[A-F0-9]{32}$/i.test(v)?"VL-…"+v.slice(-6):v;
 const date=v=>v?new Date(v).toLocaleString("ar-EG"):"—";
 function node(tag,props={},...children){
  const e=document.createElement(tag);
@@ -94,7 +210,7 @@ function form(host,fields,label,submit){
 async function api(name,storeId,body={}){
  if(!storeId)throw Error("لم يتم اختيار المتجر.");
  const {data,error}=await sb.functions.invoke(name,{body:{...body,store_id:storeId}});
- if(error){let message=error.message;try{const payload=await error.context?.json?.();message=payload?.error||payload?.message||message}catch(_){}throw Error(message||"تعذر الاتصال بالخادم.")}
+ if(error){let message=error.message,code;try{const payload=await error.context?.json?.();code=payload?.code;message=payload?.error||payload?.message||message}catch(_){}throw Object.assign(Error(message||"تعذر الاتصال بالخادم."),{code})}
  if(!data||data.success===false||data.error)throw Error(data?.error||data?.message||"تعذر تنفيذ العملية.");
  return data;
 }
@@ -122,8 +238,24 @@ function applyStoreTheme(dark){
 try{applyStoreTheme(localStorage.getItem("velora-store-theme")==="dark")}catch(_){applyStoreTheme(false)}
 $("logoutBtn").onclick=async()=>{await sb.auth.signOut();showLogin()};
 $("storeChooser").onchange=()=>{const next=stores.find(s=>s.id===$("storeChooser").value);if(next){current=next;settingsPane="program";updateContext();render("home")}};
-$("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-section]");if(b)render(b.dataset.section)});
-async function render(key){
+function toggleSections(open){
+ $("openSections").setAttribute("aria-expanded",String(open));
+ $("nav").classList.toggle("expanded",open);
+}
+$("openSections").onclick=()=>toggleSections(!$("nav").classList.contains("expanded"));
+$("nav").addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&$("nav").classList.contains("expanded")){
+  toggleSections(false);$("openSections").focus();
+ }
+});
+$("nav").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-section]");
+ if(!b)return;
+ toggleSections(false);
+ render(b.dataset.section);
+ if($("openSections").offsetWidth)$("openSections").focus();
+});
+async function render(key,memberFilter=null){
  if(!current)return;
  view=key;const ticket=++epoch,store={...current};
  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.section===key));
@@ -131,14 +263,114 @@ async function render(key){
  const isHome=key==="home";$("homeContent").classList.toggle("hidden",!isHome);$("sectionContent").classList.toggle("hidden",isHome);
  const target=$(isHome?"homeContent":"sectionContent"),host=node("div",{},notice("جارٍ تحميل البيانات..."));
  target.replaceChildren(host);
- const reload=()=>ticket===epoch?render(key):Promise.resolve();
+ const reload=()=>ticket===epoch?render(key,memberFilter):Promise.resolve();
  const call=(name,body={})=>api(name,store.id,body);
- try{await views[key](host,call,store,reload)}catch(err){if(ticket===epoch)host.replaceChildren(notice(err.message||"تعذر تحميل البيانات."),button("إعادة المحاولة",reload))}
+ try{await views[key](host,call,store,reload,memberFilter)}catch(err){if(ticket===epoch)host.replaceChildren(notice(err.message||"تعذر تحميل البيانات."),button("إعادة المحاولة",reload))}
 }
 function pagination(host,p,load){if(!p)return;const page=Number(p.page),pages=Math.max(1,Number(p.total_pages)||1);const prev=button("السابق",()=>load(page-1)),next=button("التالي",()=>load(page+1));prev.disabled=page<=1;next.disabled=page>=pages;host.append(node("div",{className:"toolbar"},prev,node("span",{text:"صفحة "+page+" من "+pages+" · "+fmt(p.total)+" سجل"}),next))}
 function metric(label,value){return node("div",{className:"stat"},node("span",{text:label}),node("strong",{text:fmt(value)}))}
+function sectionIcon(key){
+ return document.querySelector('#nav [data-section="'+key+'"] svg').cloneNode(true);
+}
+function overviewChart(call){
+ const panel=node("section",{className:"overview-panel activity-chart"});
+ const range=select([["7","آخر ٧ أيام"],["30","آخر ٣٠ يوم"]],"7");
+ range.setAttribute("aria-label","فترة النشاط");
+ const output=node("div",{className:"activity-output"});
+ const modes=node("div",{className:"activity-modes"});
+ let report=null,measure="sales",revision=0;
+ for(const [key,title] of [["sales","المبيعات"],["transactions","الفواتير"]]){
+  const option=node("button",{type:"button",text:title,onClick:()=>{measure=key;draw()}});
+  option.dataset.measure=key;
+  modes.append(option);
+ }
+ const caption=node("div",{className:"overview-heading"},modes,range);
+ panel.append(caption,output);
+ function draw(){
+  for(const option of modes.children)option.setAttribute("aria-pressed",String(option.dataset.measure===measure));
+  if(!report)return;
+  const rows=report.daily;
+  const unit=measure==="sales"?(report.currency||""):"فاتورة";
+  const amount=n=>fmt(n)+" "+unit;
+  const total=node("strong",{text:amount(report.summary[measure])});
+  const summary=node("div",{className:"activity-summary"},total,node("small",{text:"كل الفروع · بتوقيت القاهرة"}));
+  if(!rows.length||!rows.some(r=>Number(r[measure])>0)){
+   output.replaceChildren(summary,notice("مفيش نشاط مسجّل في الفترة دي."));
+   return;
+  }
+  const max=Math.max(...rows.map(row=>Number(row[measure])));
+  const bars=node("div",{className:"activity-bars",dir:"ltr"});
+  const details=node("span",{role:"status"});
+  const weekday=new Intl.DateTimeFormat("ar-EG",{weekday:"short",timeZone:"UTC"});
+  const calendar=new Intl.DateTimeFormat("ar-EG",{day:"numeric",month:"long",timeZone:"UTC"});
+  for(const [index,row] of rows.entries()){
+   const day=new Date(row.day+"T12:00:00Z");
+   const text=calendar.format(day)+" · "+amount(row[measure]);
+   const column=node("i");
+   column.style.height=(Number(row[measure])>0?Math.max(1,Number(row[measure])*100/max):0)+"%";
+   const label=rows.length<=7?weekday.format(day):index%5===0?fmt(day.getUTCDate()):"";
+   const bar=node("button",{type:"button",title:text},column,node("small",{text:label}));
+   bar.setAttribute("aria-label",text);
+   function showDay(){
+    bars.querySelector(".selected")?.classList.remove("selected");
+    bar.classList.add("selected");details.textContent=text;
+   }
+   bar.onfocus=bar.onpointerenter=bar.onclick=showDay;
+   bars.append(bar);
+   if(index===rows.length-1)showDay();
+  }
+  const more=button("كل التقارير",()=>render("reports"));
+  output.replaceChildren(summary,bars,node("div",{className:"activity-foot"},details,more));
+ }
+ async function load(){
+  const request=++revision;
+  const to=new Intl.DateTimeFormat("sv-SE",{timeZone:"Africa/Cairo"}).format(new Date());
+  const from=new Date(to+"T12:00:00Z");
+  from.setUTCDate(from.getUTCDate()+1-Number(range.value));
+  report=null;
+  draw();
+  output.replaceChildren(node("p",{role:"status",text:"جارٍ تحميل النشاط…"}));
+  try{
+   const data=await call("store-analytics",{from_date:from.toISOString().slice(0,10),to_date:to,timezone:"Africa/Cairo",branch_id:null});
+   if(request!==revision||!panel.isConnected)return;
+   report=data;
+   draw();
+  }catch(e){
+   if(request!==revision||!panel.isConnected||e.stale)return;
+   report=null;
+   output.replaceChildren(notice("تعذّر تحميل نشاط الفترة."),button("إعادة المحاولة",load));
+  }
+ }
+ range.onchange=load;
+ return {panel,load};
+}
 const views={
- async home(host,call){const d=await call("get-store-overview");host.replaceChildren(node("div",{className:"v-home-links"},button("تجهيز النشاط",()=>render("launch")),node("a",{href:"velora-cashier-pos.html",text:"فتح نقطة البيع"}),button("إعدادات نظام الولاء",()=>{settingsPane="program";return render("settings")}),button("تصميم الكارت",()=>render("branding")),button("رابط تسجيل العملاء",()=>{settingsPane="join";return render("settings")})),node("div",{className:"stats"},metric("العملاء",d.customers_total),metric("العملاء النشطون",d.customers_active),metric("المعاملات المكتملة",d.completed_transactions),metric("إجمالي المبيعات",d.total_sales),metric("النقاط المكتسبة من الشراء",d.points_earned_from_sales),metric("رصيد العملاء الإجمالي",d.customers_points_balance)))},
+ async home(host,call){
+  const d=await call("get-store-overview");
+  const chart=overviewChart(call);
+  const pair=(key,primary,secondary)=>{
+   primary.prepend(sectionIcon(key));
+   return node("div",{className:"overview-pair"},primary,secondary);
+  };
+  const stats=node("div",{className:"overview-metrics"},
+   pair("reports",metric("إجمالي المبيعات",d.total_sales),metric("المعاملات المكتملة",d.completed_transactions)),
+   pair("customers",metric("العملاء",d.customers_total),metric("العملاء النشطون",d.customers_active)),
+   pair("points",metric("رصيد العملاء الإجمالي",d.customers_points_balance),metric("النقاط المكتسبة من الشراء",d.points_earned_from_sales)));
+  function shortcut(key,label,open){
+   const link=button(label,open||(()=>render(key)));
+   link.prepend(sectionIcon(key));
+   return link;
+  }
+  const quick=node("section",{className:"overview-panel shortcuts"},
+   node("h3",{text:"إجراءات سريعة"}),
+   shortcut("wallet","رابط تسجيل العملاء",()=>{settingsPane="join";return render("settings")}),
+   shortcut("branding","تصميم الكارت"),
+   shortcut("settings","إعدادات نظام الولاء",()=>{settingsPane="program";return render("settings")}),
+   shortcut("launch","تجهيز النشاط"),
+   shortcut("rewards","المكافآت"));
+  host.replaceChildren(stats,node("div",{className:"overview-lower"},chart.panel,quick));
+  await chart.load();
+ },
  async launch(host,call,store,reload){
   const d=await call("store-launch-readiness");
   const mode=({points:"Points",stamps:"Stamps",hybrid:"Hybrid",none:"غير محدد"})[d.mode]||"غير محدد";
@@ -156,7 +388,19 @@ const views={
   const required=items.filter(x=>!x.optional),done=required.filter(x=>x.done).length;
   const progress=node("progress",{max:required.length,value:done,className:"v-launch-progress"});
   const cards=items.map(x=>node("article",{className:"v-launch-item"},node("div",{className:"v-launch-state",text:x.done?"✓ مكتمل":x.optional?"اختياري":"لم يكتمل"}),node("h3",{text:x.label}),node("p",{text:x.detail}),button("فتح الإعداد",x.action)));
-  host.replaceChildren(node("h3",{text:"خطوات تجهيز "+store.name}),notice("مؤشر إعداد النشاط وليس شهادة جاهزية للإطلاق. "+(d.mode==="stamps"?"لبرنامج الأختام: يجب تجربة إضافة واستبدال الختم عند الكاشير بشكل مستقل، ولا تشترط فاتورة لبدء البرنامج. ":"")+"لا يتحقق من جودة الصور أو الكاميرا أو المحافظ الرقمية."),node("div",{className:"v-launch-summary"},node("strong",{text:fmt(done)+" / "+fmt(required.length)+" من خطوات التشغيل الأساسية"}),progress),node("div",{className:"v-launch-grid"},cards),node("div",{className:"toolbar"},button("QR تسجيل العملاء",()=>settings("join")),node("a",{className:"btn",href:"velora-cashier-pos.html",text:"فتح نقطة البيع"}),button("تحديث حالة التجهيز",reload)));
+  // Historical activity is separate from configuration and may predate a mode change.
+  const activity=[["web_card","كارت ويب نشط"]];
+  if(["points","hybrid"].includes(d.mode))activity.push(["points_redeemed","استبدال مكافأة بالنقاط"]);
+  if(["stamps","hybrid"].includes(d.mode))activity.push(["stamp_earned","إضافة ختم مستقل"],["stamps_redeemed","استبدال مكافأة بالأختام"]);
+  const evidence=node("section",{className:"v-activity"},
+   node("h3",{text:"سجل التشغيل الفعلي"}),
+   node("p",{text:"البيانات من سجل المتجر بالكامل، وممكن تشمل عمليات من إعدادات سابقة. اتأكد بنفسك من فتح الكارت ومسح الرمز بالموبايل."}),
+   node("ul",{},activity.map(([key,label])=>{
+    const value=d.activity?.[key];
+    const state=value===true?"موجود":value===false?"لسه مفيش":"غير متاح";
+    return node("li",{},node("span",{text:label}),node("strong",{text:state}));
+   })));
+  host.replaceChildren(node("h3",{text:"خطوات تجهيز "+store.name}),notice("مؤشر إعداد النشاط وليس شهادة جاهزية للإطلاق. "+(d.mode==="stamps"?"لبرنامج الأختام: يجب تجربة إضافة واستبدال الختم عند الكاشير بشكل مستقل، ولا تشترط فاتورة لبدء البرنامج. ":"")+"لا يتحقق من جودة الصور أو الكاميرا أو المحافظ الرقمية."),node("div",{className:"v-launch-summary"},node("strong",{text:fmt(done)+" / "+fmt(required.length)+" من خطوات التشغيل الأساسية"}),progress),node("div",{className:"v-launch-grid"},cards),evidence,node("div",{className:"toolbar"},button("QR تسجيل العملاء",()=>settings("join")),node("a",{className:"btn",href:"velora-cashier-pos.html",text:"فتح نقطة البيع"}),button("تحديث حالة التجهيز",reload)));
  },
  async employees(host,call,store,reload){
   const d=await call(store.role==="owner"?"list-employees":"get-store-members");
@@ -188,7 +432,7 @@ const views={
  async customers(host,call,store,reload){
   host.replaceChildren(node("h3",{text:"العملاء"}));const search=input("search",{placeholder:"الاسم أو رقم الهاتف",maxLength:100}),results=node("div"),detail=node("div");let revision=0;
   async function load(page=1){const v=++revision;results.replaceChildren(notice("جارٍ التحميل..."));detail.replaceChildren();try{const term=search.value.trim();const d=term?await call("search-customers",{search:term}):await call("list-customers",{page,limit:20});if(v!==revision)return;results.replaceChildren(table(["الاسم","الهاتف","النقاط","الحالة","التفاصيل"],(d.customers||[]).map(r=>[r.full_name,r.phone,fmt(r.points_balance),statusText(r.status),button("عرض",()=>edit(r.id,v))])));pagination(results,d.pagination,load)}catch(e){if(v===revision)results.replaceChildren(notice(e.message))}}
-  async function edit(id,v){const d=await call("get-customer-details",{customer_id:id});if(v!==revision)return;const c=d.customer;if(!c)throw Error("لم يتم العثور على العميل.");detail.replaceChildren(node("h3",{text:"بيانات العميل"}));if(c.status==="active"){const tierBox=node("div");detail.append(tierBox);try{const tr=await call("membership-tiers",{action:"customer",customer_id:id});if(v!==revision)return;const t=tr.tier;if(t)tierBox.append(notice("المستوى: "+t.level+" · إجمالي الإنفاق: "+fmt(t.lifetime_spend)+" "+(t.currency||"")+(t.next_level?" · المتبقي إلى "+t.next_level+": "+fmt(t.remaining):"")));}catch(_){tierBox.append(notice("تعذر تحميل مستوى العضوية."))}}if(c.status==="active"){try{const cb=await call("cashback-loyalty",{action:"state",customer_id:id});if(v!==revision)return;if(cb.enabled||Number(cb.balance)>0)detail.append(notice("رصيد الخصومات: "+Number(cb.balance).toLocaleString("ar-EG",{maximumFractionDigits:2})+" "+(cb.currency||"")));}catch(_){if(v===revision)detail.append(notice("تعذر تحميل رصيد الخصومات."))}}const n=input("text",{required:true,value:c.full_name||""}),p=input("tel",{required:true,value:c.phone||""}),e=input("email",{value:c.email||""}),b=input("date",{value:c.birthday||""});form(detail,[field("الاسم",n),field("الهاتف",p),field("البريد",e),field("تاريخ الميلاد",b)],"حفظ البيانات",async()=>{await call("update-customer",{customer_id:id,full_name:n.value,phone:p.value,email:e.value||null,birthday:b.value||null});await load()});detail.append(button(c.status==="active"?"حظر العميل":"إعادة تفعيل العميل",async()=>{if(!confirm("تغيير حالة العميل؟"))return;await call("update-customer-status",{customer_id:id,status:c.status==="active"?"blocked":"active"});await load()}))}
+  async function edit(id,v){const d=await call("get-customer-details",{customer_id:id});if(v!==revision)return;const c=d.customer;if(!c)throw Error("لم يتم العثور على العميل.");detail.replaceChildren(node("h3",{text:"بيانات العميل"}),button("عرض كروت العميل",()=>render("wallet",{id,name:c.full_name})));if(c.status==="active"){const tierBox=node("div");detail.append(tierBox);try{const tr=await call("membership-tiers",{action:"customer",customer_id:id});if(v!==revision)return;const t=tr.tier;if(t)tierBox.append(notice("المستوى: "+t.level+" · إجمالي الإنفاق: "+fmt(t.lifetime_spend)+" "+(t.currency||"")+(t.next_level?" · المتبقي إلى "+t.next_level+": "+fmt(t.remaining):"")));}catch(_){tierBox.append(notice("تعذر تحميل مستوى العضوية."))}}if(c.status==="active"){try{const cb=await call("cashback-loyalty",{action:"state",customer_id:id});if(v!==revision)return;if(cb.enabled||Number(cb.balance)>0)detail.append(notice("رصيد الخصومات: "+Number(cb.balance).toLocaleString("ar-EG",{maximumFractionDigits:2})+" "+(cb.currency||"")));}catch(_){if(v===revision)detail.append(notice("تعذر تحميل رصيد الخصومات."))}}const n=input("text",{required:true,value:c.full_name||""}),p=input("tel",{required:true,value:c.phone||""}),e=input("email",{value:c.email||""}),b=input("date",{value:c.birthday||""});form(detail,[field("الاسم",n),field("الهاتف",p),field("البريد",e),field("تاريخ الميلاد",b)],"حفظ البيانات",async()=>{await call("update-customer",{customer_id:id,full_name:n.value,phone:p.value,email:e.value||null,birthday:b.value||null});await load()});detail.append(button(c.status==="active"?"حظر العميل":"إعادة تفعيل العميل",async()=>{if(!confirm("تغيير حالة العميل؟"))return;await call("update-customer-status",{customer_id:id,status:c.status==="active"?"blocked":"active"});await load()}))}
   const searchButton=button("بحث",()=>load()),clear=button("عرض الكل",()=>{search.value="";return load()});host.append(node("div",{className:"toolbar"},search,searchButton,clear),results,detail);search.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();load()}});await load();
  },
  async points(host,call){
@@ -216,35 +460,351 @@ const views={
   }
   host.append(node("div",{className:"toolbar"},filter,button("عرض",()=>load())),results,detail);await load();
  },
- async wallet(host,call){
-  host.replaceChildren(node("h3",{text:"كروت الولاء الرقمية"}),notice("يمكنك إيقاف كارت الويب المفقود أو إصدار رابط جديد. الرابط السابق يصبح غير صالح بعد إعادة الإصدار، دون تغيير رصيد العميل."));
-  const results=node("div"),detail=node("div");let revision=0;
-  async function load(page=1,{preserveDetail=false}={}){const v=++revision;if(!preserveDetail)detail.replaceChildren();const d=await call("list-wallet-cards",{page,page_size:20});if(v!==revision)return;
-   results.replaceChildren(table(["رقم الكارت","النوع","الحالة","التاريخ","التفاصيل"],(d.wallet_cards||[]).map(r=>[r.serial_number,r.wallet_type,statusText(r.status),date(r.created_at),button("عرض",()=>showCard(r,page,v))])));
-   pagination(results,{page:d.page,total:d.total,total_pages:Math.ceil(d.total/d.page_size)},load);
+ async wallet(host,call,store,reload,memberFilter){
+  const search=input("search",{id:"walletSearch",placeholder:"اكتب اسم العميل",maxLength:100,autocomplete:"off"});
+  const by=select([["name","اسم العميل"],["phone","رقم الهاتف"],["serial","رقم الكارت"]],"name");
+  const filter=select([["","كل الحالات"],["active","نشط"],["disabled","موقوف"]],"");
+  const count=node("span",{className:"wc-count",role:"status"}),results=node("div"),detail=node("div",{className:"wc-detail"});
+  const heading=node("div",{className:"wc-heading"},node("h3",{text:"كروت الولاء الرقمية"}),count);
+  let revision=0,selection=0,writing=false,criteria=memberFilter?{customer_id:memberFilter.id}:{};
+  const apply=()=>{
+   if(writing)return;
+   criteria={...(memberFilter?{customer_id:memberFilter.id}:{}),search:search.value.trim(),search_by:by.value,...(filter.value?{status:filter.value}:{})};
+   return load();
+  };
+  const find=button("بحث",apply,false),reset=button("عرض الكل",()=>{
+   if(writing)return;
+   if(memberFilter)return render("wallet");
+   search.value="";filter.value="";by.value="name";updateHint();return apply();
+  });
+  function updateHint(){
+   search.placeholder={name:"اكتب اسم العميل",phone:"آخر ٤ أرقام أو أكتر",serial:"رقم الكارت أو جزء منه"}[by.value];
+   search.inputMode=by.value==="phone"?"tel":"search";
   }
-  async function showCard(r,page,v){const x=await call("get-wallet-card-details",{card_id:r.id});if(v!==revision)return;const item=x.wallet_card;if(!item)throw Error("الكارت غير موجود");detail.replaceChildren(node("h3",{text:"تفاصيل الكارت"}),notice((item.customers?.full_name||item.customer_id)+" · "+item.serial_number+" · "+fmt(item.customers?.points_balance)+" نقطة · "+statusText(item.status)));
-   if(item.wallet_type!=="web")return;
-   const action=select([["reissue","إصدار رابط جديد وإلغاء الرابط السابق"],["disable","إيقاف الكارت"]],"reissue"),reason=input("text",{required:true,minLength:3,maxLength:200,placeholder:"سبب الإجراء"});
-   let pending=null;
-   form(detail,[field("الإجراء",action),field("السبب",reason)],"تأكيد الإجراء",async()=>{
-    if(v!==revision)throw Error("حدّث قائمة الكروت أولًا.");
-    if(!pending){if(!confirm("هل تؤكد الإجراء؟ الرابط القديم لن يعمل بعد إعادة الإصدار."))return;
-      pending={card_id:r.id,action:action.value,reason:reason.value.trim(),request_id:crypto.randomUUID()};action.disabled=true;reason.disabled=true;
+  by.onchange=()=>{search.value="";updateHint();search.focus()};
+  filter.onchange=()=>find.click();
+  search.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();find.click()}};
+  const tools=node("div",{className:"wc-search"},field("بحث باستخدام",by),field("بيانات البحث",search),field("حالة الكارت",filter),find,reset);
+  host.replaceChildren(heading,tools,detail,results);
+  if(memberFilter)tools.before(notice("كروت العميل · "+memberFilter.name+" — اختار عرض الكل للرجوع لكل الكروت."));
+  function closeDetail(){selection++;detail.replaceChildren()}
+  function badge(status){return node("span",{className:"wc-badge "+(status==="active"?"is-on":""),text:status==="disabled"?"موقوف":statusText(status)})}
+  function serial(value){return node("bdi",{dir:"ltr",className:"wc-serial",text:value})}
+  function row(item,page,v){
+   const open=button("عرض",()=>showCard(item,page,v));
+   const name=item.customers?.full_name||"عضوية";
+   open.setAttribute("aria-label","عرض كارت "+name);
+   return node("div",{className:"wc-row"},
+    node("div",{className:"wc-person"},node("strong",{text:name}),serial(item.serial_number)),
+    node("span",{className:"wc-type",text:item.wallet_type==="web"?"كارت ويب":item.wallet_type}),
+    badge(item.status),open);
+  }
+  async function load(page=1,{preserveDetail=false}={}){
+   if(writing&&!preserveDetail)return;
+   const v=++revision;
+   if(!preserveDetail)closeDetail();
+   count.textContent="";results.replaceChildren(notice("جارٍ تحميل الكروت…"));
+   try{
+    const d=await call("list-wallet-cards",{page,page_size:20,...criteria});
+    if(v!==revision)return;
+    count.textContent=fmt(d.total)+" كارت";
+    const rows=d.wallet_cards||[];
+    if(!rows.length&&page>1)return load(page-1,{preserveDetail});
+    results.replaceChildren(...rows.map(item=>row(item,page,v)));
+    if(!rows.length){
+     const filtered=!!(criteria.customer_id||criteria.search||criteria.status);
+     results.append(notice(filtered?"مفيش كروت مطابقة. جرّب بيانات تانية أو اعرض الكل.":"لسه مفيش كروت. شارك رابط التسجيل مع أول عميل."),
+      filtered?button("إلغاء الفلاتر",()=>reset.click()):button("رابط تسجيل العملاء",()=>{settingsPane="join";return render("settings")}));
     }
-    const d=await call("manage-web-card",pending);
-    const expectedStatus=pending.action==="reissue"?"active":"disabled";
-    if(d.status!==expectedStatus||(pending.action==="reissue"&&!/^[a-f0-9]{32}$/.test(d.public_token||""))||(pending.action==="disable"&&d.public_token))throw Error("تعذر تأكيد نتيجة الإجراء. تحقق بنفس الطلب قبل محاولة إجراء جديد.");
-    pending=null;
-    // Display the confirmed result first. A failed list refresh must never lose a newly issued one-time URL.
-    detail.replaceChildren(notice(d.status==="active"?"تم إصدار رابط جديد للكارت. انسخ الرابط قبل مغادرة الصفحة، وشاركه مع العميل فقط.":"تم إيقاف الكارت بنجاح."));
-    if(d.public_token){const link=new URL("card.html",location.href);link.hash="token="+d.public_token;detail.append(node("div",{className:"toolbar"},button("نسخ الرابط الخاص",async()=>{await navigator.clipboard.writeText(link.href)}),node("a",{href:link.href,target:"_blank",rel:"noopener noreferrer",text:"فتح الكارت الجديد"})));}
-    try{await load(page,{preserveDetail:true})}
-    catch(_){results.replaceChildren(notice("تم تأكيد إجراء الكارت، لكن تعذر تحديث القائمة. احتفظ بالرابط المعروض، ويمكنك إعادة تحميل القائمة دون إعادة إصدار الكارت."),button("تحديث قائمة الكروت",()=>load(page,{preserveDetail:true})));}
-   });
-   detail.append(notice("في حال انقطاع الاتصال أثناء العملية، اضغط تأكيد الإجراء مرة أخرى لإعادة نفس الطلب. إذا تعذر تأكيده، حدّث القائمة قبل إنشاء طلب جديد."));
+    if(d.total>d.page_size)pagination(results,{page:d.page,total:d.total,total_pages:Math.ceil(d.total/d.page_size)},load);
+   }catch(e){
+    if(v!==revision||e.stale)return;
+    results.replaceChildren(notice(preserveDetail?"تم تأكيد إجراء الكارت، لكن تعذر تحديث القائمة.":"تعذر تحميل الكروت. "+e.message),
+     button("تحديث قائمة الكروت",()=>load(page,{preserveDetail})));
+   }
   }
-  host.append(results,detail);await load();
+  async function showCard(r,page,v){
+   if(writing||v!==revision)return;
+   closeDetail();
+   const selected=selection;
+   detail.append(notice("جارٍ تحميل بيانات العضوية…"));
+   let x;
+   try{x=await call("get-wallet-card-details",{card_id:r.id})}
+   catch(e){if(selected===selection&&!e.stale)detail.replaceChildren(notice("تعذر عرض الكارت. افتح بياناته من جديد."));return}
+   if(selected!==selection||v!==revision||writing)return;
+   const item=x.wallet_card;
+   if(!item||item.id!==r.id){detail.replaceChildren(notice("الكارت غير متاح."));return}
+   const member=item.customers,benefits=x.benefits||{};
+   const points=fmt(member?.points_balance)+(benefits.points_enabled===false?" نقطة محفوظة":" نقطة");
+   const summary=node("div",{className:"wc-member"},
+    node("div",{className:"wc-heading"},node("small",{text:store.name}),node("small",{text:"VELORA"})),
+    node("strong",{text:member?.full_name||"عضوية"}),serial(item.serial_number),
+    node("div",{className:"wc-heading"},node("strong",{text:points}),badge(item.status)));
+   const panel=node("div",{className:"wc-tools"});
+   const extras=node("div",{className:"wc-benefits"});
+   if(benefits.level)extras.append(node("span",{text:"المستوى · "+benefits.level}));
+   const stamps=benefits.stamps;
+   if(stamps&&Number(stamps.required)>0){
+    const ready=Number(stamps.balance)>=Number(stamps.required);
+    const progress=node("progress",{max:Number(stamps.required),value:Number(stamps.balance)});
+    progress.setAttribute("aria-label","تقدّم الأختام");
+    extras.append(node("span",{text:"الأختام · "+fmt(stamps.balance)+" من "+fmt(stamps.required)}),progress,
+      node("strong",{text:(ready?"مكافأة متاحة · ":"المكافأة · ")+stamps.reward}));
+   }
+   const credit=benefits.credit;
+   if(credit)extras.append(node("span",{text:"رصيد الكاش باك · "+fmt(credit.balance)+" "+(credit.currency||"")}));
+   if(benefits.incomplete)extras.append(node("span",{text:"تعذر تحميل بعض المزايا. افتح الكارت من جديد."}));
+   if(extras.childElementCount)summary.append(extras);
+   if(member?.phone_suffix)panel.append(notice("آخر ٤ أرقام من الهاتف · "+member.phone_suffix));
+   if(item.created_at)summary.append(node("small",{text:"تاريخ الإصدار · "+date(item.created_at)}));
+   const close=button("إغلاق",()=>{if(!writing)closeDetail()});
+   detail.replaceChildren(node("div",{className:"wc-heading"},node("strong",{text:"تفاصيل الكارت"}),close),node("div",{className:"wc-columns"},summary,panel));
+   detail.scrollIntoView({block:"nearest"});
+   if(item.wallet_type!=="web"){panel.append(notice("إدارة الرابط متاحة لكروت الويب فقط."));return}
+   if(!Number.isSafeInteger(item.card_version)||item.card_version<1){panel.append(notice("تعذر التحقق من إصدار الكارت. حدّث القائمة."));return}
+   const options=[];
+   if(member?.status!=="blocked")options.push(["reissue","إصدار رابط جديد وإلغاء الرابط السابق"]);
+   if(item.status==="active")options.push(["disable","إيقاف الكارت"]);
+   if(!options.length){panel.append(notice("العضوية موقوفة. راجع حالة العميل أولًا."));return}
+   const action=select(options,options[0][0]),reason=input("text",{required:true,minLength:3,maxLength:200,placeholder:"مثال: فقد العميل الرابط",autocomplete:"off"});
+   const guidance=node("p",{className:"muted"});
+   action.onchange=()=>{guidance.textContent=action.value==="disable"?"هيتوقف استخدام الكارت فورًا. رصيد العميل هيفضل محفوظ.":"اتأكد من هوية العميل قبل تسليم الرابط. الإصدار الجديد بيلغي الرابط والرمز القديمين وبيحافظ على الرصيد."};
+   action.onchange();
+   let pending=null;
+   const editor=form(panel,[field("الإجراء",action),field("السبب",reason),guidance],"تأكيد الإجراء",async()=>{
+    if(writing||selected!==selection||v!==revision)return;
+    if(!pending){
+     if(reason.value.trim().length<3)throw Error("اكتب سبب الإجراء في ٣ حروف على الأقل.");
+     if(!confirm(action.value==="disable"?"تأكيد إيقاف الكارت مع الاحتفاظ بالرصيد؟":"تأكيد إصدار رابط جديد وإلغاء الرابط القديم؟"))return;
+     pending={card_id:r.id,action:action.value,reason:reason.value.trim(),request_id:crypto.randomUUID(),expected_version:item.card_version};
+     action.disabled=true;reason.disabled=true;
+    }
+    writing=true;tools.inert=true;results.inert=true;close.disabled=true;
+    try{
+     const d=await call("manage-web-card",pending);
+     if(selected!==selection||v!==revision)return;
+     if(pending.action==="reissue"?(d.status!=="active"||!/^[a-f0-9]{32}$/.test(d.public_token||"")):(d.status!=="disabled"||d.public_token))throw Error("تعذر تأكيد نتيجة الإجراء.");
+     summary.querySelector(".wc-badge").replaceWith(badge(d.status));
+     panel.replaceChildren(notice(d.public_token?"تم إصدار رابط جديد. سلّمه للعميل فقط قبل مغادرة الصفحة.":"تم إيقاف الكارت بنجاح."));
+     if(d.public_token)deliver(panel,d.public_token);
+     panel.scrollIntoView({block:"nearest"});
+     await load(page,{preserveDetail:true});
+    }catch(e){
+     if(e.stale)return;
+     if(e.code==="card_conflict"){
+      panel.replaceChildren(notice(e.message),button("تحديث بيانات الكارت",()=>showCard(r,page,v)));return;
+     }
+     editor.querySelector('[type="submit"]').textContent="إعادة المحاولة بنفس الطلب";
+     throw e;
+    }finally{writing=false;tools.inert=false;results.inert=false;close.disabled=false}
+   });
+  }
+  function deliver(panel,token){
+   const url=new URL("card.html",location.href);url.hash="token="+token;
+   const feedback=node("div",{role:"status",className:"muted"}),output=node("div",{className:"wc-output"});
+   let attempt=0;
+   function conceal(){attempt++;output.replaceChildren();feedback.textContent=""}
+   const copy=button("نسخ الرابط الخاص",async()=>{
+    conceal();const currentAttempt=attempt;
+    try{await navigator.clipboard.writeText(url.href);if(attempt===currentAttempt)feedback.textContent="تم نسخ الرابط الخاص."}
+    catch(_){
+     if(!output.isConnected||attempt!==currentAttempt)return;
+     const text=input("text",{readOnly:true,dir:"ltr",value:url.href,autocomplete:"off"});
+     text.setAttribute("aria-label","رابط الكارت الخاص");
+     output.append(text,button("إخفاء الرابط",conceal));text.focus();text.select();
+     feedback.textContent="انسخ الرابط المحدد يدويًا.";
+    }
+   },false);
+   const show=button("عرض QR للتسليم",async()=>{
+    conceal();const currentAttempt=attempt;
+    feedback.textContent="جارٍ تجهيز رمز التسليم…";
+    try{
+     if(!window.QRCode)await new Promise((resolve,reject)=>{
+      const lib=node("script",{crossOrigin:"anonymous",integrity:"sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU",src:"https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"});
+      lib.onload=resolve;lib.onerror=reject;document.head.append(lib);
+     });
+     if(!output.isConnected||attempt!==currentAttempt)return;
+     const qr=node("div",{className:"wc-qr",role:"img"});
+     qr.setAttribute("aria-label","رمز فتح الكارت الجديد للعميل");
+     new window.QRCode(qr,{text:url.href,width:240,height:240,correctLevel:window.QRCode.CorrectLevel.M});
+     qr.removeAttribute("title");
+     output.append(qr,button("إخفاء الرمز",conceal));
+     output.scrollIntoView({block:"nearest"});
+     feedback.textContent="خلّي العميل يمسح الرمز بكاميرا موبايله لفتح الكارت، وبعدها اخفيه.";
+    }catch(_){if(attempt===currentAttempt)feedback.textContent="تعذر تجهيز الرمز. استخدم نسخ الرابط الخاص."}
+   });
+   panel.append(node("div",{className:"toolbar"},copy,show,node("a",{href:url.href,target:"_blank",rel:"noopener noreferrer",text:"فتح الكارت الجديد"})),feedback,output,
+    button("تم التسليم وإخفاء الرابط",()=>{conceal();closeDetail()}));
+  }
+  await load();
+ },
+ async notifications(host,call,store,reload){
+  const ticket=epoch,alive=()=>host.isConnected&&ticket===epoch&&current?.id===store.id;
+  const table=()=>sb.from("notification_drafts");
+  const [branches,drafts]=await Promise.all([
+   sb.from("store_branches").select("id,name,is_active").eq("store_id",store.id).order("name"),
+   table().select("id,title,message,mode,branch_id,radius_m,interval_days,send_time,revision").eq("store_id",store.id).order("created_at",{ascending:false})
+  ]);
+  if(!alive())return;
+  if(branches.error||drafts.error)throw Error("تعذر تحميل مسودات الإشعارات والفروع.");
+  const active=branches.data.filter(b=>b.is_active);
+  const modes={return_visit:["رجوع العملاء","بعد آخر زيارة مكتملة"],periodic:["دوري","كل فترة في وقت محدد"],nearby:["عند الاقتراب","عند دخول نطاق الفرع"],hybrid:["هجين","دخول النطاق بعد فترة انتظار"]};
+  const editor=node("div"),list=node("div"),feedback=node("p",{className:"muted",role:"status"});
+  const records=drafts.data;
+  let busy=false;
+  const newDraft=button("إشعار جديد",()=>openEditor(),false);
+  host.replaceChildren(node("div",{className:"wc-heading"},node("h3",{text:"إشعارات العملاء"}),newDraft),
+   notice("مسودات فقط · مفيش إرسال فعلي أو تتبّع للموقع. الإرسال محتاج موافقة العميل ودعم جهازه، والقرب محتاج إذن الموقع وتحديد موقع الفرع."),
+   feedback,editor,list);
+  const columns="id,title,message,mode,branch_id,radius_m,interval_days,send_time,revision";
+  function explain(d){
+   const span=d.interval_days===1?"يوم":d.interval_days===2?"يومين":fmt(d.interval_days)+(d.interval_days<=10?" أيام":" يوم");
+   if(d.mode==="return_visit")return "بعد "+span+" من آخر زيارة، الساعة "+d.send_time.slice(0,5)+" بتوقيت القاهرة. زيارة جديدة تبدأ المدة من الأول.";
+   if(d.mode==="periodic")return "كل "+span+" الساعة "+d.send_time.slice(0,5)+" بتوقيت القاهرة";
+   const b=branches.data.find(item=>item.id===d.branch_id);
+   const near="عند دخول نطاق "+fmt(d.radius_m)+" متر من "+(b?.name||"الفرع")+(b?.is_active?"":" (غير متاح)");
+   return near+(d.mode==="hybrid"?"، بشرط مرور "+span+" على آخر إشعار من نفس الحملة":"، مرة لكل دخول جديد");
+  }
+  async function mutate(fn){
+   if(busy||!alive())return;
+   const lock=typeof beginStoreWrite==="function"?beginStoreWrite():null;
+   busy=true;list.inert=true;newDraft.disabled=true;
+   try{await fn()}finally{
+    busy=false;list.inert=false;newDraft.disabled=false;
+    if(lock)releaseStoreWrite(lock);
+   }
+  }
+  function renderList(){
+   list.replaceChildren(node("h3",{text:"المسودات المحفوظة ("+fmt(records.length)+")"}));
+   if(!records.length)list.append(notice("احفظ أول مسودة عشان تقدر ترجع لها وتعدّلها."));
+   for(const d of records){
+    const remove=button("حذف",async()=>{
+     if(!confirm("حذف مسودة «"+d.title+"» من المتجر؟"))return;
+     await mutate(async()=>{
+      const {data,error}=await table().delete().eq("store_id",store.id).eq("id",d.id).eq("revision",d.revision).select("id");
+      if(!alive())return;
+      if(error||!data?.length)throw Error("تعذر تأكيد الحذف. حدّث المسودات وراجع آخر تعديل.");
+      records.splice(records.indexOf(d),1);
+      if(editor.dataset.draft===d.id)editor.replaceChildren();
+      feedback.textContent="تم حذف المسودة.";renderList();
+     });
+    });
+    list.append(node("div",{className:"wc-row nt-row"},
+     node("div",{className:"wc-person"},node("strong",{text:d.title}),node("div",{className:"muted",text:explain(d)})),
+     node("span",{className:"wc-badge",text:modes[d.mode][0]}),
+     button("تعديل",()=>openEditor(d)),remove));
+   }
+   list.append(button("تحديث المسودات",reload));
+  }
+  function openEditor(existing=null,scroll=true){
+   if(busy||!alive())return;
+   editor.replaceChildren();feedback.textContent="";
+   const id=existing?.id||crypto.randomUUID();
+   editor.dataset.draft=id;
+   const title=input("text",{maxLength:60,required:true,placeholder:"مثال: قهوتك مستنياك",value:existing?.title||""});
+   const message=node("textarea",{maxLength:240,rows:3,required:true,placeholder:"اكتب رسالة قصيرة وواضحة للعميل",value:existing?.message||""});
+   const branch=select(active.map(b=>[b.id,b.name]),existing?.branch_id||active[0]?.id);
+   if(existing?.branch_id&&!active.some(b=>b.id===existing.branch_id)){
+    branch.prepend(node("option",{value:"",text:"الفرع غير متاح · اختر فرعًا آخر",selected:true}));
+   }
+   const radius=input("number",{min:50,max:5000,step:1,value:existing?.radius_m??300});
+   const days=input("number",{min:1,max:365,step:1,value:existing?.interval_days??7});
+   const time=input("time",{value:existing?.send_time?.slice(0,5)||"12:00"});
+   const area=node("div",{className:"nt-fields"},field("الفرع",branch),field("نطاق الاقتراب بالمتر",radius));
+   const interval=field("التكرار بالأيام",days),clock=field("الساعة بتوقيت القاهرة",time);
+   const setup=button("إضافة فرع للمتجر",()=>render("branches"));
+   const missing=node("div",{},notice("اختار فرع نشط عشان تقدر تحفظ إشعار قرب."),setup);
+   const titlePreview=node("strong"),bodyPreview=node("div"),rule=node("p"),counter=node("small");
+   const preview=node("div",{className:"nt-preview"},node("div",{className:"wc-heading"},node("strong",{text:store.name}),node("small",{text:"معاينة"})),
+    node("div",{className:"nt-message"},titlePreview,bodyPreview),counter,rule);
+   const choices=node("div",{className:"nt-modes",role:"group"});
+   let mode=existing?.mode||"periodic";
+   const geoMode=()=>mode==="nearby"||mode==="hybrid";
+   const presets=node("div",{className:"nt-presets"});
+   const counts=node("div",{role:"status"});
+   let generation=0,lastKey="";
+   let defaultDays=!existing;
+   days.addEventListener("input",()=>{defaultDays=false});
+   const audience=node("div",{className:"nt-audience"},
+    notice("الزيارة بيع مكتمل أو ختم مستقل. بنحسب الزيارات بالأيام بتوقيت القاهرة ونستبعد الإيصالات الملغاة. الأعداد للعملاء النشطين فقط، ومش دليل على موافقتهم على الإرسال."),
+    button("معاينة أعداد العملاء",async()=>{
+     if(mode!=="return_visit"||!days.reportValidity())return;
+     const seq=++generation,interval_days=days.valueAsNumber;
+     counts.textContent="جارٍ حساب الزيارات…";
+     try{
+      const d=await call("store-analytics",{action:"return_visit",interval_days});
+      if(!alive()||!counts.isConnected||seq!==generation)return;
+      if(d.interval_days!==interval_days||![d.due,d.recent,d.no_visit,d.returning].every(v=>Number.isSafeInteger(v)&&v>=0))throw Error();
+      counts.replaceChildren(node("div",{className:"stats"},
+       metric("مرّت المدة من آخر زيارة",d.due),metric("زاروا المتجر مؤخرًا",d.recent),
+       metric("بدون زيارة مسجّلة",d.no_visit),metric("زاروا في يومين مختلفين أو أكثر",d.returning)),
+       node("small",{text:"آخر رقم يشمل عملاء من أول مجموعتين. المعاينة لا ترسل رسائل."}));
+     }catch{if(alive()&&seq===generation)counts.textContent="تعذّر حساب الزيارات. جرّب مرة تانية."}
+    }),counts);
+   for(const [label,delay,heading,copy] of [
+    ["صالون · ٢١ يوم",21,"ميعاد التغيير؟","وحشتنا زيارتك، مستنيينك في قصّة جديدة."],
+    ["كافيه · ٧ أيام",7,"قهوتك مستنياك","عدّي علينا في أي وقت واستمتع بمشروبك المفضل."],
+    ["متجر · ٣٠ يوم",30,"وحشتنا زيارتك","يسعدنا نشوفك تاني في المتجر."]
+   ])presets.append(button(label,()=>{
+    if((title.value.trim()||message.value.trim())&&!confirm("استبدال العنوان والرسالة والمدة بالقالب المختار؟"))return;
+    defaultDays=false;title.value=heading;message.value=copy;days.value=delay;update();
+   }));
+   days.id="returnDays";time.id="draftClock";
+   for(const [value,[name,hint]] of Object.entries(modes)){
+    const option=node("button",{type:"button",value,onClick:()=>{if(defaultDays)days.value=value==="return_visit"?21:7;mode=value;update()}},node("strong",{text:name}),node("small",{text:hint}));
+    choices.append(option);
+   }
+   function values(){
+    return {title:title.value.trim(),message:message.value.trim(),mode,
+     branch_id:geoMode()?branch.value:null,radius_m:geoMode()?radius.valueAsNumber:null,
+     interval_days:mode==="nearby"?null:days.valueAsNumber,send_time:geoMode()?null:time.value};
+   }
+   function update(){
+    for(const b of choices.children)b.setAttribute("aria-pressed",String(b.value===mode));
+    const geo=geoMode(),period=mode!=="nearby",retention=mode==="return_visit";
+    presets.hidden=audience.hidden=!retention;
+    time.min=retention?"09:00":"";time.max=retention?"20:59":"";
+    clock.firstElementChild.textContent=retention?"التوقيت في القاهرة (٩ ص إلى قبل ٩ م)":"الساعة بتوقيت القاهرة";
+    const key=mode+":"+days.value;
+    if(key!==lastKey){generation++;counts.replaceChildren();lastKey=key}
+    area.hidden=!geo||!active.length;missing.hidden=!geo||!!active.length;
+    interval.hidden=!period;clock.hidden=geo;
+    interval.firstElementChild.textContent=retention?"عدد الأيام بعد آخر زيارة":mode==="hybrid"?"أقل مدة بين إشعارين بالأيام":"كل كام يوم؟";
+    for(const [el,enabled] of [[branch,geo],[radius,geo],[days,period],[time,!geo]]){
+     el.disabled=!enabled;el.required=enabled;
+    }
+    titlePreview.textContent=title.value.trim()||"عنوان الإشعار";
+    bodyPreview.textContent=message.value.trim()||"رسالتك هتظهر هنا أثناء الكتابة.";
+    counter.textContent=fmt(message.value.length)+" / ٢٤٠ حرف";
+    rule.textContent=[branch,radius,days,time].every(el=>el.disabled||el.validity.valid)?explain(values()):"كمّل إعدادات الإشعار لمعاينة توقيت وصوله.";
+   }
+   const fields=node("div",{},presets),grid=node("div",{className:"nt-grid"},fields,node("div",{},preview,audience));
+   const f=form(fields,[field("عنوان الإشعار",title),field("نص الرسالة",message),area,missing,
+    node("div",{className:"nt-fields"},interval,clock)],"حفظ المسودة",async()=>{
+    const content=values();
+    if(!content.title||!content.message)throw Error("اكتب عنوان الإشعار ونص الرسالة.");
+    if(geoMode()&&!content.branch_id)throw Error("اختار فرع نشط.");
+    await mutate(async()=>{
+     const revision=crypto.randomUUID();
+     presets.inert=choices.inert=true;
+     try{
+      const write=existing?table().update({...content,revision}).eq("id",id).eq("store_id",store.id).eq("revision",existing.revision)
+       :table().insert({...content,revision,id,store_id:store.id});
+      const {data,error}=await write.select(columns).maybeSingle();
+      if(!alive())return;
+      if(error||!data)throw Error("تعذر تأكيد الحفظ. حدّث المسودات وراجع حالة الفرع قبل إعادة المحاولة.");
+      if(existing)records.splice(records.indexOf(existing),1,data);else records.unshift(data);
+      feedback.textContent="اتحفظت المسودة في المتجر. لم يُرسل أي إشعار.";
+      editor.replaceChildren();renderList();feedback.scrollIntoView({block:"nearest"});
+     }finally{presets.inert=choices.inert=false}
+    });
+   });
+   f.addEventListener("input",update);f.addEventListener("change",update);
+   editor.append(node("div",{className:"wc-heading"},node("strong",{text:existing?"تعديل المسودة":"مسودة جديدة"}),
+    button("إغلاق",()=>{if(!busy)editor.replaceChildren()})),choices,grid);
+   update();if(scroll)editor.scrollIntoView({block:"nearest"});
+  }
+  renderList();if(!records.length)openEditor(null,false);
  },
  async branches(host,call,store,reload){
   const {data:branches,error}=await sb.from("store_branches").select("id,code,name,address,is_active").eq("store_id",store.id).order("name").limit(1000);
@@ -264,14 +824,46 @@ const views={
   form(host,[field("من تاريخ",start),field("حتى تاريخ (شامل)",end)],"عرض التقرير",report);host.append(result);await report();
  },
  async transactions(host,call){
-  host.replaceChildren(node("h3",{text:"المعاملات"}),notice("إلغاء الفاتورة الكاملة يعكس نقاطها ورصيد Cashback المكتسب منها، إذا كان الرصيد كافيًا. لا ينفذ رد الأموال في نظام الدفع. الحالات المرتبطة بمكافآت أخرى تحتاج مراجعة."));
+  host.replaceChildren(node("h3",{text:"المعاملات"}),notice("ألغِ الإيصال الموثق في نظام البيع أولًا. إلغاء الفاتورة هنا يعكس النقاط ورصيد الخصم المكتسب والختم المرتبط بها، ويعيد رصيد الخصم المستخدم عند استيفاء الشروط. استرداد الأموال يتم خارج Velora."));
+  const outcome=(d,title)=>node("div",{className:"notice",role:"status",text:[
+   d.replayed?"تمت التسوية من قبل دون تغيير إضافي":title,
+   "النقاط المعكوسة "+fmt(d.points_reversed),"رصيد الخصم المعكوس "+fmt(d.cashback_reversed),
+   "الأختام المعكوسة "+fmt(d.stamps_reversed),"رصيد الخصم المسترد "+fmt(d.cashback_refunded)
+  ].join(" · ")});
+  const standalone=node("details",{},node("summary",{text:"تسوية ختم أو خصم بدون فاتورة بيع"}),
+   notice("لإيصال مُلغى من مصدره، بدون عملية بيع مسجلة في Velora. لو له فاتورة بيع، استخدم زر إلغاء بجانبها."));
+  const code=input("text",{required:true,dir:"ltr",placeholder:"VL-…",autocomplete:"off",spellcheck:false,maxLength:64});
+  const explanation=input("text",{required:true,minLength:3,maxLength:200,autocomplete:"off"});
+  const settlement=node("div");
+  form(standalone,[field("رمز التحقق من الإيصال",code),field("سبب التسوية",explanation)],"مراجعة التسوية",async()=>{
+   settlement.replaceChildren();
+   const verification_code=code.value.trim().toUpperCase(),reason=explanation.value.trim();
+   if(!/^VL-[A-F0-9]{32}$/.test(verification_code))throw Error("أدخل رمز VL- كاملًا كما يظهر على الإيصال.");
+   if(reason.length<3||/VL-[A-F0-9]{32}/i.test(reason))throw Error("اكتب سببًا من ٣ أحرف على الأقل دون رمز الإيصال.");
+   if(!confirm("هل تؤكد عكس الختم وإعادة رصيد الخصم المستخدم حسب سجل الإيصال المنتهي بـ "+verification_code.slice(-6)+"؟"))return;
+   const d=await call("cancel-sale-transaction",{verification_code,reason});
+   code.value=explanation.value="";
+   settlement.replaceChildren(outcome(d,"تمت تسوية الإيصال"));
+  });
+  standalone.append(settlement);
+  host.append(standalone);
   const result=node("div"),detail=node("div"),status=select([["","كل الحالات"],["completed","مكتملة"],["pending","معلقة"],["cancelled","ملغاة"]],"");
   let revision=0;
   const load=async(page=1)=>{const v=++revision;detail.replaceChildren();const d=await call("list-transactions",{page,limit:20,...(status.value?{status:status.value}:{})});if(v!==revision)return;
-  result.replaceChildren(table(["الفاتورة","العميل","الفرع","القيمة","النقاط","الحالة","التاريخ","الإجراء"],(d.transactions||[]).map(r=>[r.reference_number,r.customers?.full_name||r.customer_id,r.store_branches?.name||"بدون فرع",fmt(r.amount),fmt(r.points_earned),statusText(r.status),date(r.created_at),r.status==="completed"?button("إلغاء",()=>review(r,page,v)):"—"])));pagination(result,d.pagination,load)};
-  function review(r,page,v){if(v!==revision)return;detail.replaceChildren(node("h3",{text:"مراجعة إلغاء الفاتورة"}),notice("رقم الإيصال: "+r.reference_number+" · القيمة: "+fmt(r.amount)+" · النقاط المكتسبة: "+fmt(r.points_earned)));
-    const reason=input("text",{required:true,minLength:3,maxLength:200,placeholder:"سبب الإلغاء أو المرتجع"});
-    form(detail,[field("سبب الإلغاء",reason)],"تأكيد الإلغاء الكامل",async()=>{if(v!==revision)throw Error("حدّث قائمة المعاملات أولًا.");if(!confirm("هل تؤكد إلغاء الفاتورة بالكامل؟ لا يمكن التراجع عن هذا الإجراء من الواجهة."))return;const d=await call("cancel-sale-transaction",{transaction_id:r.id,reason:reason.value.trim()});await load(page);detail.replaceChildren(notice("تم تأكيد إلغاء الفاتورة · النقاط المعكوسة: "+fmt(d.points_reversed)+" · رصيد الخصم المعكوس: "+d.cashback_reversed));});
+  result.replaceChildren(table(["الفاتورة","العميل","الفرع","القيمة","النقاط","الحالة","التاريخ","الإجراء"],(d.transactions||[]).map(r=>[receiptLabel(r.reference_number),r.customers?.full_name||r.customer_id,r.store_branches?.name||"بدون فرع",fmt(r.amount),fmt(r.points_earned),statusText(r.status),date(r.created_at),r.status==="completed"?button("إلغاء",()=>review(r,page,v)):"—"])));pagination(result,d.pagination,load)};
+  function review(r,page,v){if(v!==revision)return;detail.replaceChildren(node("h3",{text:"مراجعة إلغاء الفاتورة"}),notice("رقم الإيصال: "+receiptLabel(r.reference_number)+" · القيمة: "+fmt(r.amount)+" · النقاط المكتسبة: "+fmt(r.points_earned)));
+    const reason=input("text",{required:true,minLength:3,maxLength:200,placeholder:"سبب الإلغاء أو المرتجع",autocomplete:"off"});
+    form(detail,[field("سبب الإلغاء",reason)],"تأكيد الإلغاء الكامل",async()=>{
+     if(v!==revision)throw Error("حدّث قائمة المعاملات أولًا.");
+     if(reason.value.trim().length<3||/VL-[A-F0-9]{32}/i.test(reason.value))throw Error("اكتب سببًا من ٣ أحرف على الأقل دون رمز الإيصال.");
+     if(!confirm("هل تؤكد إلغاء الفاتورة بالكامل؟ لا يمكن التراجع عن هذا الإجراء من الواجهة."))return;
+     const d=await call("cancel-sale-transaction",{transaction_id:r.id,reason:reason.value.trim()});
+     if(v!==revision)return;
+     const message=outcome(d,"تم تأكيد إلغاء الفاتورة");
+     const refresh=load(page);
+     detail.replaceChildren(message);
+     try{await refresh}catch{if(message.isConnected){result.replaceChildren();detail.append(notice("تعذر تحديث السجل بعد الإلغاء. أعد عرض المعاملات."));}}
+    });
     detail.append(button("رجوع",()=>detail.replaceChildren()));
   }
   host.append(node("div",{className:"toolbar"},status,button("عرض",()=>load())),result,detail);await load();
@@ -307,7 +899,7 @@ const views={
     node("div",{className:"stats"},kpi("إجمالي المبيعات",fmtMoney(x.sales,c),change(x.sales,p.sales)),kpi("الفواتير المكتملة",fmt(x.transactions),change(x.transactions,p.transactions)),kpi("متوسط الفاتورة",fmtMoney(x.average_invoice,c),change(x.average_invoice,p.average_invoice)),kpi("النقاط المكتسبة",fmt(x.points_earned),change(x.points_earned,p.points_earned)),kpi("عملاء اشتروا",fmt(buyers),change(buyers,p.purchasing_customers)),kpi("العملاء المتكررون",fmt(repeat),buyers?Math.round(repeat/buyers*100)+"% من عملاء الفترة":"لا توجد مشتريات"),kpi("الفواتير الملغاة",fmt(d.cancelled_transactions),"مستبعدة من المبيعات")),
     chart(d.daily,c),node("h3",{text:"تفاصيل المبيعات"}),table(["اليوم","الفواتير المكتملة","المبيعات","النقاط"],d.daily.map(r=>[r.day,fmt(r.transactions),fmtMoney(r.sales,c),fmt(r.points)])),
     node("h3",{text:"إحصائيات النشاط بالكامل"}),notice("هذه الإحصائيات تشمل جميع الفروع حتى عند تصفية تقرير المبيعات لفرع واحد."),
-    node("div",{className:"stats"},metric("عملاء جدد خلال الفترة",w.new_customers),metric("عملاء نشطون الآن",w.active_customers),metric("استردادات مكتملة",w.redemptions.completed),metric("نقاط مستبدلة",w.redemptions.points_spent),metric("استردادات ملغاة",w.redemptions.cancelled),metric("أختام مكتسبة",w.stamps.earned),metric("مكافآت الأختام المستبدلة",w.stamps.redeemed)),
+    node("div",{className:"stats"},metric("عملاء جدد خلال الفترة",w.new_customers),metric("عملاء نشطون الآن",w.active_customers),metric("استردادات مكتملة",w.redemptions.completed),metric("نقاط مستبدلة",w.redemptions.points_spent),metric("استردادات ملغاة",w.redemptions.cancelled),metric("أختام مكتسبة قبل التسويات",w.stamps.earned),metric("أختام معكوسة خلال الفترة",w.stamps.reversed),metric("مكافآت الأختام المستبدلة",w.stamps.redeemed)),
     notice("تُحسب المبيعات من الفواتير المسجلة في Velora فقط، وليست إجمالي مبيعات نظام المحاسبة الخارجي. المقارنة مع فترة سابقة مساوية في عدد الأيام. العملاء المتكررون لديهم فاتورتان مكتملتان أو أكثر خلال الفترة."));
   }
   async function load(){
@@ -339,10 +931,13 @@ const views={
  },
  async branding(host,call,store,reload){
   const [d,mode]=await Promise.all([call("card-branding",{action:"get"}),call("stamp-loyalty",{action:"state"})]),b=d.branding||{};
-  host.replaceChildren(node("h3",{text:"هوية كارت الولاء"}),notice("خصص كارت النشاط بدون تغيير أرصدة العملاء أو قواعد الولاء. التعديلات تظهر عند فتح الكارت من جديد. ارفع اللوجو والغلاف من جهازك أو استخدم رابط HTTPS. الصور عامة لعرضها على كروت العملاء؛ لا ترفع بيانات شخصية أو ملفات سرية."));
+  host.replaceChildren(node("div",{className:"v-studio-heading"},node("div",{},node("small",{text:"CARD STUDIO"}),node("h3",{text:"صمّم كارت الولاء"})),node("span",{className:"v-studio-store",text:store.name})),notice("خصص كارت النشاط بدون تغيير أرصدة العملاء أو قواعد الولاء. التعديلات تظهر عند فتح الكارت من جديد. ارفع اللوجو والغلاف من جهازك أو استخدم رابط HTTPS. الصور عامة لعرضها على كروت العملاء؛ لا ترفع بيانات شخصية أو ملفات سرية."));
   const title=input("text",{maxLength:80,value:b.program_title||"",placeholder:"Coffee Club"}),logo=input("url",{maxLength:2048,value:b.logo_url||"",placeholder:"https://.../logo.png"}),cover=input("url",{maxLength:2048,value:b.cover_url||"",placeholder:"https://.../cover.jpg"}),bg=input("color",{value:b.background_color||"#18382f"}),fg=input("color",{value:b.text_color||"#ffffff"}),accent=input("color",{value:b.accent_color||"#e8bd71"}),reward=input("text",{maxLength:180,value:b.reward_text||"",placeholder:"رسالة للعميل عن المكافآت"}),layout=select([["classic","كلاسيكي"],["cover","غلاف مصور"]],b.layout||"classic"),pointValue=input("number",{min:"0.000001",max:"1000",step:"0.000001",value:b.points_value_egp_per_point??"",placeholder:"0.10"});
+  const marks={check:"✓",star:"★",heart:"♥",coffee:"☕"};
+  const stampMark=select([["check","✓ علامة صح"],["star","★ نجمة"],["heart","♥ قلب"],["coffee","☕ فنجان"]],Object.hasOwn(marks,b.stamp_mark)?b.stamp_mark:"check");
+  stampMark.id="brandingStampMark";stampMark.disabled=!mode.enabled;
   const photo=node("img",{className:"v-preview-cover",alt:"غلاف الكارت",hidden:true}),
-   coverFallback=node("div",{className:"v-preview-cover-fallback",text:"✦"}),
+   coverFallback=node("div",{className:"v-preview-cover-fallback",text:(Array.from(store.name||"V")[0]||"V").toLocaleUpperCase()}),
    brandImg=node("img",{className:"v-preview-logo",alt:"لوجو النشاط",hidden:true}),
    logoFallback=node("div",{className:"v-preview-logo-fallback",text:Array.from(store.name||"V")[0]||"V"}),
    name=node("strong",{text:store.name}),program=node("div",{className:"v-preview-program"}),
@@ -350,6 +945,9 @@ const views={
    progressLabel=node("span",{text:"PROGRESS"}),progress=node("strong",{text:"250 نقطة"}),
    valueCol=node("div",{className:"v-preview-summary-cell"},node("span",{text:"VALUE"})),
    value=node("strong",{text:"حسب مكافآت المتجر"}),rewardSummary=node("strong",{text:"اسأل المتجر عن الاستبدال"}),
+   stampLabel=node("strong"),stampBar=node("progress",{max:1,value:0}),
+   stampMarks=node("div",{className:"v-studio-stamp-marks",hidden:true}),
+   stampSummary=node("div",{className:"v-preview-stamps",hidden:true},stampLabel,stampMarks,stampBar),
    message=node("div",{className:"v-preview-marketing"}),
    qr=node("div",{className:"v-preview-qr"},node("div",{className:"v-preview-qr-pattern",text:"QR"}),node("small",{text:"معاينة فقط — الرمز الحقيقي يظهر على كارت العميل"})),
    sample=node("div",{className:"v-brand-preview v-wallet-preview"},
@@ -361,40 +959,95 @@ const views={
      node("div",{className:"v-preview-summary-cell"},progressLabel,progress),
      valueCol,
      node("div",{className:"v-preview-summary-cell"},node("span",{text:"REWARD"}),rewardSummary)),
-    message,qr);
+    message,stampSummary,qr);
+  stampBar.setAttribute("aria-label","تقدم الأختام التجريبي");
   valueCol.append(value);
-  function image(el,value){el.hidden=true;el.removeAttribute("src");const fallback=el===brandImg?logoFallback:coverFallback;fallback.hidden=false;try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||u.hash)return;el.referrerPolicy="no-referrer";el.onload=()=>{el.hidden=false;fallback.hidden=true};el.onerror=()=>{el.hidden=true;fallback.hidden=false};el.src=u.href}catch(_){}}
+  const imageVersions=new WeakMap();
+  function image(el,value){
+   const revision=(imageVersions.get(el)||0)+1;imageVersions.set(el,revision);
+   el.hidden=true;el.removeAttribute("src");const fallback=el===brandImg?logoFallback:coverFallback;fallback.hidden=false;
+   try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||u.hash)return;
+    const probe=new Image();probe.referrerPolicy="no-referrer";
+    probe.onload=()=>{if(imageVersions.get(el)!==revision||!host.isConnected)return;el.referrerPolicy="no-referrer";el.src=u.href;el.hidden=false;fallback.hidden=true};
+    probe.onerror=()=>{if(imageVersions.get(el)===revision&&host.isConnected){el.hidden=true;fallback.hidden=false}};
+    probe.src=u.href;
+   }catch(_){}
+  }
   const luminance=hex=>{const rgb=hex.match(/[a-f0-9]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]};
-  const contrast=node("div",{className:"notice"});
+  const contrast=node("div",{className:"notice",role:"status"});
+  const draftStatus=node("p",{className:"v-studio-status",role:"status",id:"brandingDraftStatus"});
+  const snapshot=()=>[title.value.trim(),logo.value.trim(),cover.value.trim(),bg.value,fg.value,accent.value,reward.value.trim(),layout.value,pointValue.value.trim(),stampMark.value];
+  const initial=JSON.stringify(snapshot());
+  function syncDraft(){const changed=JSON.stringify(snapshot())!==initial;draftStatus.textContent=changed?"تعديلات غير محفوظة — تظهر في المعاينة فقط.":"التصميم مطابق للإعدادات المحفوظة.";draftStatus.dataset.dirty=String(changed);}
+  const step=(number,label)=>node("h3",{className:"v-studio-step"},node("span",{text:number}),label);
+  const palettes=node("div",{className:"v-palette-grid"}),savedColors=[bg.value,fg.value,accent.value];
+  const improveContrast=button("اختيار لون نص أوضح",()=>{
+   fg.value=luminance(bg.value)>.179?"#000000":"#ffffff";
+   sync();fg.focus();
+  });
+  const themes=[
+   ["زمرد","#123d35","#fffaf1","#edc785"],["إسبريسو","#38251f","#fff4df","#eda86c"],
+   ["نيلي","#202657","#f6f5ff","#b5bcff"],["ورد","#fbe3ea","#541a38","#9e285d"],
+   ["فحم","#191d24","#f8fafc","#adf359"],["رمل","#f6eddb","#34281d","#835120"]
+  ];
+  for(const [label,back,ink,highlight] of themes){
+   const choice=button(label,()=>{bg.value=back;fg.value=ink;accent.value=highlight;sync()});
+   choice.className="";choice.style.background=back;choice.style.color=ink;
+   const dot=node("span");dot.style.background=highlight;choice.prepend(dot);palettes.append(choice);
+  }
   function sync(){
-   sample.style.background=bg.value;sample.style.color=fg.value;sample.style.borderColor=accent.value;
+   themes.forEach((colors,i)=>palettes.children[i].setAttribute("aria-pressed",String(colors.slice(1).join() === [bg.value,fg.value,accent.value].join())));
+   const lowContrast=(Math.max(luminance(bg.value),luminance(fg.value))+.05)/(Math.min(luminance(bg.value),luminance(fg.value))+.05)<4.5;
+   const visibleInk=lowContrast?(luminance(bg.value)>.179?"#000000":"#ffffff"):fg.value;
+   sample.style.background=bg.value;sample.style.color=visibleInk;sample.style.borderColor=accent.value;
    sample.style.setProperty("--preview-accent",accent.value);
-   sample.style.setProperty("--preview-ink",fg.value);
+   sample.style.setProperty("--preview-accent-ink",luminance(accent.value)>.179?"#000000":"#ffffff");
+   sample.style.setProperty("--preview-ink",visibleInk);
    sample.style.setProperty("--preview-bg",bg.value);
    program.textContent=title.value||"LOYALTY MEMBER CARD";message.textContent=reward.value;
    const stampsOnly=!!mode.enabled&&!mode.points_enabled,hybrid=!!mode.enabled&&!!mode.points_enabled;
-   const goal=Number(mode.stamps_required)||8;
-   counterLabel.textContent=stampsOnly?"STAMPS":"POINTS";counter.textContent=stampsOnly?"3":"250";
-   progressLabel.textContent="PROGRESS";progress.textContent=stampsOnly?"3 / "+goal+" ختم":"250 نقطة";
+   const goal=Number(mode.stamps_required);
+   const validGoal=Number.isInteger(goal)&&goal>=2&&goal<=100;
+   const count=validGoal?Math.min(3,goal-1):0;
+   const stampText=validGoal?count+" / "+goal+" ختم":"راجع إعدادات الأختام";
+   counterLabel.textContent=stampsOnly?"STAMPS":"POINTS";counter.textContent=stampsOnly?(validGoal?String(count):"—"):"250";
+   progressLabel.textContent="PROGRESS";progress.textContent=stampsOnly?stampText:"250 نقطة";
+   stampSummary.hidden=!mode.enabled;stampBar.hidden=!validGoal;
+   stampMarks.hidden=!mode.enabled||!validGoal||goal>12;
+   stampMarks.replaceChildren();
+   if(!stampMarks.hidden)for(let i=0;i<goal;i++)stampMarks.append(node("span",{className:i<count?"earned":"",text:i<count?marks[stampMark.value]:i===goal-1?"★":"·"}));
+   stampMarks.setAttribute("aria-label",stampText);
+   if(validGoal){stampBar.max=goal;stampBar.value=count}
+   stampLabel.textContent=validGoal?(hybrid?stampText+" · ":"")+"باقي "+(goal-count)+" للحصول على "+(mode.reward_name||"مكافأة المتجر"):stampText;
    valueCol.hidden=stampsOnly;
    const rate=Number(pointValue.value);
    value.textContent=pointValue.value&&Number.isFinite(rate)&&rate>0&&rate<=1000?
     "≈ "+(Math.floor(250*rate*100+1e-8)/100).toFixed(2)+" ج.م":"حسب مكافآت المتجر";
-   rewardSummary.textContent=stampsOnly?"مكافأة بعد "+goal+" ختم":hybrid?"نقاط وأختام":reward.value||"مكافآت المتجر";
-   const a=luminance(bg.value),c=luminance(fg.value);
-   contrast.textContent=(Math.max(a,c)+.05)/(Math.min(a,c)+.05)<4.5?
-    "تنبيه: لون النص قريب من الخلفية. اختار تباين أقوى.":"تباين النص والخلفية مناسب للقراءة.";
+   rewardSummary.textContent=stampsOnly?(validGoal?"مكافأة بعد "+goal+" ختم":stampText):hybrid?"نقاط وأختام":reward.value||"مكافآت المتجر";
+   improveContrast.hidden=!lowContrast;
+   contrast.textContent=lowContrast?
+    "تنبيه: المعاينة تستخدم لونًا مقروءًا تلقائيًا مثل كارت العميل. اضغط اختيار لون نص أوضح لتعديل اللون المحفوظ.":"تباين النص والخلفية مناسب للقراءة.";
+   syncDraft();
   }
-  function syncImages(){image(brandImg,logo.value||d.default_logo);image(photo,layout.value==="cover"?cover.value:"");}
-  [title,bg,fg,accent,reward,pointValue].forEach(x=>x.addEventListener("input",sync));[logo,cover,layout].forEach(x=>x.addEventListener("change",syncImages));
+  function syncImages(){image(brandImg,logo.value||d.default_logo);image(photo,layout.value==="cover"?cover.value:"");syncDraft();}
+  [title,bg,fg,accent,reward,pointValue].forEach(x=>x.addEventListener("input",sync));stampMark.addEventListener("change",sync);[logo,cover,layout].forEach(x=>x.addEventListener("change",syncImages));[logo,cover].forEach(x=>x.addEventListener("input",syncDraft));
   const stampsOnly=!!mode.enabled&&!mode.points_enabled;
   pointValue.disabled=stampsOnly;
   sync();syncImages();
-  const fields=node("div"),preview=node("div",{},node("h3",{text:"معاينة مباشرة"}),sample,contrast,notice("المعاينة بأرقام تجريبية، والـQR غير حقيقي. نوع برنامج النشاط: "+(mode.enabled?(mode.points_enabled?"Hybrid":"Stamps"):"Points")),button("تغيير نظام الولاء",()=>{settingsPane="program";return render("settings")}));
+  const fields=node("div",{className:"v-studio-fields"}),preview=node("div",{className:"v-studio-preview"},node("div",{className:"v-studio-preview-head"},node("h3",{text:"معاينة مباشرة"}),node("small",{text:"DEMO"})),sample,contrast,improveContrast,notice("المعاينة بأرقام تجريبية، والـQR غير حقيقي. نوع برنامج النشاط: "+(mode.enabled?(mode.points_enabled?"Hybrid":"Stamps"):"Points")),button("تغيير نظام الولاء",()=>{settingsPane="program";return render("settings")}));
+  if(/^[a-z0-9][a-z0-9-]{0,99}$/i.test(store.slug||"")){
+   const poster=new URL("registration-qr.html",location.href);poster.searchParams.set("store",store.slug.toLowerCase());poster.searchParams.set("name",store.name);
+   preview.append(node("a",{className:"btn secondary v-studio-poster",href:poster.href,target:"_blank",rel:"noopener noreferrer",text:"فتح QR التسجيل للطباعة"}),notice("بوستر التسجيل العام مستقل عن QR العضوية. احفظ تصميمك أولًا قبل مشاركة الكارت."));
+  }
   host.append(node("div",{className:"v-brand-editor"},fields,preview));
-  let uploading=false;
+  let uploading=false,coverPreparing=false,coverPending=false;
+  async function encodeBrandCanvas(canvas){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.88));
+   if(!blob||!["image/webp","image/png"].includes(blob.type)||blob.size>2097152)throw Error("تعذر ضغط الصورة إلى الحجم المسموح (2 ميجابايت).");
+   return blob;
+  }
   async function prepareBrandImage(file,kind){
-   if(!file||!["image/png","image/jpeg","image/webp"].includes(file.type))throw Error("اختار صورة PNG أو JPG أو WebP.");
+   if(!file||!file.size||!["image/png","image/jpeg","image/webp"].includes(file.type))throw Error("اختار صورة PNG أو JPG أو WebP.");
    if(file.size>10*1024*1024)throw Error("حجم الصورة الأصلية يجب ألا يزيد عن 10 ميجابايت.");
    const bitmap=await createImageBitmap(file);
    try{
@@ -402,33 +1055,142 @@ const views={
     const max=kind==="logo"?600:1600,ratio=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
     const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
     const ctx=canvas.getContext("2d");if(!ctx)throw Error("تعذر تجهيز الصورة.");ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.88));
-    if(!blob||!["image/webp","image/png"].includes(blob.type)||blob.size>2097152)throw Error("تعذر ضغط الصورة إلى الحجم المسموح (2 ميجابايت).");
-    return blob;
+    return await encodeBrandCanvas(canvas);
    }finally{bitmap.close();}
   }
   function uploadField(kind,target){
-   const file=input("file",{accept:"image/png,image/jpeg,image/webp"}),status=node("div",{className:"notice",text:"PNG / JPG / WebP · حتى 10 MB قبل الضغط"});
+   const file=input("file",{accept:"image/png,image/jpeg,image/webp"}),status=node("div",{className:"notice",role:"status",text:"PNG / JPG / WebP · حتى 10 MB قبل الضغط"});
+   const isCover=kind==="cover";
+   const cropCanvas=node("canvas",{width:1300,height:500,className:"v-studio-crop-canvas"});
+   cropCanvas.setAttribute("aria-label","معاينة قص الغلاف قبل الرفع");
+   const x=input("range",{min:0,max:100,value:50}),y=input("range",{min:0,max:100,value:50});
+   x.className="v-crop-x";y.className="v-crop-y";
+   let source=null,revision=0;
+   const discard=button("إلغاء الصورة الجديدة",()=>{if(uploading)return;clearLocal();status.textContent="تم إلغاء الصورة الجديدة؛ الغلاف السابق لم يتغير.";file.focus()});
+   const cropPanel=node("div",{className:"v-studio-crop",hidden:true},
+    node("strong",{text:"ضبط قص الغلاف"}),cropCanvas,
+    notice("معاينة محلية بنسبة 2.6:1. قد يختلف الجزء الظاهر قليلًا حسب مقاس شاشة العميل."),
+    field("موضع القص أفقيًا",x),field("موضع القص رأسيًا",y),
+    button("توسيط الصورة",()=>{x.value=y.value="50";drawCrop()}),discard);
+   function clearLocal(resetPicker=true){
+    revision++;source=null;cropPanel.hidden=true;
+    cropCanvas.getContext("2d")?.clearRect(0,0,cropCanvas.width,cropCanvas.height);
+    if(resetPicker)file.value="";
+    if(isCover){coverPreparing=false;coverPending=false;}
+   }
+   function drawCrop(){
+    if(!source)return;
+    const ratio=cropCanvas.width/cropCanvas.height;
+    const w=Math.min(source.width,source.height*ratio),h=w/ratio;
+    const left=(source.width-w)*Number(x.value)/100,top=(source.height-h)*Number(y.value)/100;
+    x.disabled=uploading||source.width-w<.5;y.disabled=uploading||source.height-h<.5;
+    const ctx=cropCanvas.getContext("2d");if(!ctx)throw Error("تعذر تجهيز معاينة الغلاف.");
+    ctx.clearRect(0,0,cropCanvas.width,cropCanvas.height);ctx.drawImage(source,left,top,w,h,0,0,cropCanvas.width,cropCanvas.height);
+   }
+   if(isCover){
+    [x,y].forEach(control=>control.addEventListener("input",drawCrop));
+    file.addEventListener("change",async()=>{
+     clearLocal(false);const selected=file.files?.[0];if(!selected)return;
+     const ticket=revision;coverPreparing=true;status.textContent="جارٍ تجهيز معاينة الغلاف...";
+     let bitmap;
+     try{
+      if(!selected.size||selected.size>10*1024*1024||!["image/png","image/jpeg","image/webp"].includes(selected.type))throw Error("اختار PNG أو JPG أو WebP سليمة حتى 10 MB.");
+      bitmap=await createImageBitmap(selected);
+      if(ticket!==revision||!host.isConnected||current?.id!==store.id)return;
+      if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>40000000)throw Error("أبعاد الصورة كبيرة جدًا.");
+      const factor=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
+      source=document.createElement("canvas");source.width=Math.max(1,Math.round(bitmap.width*factor));source.height=Math.max(1,Math.round(bitmap.height*factor));
+      const ctx=source.getContext("2d");if(!ctx)throw Error("تعذر تجهيز الصورة.");ctx.drawImage(bitmap,0,0,source.width,source.height);
+      x.value=y.value="50";drawCrop();cropPanel.hidden=false;coverPending=true;
+      status.textContent="اضبط موضع الغلاف ثم اضغط رفع الصورة. التصميم السابق لم يتغير.";
+     }catch(e){if(ticket===revision&&host.isConnected){clearLocal();status.textContent=e.message||"تعذر فتح الصورة. الغلاف السابق محفوظ.";}}
+     finally{bitmap?.close();if(ticket===revision)coverPreparing=false;}
+    });
+   }
    const upload=button("رفع الصورة",async()=>{
-    if(uploading)return;const selected=file.files?.[0];if(!selected)throw Error("اختار الصورة أولًا.");
-    uploading=true;file.disabled=true;target.disabled=true;status.textContent="جارٍ تجهيز الصورة ورفعها...";
+    if(uploading||!host.isConnected||current?.id!==store.id)return;const selected=file.files?.[0];if(!selected){status.textContent="اختار الصورة أولًا.";file.focus();return;}
+    if(isCover&&(coverPreparing||!coverPending||!source)){status.textContent="انتظر تجهيز معاينة الغلاف أو اختر صورة سليمة.";return;}
+    uploading=true;file.disabled=true;target.disabled=true;if(isCover){x.disabled=y.disabled=true;}status.textContent="جارٍ تجهيز الصورة ورفعها...";
     try{
-     const blob=await prepareBrandImage(selected,kind),ext=blob.type==="image/webp"?"webp":"png";
+     const blob=isCover?await encodeBrandCanvas(cropCanvas):await prepareBrandImage(selected,kind),ext=blob.type==="image/webp"?"webp":"png";
+     if(!host.isConnected||current?.id!==store.id)return;
      const objectPath=store.id+"/"+kind+"/"+crypto.randomUUID()+"."+ext;
      const bucket=sb.storage.from("velora-brand-assets");
      const {error}=await bucket.upload(objectPath,blob,{contentType:blob.type,upsert:false,cacheControl:"3600"});
      if(error)throw Error(error.message||"تعذر رفع الصورة.");
      const {data}=bucket.getPublicUrl(objectPath);if(!data?.publicUrl)throw Error("تعذر الحصول على رابط الصورة.");
+     if(!host.isConnected||current?.id!==store.id)return;
      target.value=data.publicUrl;if(kind==="cover")layout.value="cover";
-     syncImages();status.textContent="تم رفع الصورة. اضغط حفظ تصميم الكارت لتطبيقها على العملاء.";file.value="";
-    }catch(e){status.textContent=e.message||"تعذر رفع الصورة.";}finally{uploading=false;file.disabled=false;target.disabled=false;}
+     syncImages();status.textContent="تم رفع الصورة. اضغط حفظ تصميم الكارت لتطبيقها على العملاء.";clearLocal();
+    }catch(e){status.textContent=e.message||"تعذر رفع الصورة.";}finally{uploading=false;file.disabled=false;target.disabled=false;if(isCover&&source)drawCrop();}
    });
-   return node("div",{className:"v-upload-field"},field(kind==="logo"?"رفع اللوجو من الجهاز":"رفع الغلاف من الجهاز",file),upload,status,button("إزالة الصورة من التصميم",()=>{if(uploading)return;target.value="";syncImages();status.textContent="تمت إزالة الرابط من المعاينة. احفظ التصميم لتطبيق التعديل."}));
+   return node("div",{className:"v-upload-field"+(isCover?" v-cover-upload":"")},field(kind==="logo"?"رفع اللوجو من الجهاز":"رفع الغلاف من الجهاز",file),isCover?cropPanel:null,upload,status,button("إزالة الصورة من التصميم",()=>{if(uploading)return;clearLocal();target.value="";syncImages();status.textContent="تمت إزالة الرابط من المعاينة. احفظ التصميم لتطبيق التعديل."}));
   }
-  form(fields,[field("اسم برنامج الولاء",title),uploadField("logo",logo),field("أو رابط اللوجو (اختياري)",logo),field("شكل الكارت",layout),uploadField("cover",cover),field("أو رابط الغلاف (اختياري)",cover),node("div",{className:"v-brand-colors"},field("الخلفية",bg),field("النص",fg),field("اللون المميز",accent)),field("رسالة المكافأة (اختياري)",reward),field("قيمة كل نقطة بالجنيه المصري عند الاستبدال (اختياري)",pointValue),notice(stampsOnly?"نظام النشاط الحالي أختام فقط؛ قيمة النقطة مخفية ومقفولة في المعاينة. القيمة القديمة محفوظة لو رجعت لنظام نقاط لاحقًا.":"مثال: 0.10 جنيه لكل نقطة يعني 500 نقطة قيمتها المرجعية 50 جنيه. ده عرض لقيمة المكافآت فقط، مش رصيد نقدي أو خصم تلقائي. اتركها فارغة لو مفيش اتفاق على التحويل.")],"حفظ تصميم الكارت",async()=>{if(uploading)throw Error("انتظر انتهاء رفع الصورة أولًا.");if(!confirm("تطبيق التصميم على كروت هذا النشاط فقط؟"))return;await call("card-branding",{action:"save",program_title:title.value.trim(),logo_url:logo.value.trim(),cover_url:cover.value.trim(),background_color:bg.value,text_color:fg.value,accent_color:accent.value,reward_text:reward.value.trim(),layout:layout.value,value_per_point:pointValue.value.trim()===""?null:pointValue.value.trim()});await reload()});
-  fields.append(button("استعادة ألوان Velora",()=>{if(uploading)return;bg.value="#18382f";fg.value="#ffffff";accent.value="#e8bd71";title.value="";logo.value="";cover.value="";reward.value="";layout.value="classic";sync();syncImages()}));
+  form(fields,[step("02","هوية النشاط والصور"),field("اسم برنامج الولاء",title),uploadField("logo",logo),field("أو رابط اللوجو (اختياري)",logo),field("شكل الكارت",layout),uploadField("cover",cover),field("أو رابط الغلاف (اختياري)",cover),node("div",{className:"v-brand-colors"},field("الخلفية",bg),field("النص",fg),field("اللون المميز",accent)),step("03","المكافأة وتطبيق التصميم"),field("شكل الختم المكتسب",stampMark),notice(mode.enabled?"شكل الختم للعرض فقط، ولا يغيّر عدد الأختام أو المكافأة.":"فعّل برنامج الأختام من إعدادات الولاء لتخصيص شكل الختم."),field("رسالة المكافأة (اختياري)",reward),field("قيمة كل نقطة بالجنيه المصري عند الاستبدال (اختياري)",pointValue),notice(stampsOnly?"نظام النشاط الحالي أختام فقط؛ قيمة النقطة مخفية ومقفولة في المعاينة. القيمة القديمة محفوظة لو رجعت لنظام نقاط لاحقًا.":"مثال: 0.10 جنيه لكل نقطة يعني 500 نقطة قيمتها المرجعية 50 جنيه. ده عرض لقيمة المكافآت فقط، مش رصيد نقدي أو خصم تلقائي. اتركها فارغة لو مفيش اتفاق على التحويل."),draftStatus],"حفظ تصميم الكارت",async()=>{if(uploading||coverPreparing)throw Error("انتظر انتهاء تجهيز أو رفع الصورة أولًا.");if(coverPending)throw Error("ارفع الغلاف الجديد أو ألغِ اختياره قبل حفظ التصميم.");if(!await confirmDesign())return;if(!host.isConnected||current?.id!==store.id)return;await call("card-branding",{action:"save",program_title:title.value.trim(),logo_url:logo.value.trim(),cover_url:cover.value.trim(),background_color:bg.value,text_color:fg.value,accent_color:accent.value,reward_text:reward.value.trim(),layout:layout.value,value_per_point:pointValue.value.trim()===""?null:pointValue.value.trim(),stamp_mark:stampMark.value});await reload()});
+  fields.prepend(step("01","اختار ألوان البراند"),notice("اختار مجموعة أو عدّل كل لون بنفسك. اللوجو والغلاف والمكافآت هيفضلوا زي ما هم لحد ما تغيّرهم."),palettes,
+   button("رجوع للألوان المحفوظة",()=>{[bg.value,fg.value,accent.value]=savedColors;sync()}));
+  function confirmDesign(){
+   return new Promise(resolve=>{
+    const dialog=node("dialog",{className:"v-confirm-dialog v-studio-dialog"});
+    dialog.setAttribute("aria-labelledby","brandConfirmTitle");dialog.setAttribute("aria-describedby","brandConfirmDesc");
+    const cancel=node("button",{type:"button",text:"رجوع",autofocus:true}),apply=node("button",{type:"button",text:"تطبيق التصميم"});
+    const actions=node("div",{className:"v-confirm-actions"},cancel,apply);
+    dialog.append(node("h2",{id:"brandConfirmTitle",text:"تطبيق التصميم؟"}),node("p",{id:"brandConfirmDesc",text:"سيتم تحديث كروت نشاط "+store.name+" فقط. الأرصدة وقواعد الولاء لن تتغير."}),actions);
+    let settled=false;const observer=new MutationObserver(()=>{if(!host.isConnected)finish(false)});
+    function finish(yes){if(settled)return;settled=true;observer.disconnect();if(dialog.open)dialog.close();dialog.remove();resolve(yes&&host.isConnected&&current?.id===store.id);}
+    cancel.addEventListener("click",()=>finish(false));apply.addEventListener("click",()=>finish(true));
+    dialog.addEventListener("cancel",e=>{e.preventDefault();finish(false)});dialog.addEventListener("close",()=>finish(false));
+    host.append(dialog);observer.observe(document.body,{childList:true,subtree:true});dialog.showModal();cancel.focus();
+   });
+  }
+  fields.append(button("استعادة ألوان Velora",()=>{
+   bg.value="#18382f";fg.value="#ffffff";accent.value="#e8bd71";sync();
+  }));
  },
  async settings(root,call,store,reload){
+// Preview only. The existing settings form owns the only persistence path.
+function stampPreview(target,reward,storeName){
+ const root=node("section",{className:"stamp-demo"});
+ const options=node("div",{className:"demo-options"});
+ const marks=node("div",{className:"demo-grid"});
+ marks.setAttribute("aria-hidden","true");
+ const progress=node("progress",{max:1,value:0});
+ progress.setAttribute("aria-label","تقدم الأختام التجريبي");
+ const status=node("div",{role:"status",id:"stampPreviewStatus"});
+ target.setAttribute("aria-describedby",status.id);
+ const add=node("button",{type:"button",className:"demo-add",text:"جرّب ختم"});
+ const reset=node("button",{type:"button",text:"تصفير المعاينة"});
+ const actions=node("div",{className:"demo-actions"},add,reset);
+ let count=0;
+ function draw(){
+  const goal=Number(target.value);
+  const valid=Number.isInteger(goal)&&goal>=2&&goal<=100;
+  target.setAttribute("aria-invalid",String(!valid));
+  for(const b of options.children)b.setAttribute("aria-pressed",String(valid&&Number(b.value)===goal));
+  marks.replaceChildren();marks.hidden=!valid||goal>20;
+  progress.hidden=actions.hidden=!valid;
+  if(!valid){status.textContent="اختار عدد صحيح من ٢ إلى ١٠٠ ختم.";return}
+  count=Math.min(count,goal);
+  if(!marks.hidden)for(let i=1;i<=goal;i++)marks.append(node("span",{className:i<=count?"done":"",text:i<=count?"✓":i===goal?"★":String(i)}));
+  progress.max=goal;progress.value=count;
+  const gift=reward.value.trim()||"المكافأة";
+  status.textContent=count+" / "+goal+" · "+(count===goal?"جاهز للاستبدال: "+gift:"باقي "+(goal-count)+" للحصول على "+gift);
+  add.disabled=count>=goal;reset.disabled=count===0;
+ }
+ for(const goal of [2,5,6,8,10,12,20,50,100]){
+  const option=node("button",{type:"button",value:String(goal),text:String(goal)});
+  option.addEventListener("click",()=>{target.value=String(goal);count=0;draw()});
+  options.append(option);
+ }
+ target.addEventListener("input",()=>{count=0;draw()});
+ reward.addEventListener("input",draw);
+ add.addEventListener("click",()=>{count++;draw()});
+ reset.addEventListener("click",()=>{count=0;draw()});
+ root.append(node("div",{className:"demo-title"},node("strong",{text:storeName}),node("small",{text:"معاينة الأختام"})),
+  options,marks,progress,status,actions,node("small",{text:"التجربة مش بتغيّر رصيد أي عميل. لتطبيق العدد والمكافأة اضغط حفظ نظام الولاء."}));
+ draw();return root;
+}
+
   const tabs=[["program","نظام الولاء"],["join","انضمام العملاء"],["stamps","سجل الأختام"],["tiers","VIP"],["cashback","Cashback"],["referrals","الدعوات"]];
   const active=settingsPane;
   const nav=node("div",{className:"v-settings-tabs",role:"group"});
@@ -441,11 +1203,31 @@ const views={
   try{
    host.replaceChildren();
    if(active==="join"){
-  const regURL=new URL("register.html",location.href);regURL.searchParams.set("store",store.slug);
-  const link=node("a",{href:regURL.href,target:"_blank",rel:"noopener noreferrer",text:"فتح صفحة تسجيل العملاء"});
-  host.append(node("h3",{text:"رابط انضمام العملاء"}),notice("شارك رابط التسجيل الخاص بمتجرك مع العملاء لإنشاء كروت الولاء."),node("div",{className:"toolbar"},link,button("نسخ رابط التسجيل",async()=>{await navigator.clipboard.writeText(regURL.href)})));
-    const poster=new URL("registration-qr.html",location.href);poster.searchParams.set("store",store.slug);poster.searchParams.set("name",store.name);
-    host.append(notice("اعرض رابط الانضمام في نقطة البيع أو شاركه على قنوات النشاط الرسمية."),node("div",{className:"toolbar"},node("a",{href:poster.href,target:"_blank",rel:"noopener noreferrer",className:"btn",text:"فتح QR التسجيل للطباعة"})));return;
+    if(!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(store.slug||"")){
+     host.append(notice("رابط المتجر غير متاح. راجع إعدادات النشاط قبل مشاركة التسجيل."));return;
+    }
+    const slug=store.slug.toLowerCase();
+    const regURL=new URL("register.html",location.href);regURL.searchParams.set("store",slug);
+    const poster=new URL("registration-qr.html",location.href);poster.searchParams.set("store",slug);poster.searchParams.set("name",store.name);
+    const urlField=input("url",{readOnly:true,dir:"ltr",value:regURL.href,id:"enrollmentUrl"});
+    const status=node("p",{role:"status",id:"enrollmentCopyStatus"});
+    const copy=button("نسخ رابط التسجيل",async()=>{
+     try{
+      await navigator.clipboard.writeText(regURL.href);
+      if(host.isConnected)status.textContent="تم نسخ رابط التسجيل الخاص بـ "+store.name;
+     }catch{
+      if(!host.isConnected)return;
+      urlField.focus();urlField.select();
+      status.textContent="النسخ التلقائي مش متاح. انسخ الرابط المحدد يدويًا.";
+     }
+    });
+    host.append(node("h3",{text:"تسجيل عملاء "+store.name}),
+     notice("شارك رابط التسجيل أو اطبع الرمز عند الكاشير. رابط كارت كل عميل خاص بيه ومينفعش يتنشر."),
+     field("رابط التسجيل العام",urlField),
+     node("div",{className:"toolbar"},copy,
+      node("a",{href:regURL.href,target:"_blank",rel:"noopener noreferrer",className:"btn secondary",text:"فتح صفحة تسجيل العملاء"}),
+      node("a",{href:poster.href,target:"_blank",rel:"noopener noreferrer",className:"btn",text:"فتح QR التسجيل للطباعة"})),status);
+    return;
    }
    if(active==="program"){
     const d=await call("get-loyalty-settings"),p=d.active_program;
@@ -455,7 +1237,7 @@ const views={
   const modeOptions=[["points","Points · نقاط","مثال 5Roosters: نقاط حسب قيمة الفاتورة"],["stamps","Stamps · أختام","مثال سليم الحلاق: ختم لكل زيارة مؤهلة يسجلها الكاشير"],["hybrid","Hybrid · مختلط","اختياري: نقاط وأختام لنفس النشاط"]];
   const choices=modeOptions.map(([value,title,description])=>{const radio=input("radio",{name:"loyaltyMode",value,checked:value===selected});return {radio,card:node("label",{className:"v-mode-card"},radio,node("strong",{text:title}),node("small",{text:description}))}});
   const target=input("number",{required:true,min:2,max:100,step:1,value:String(stamp.stamps_required??10)}),reward=input("text",{required:true,minLength:2,maxLength:120,value:stamp.reward_name||""});
-  const stampFields=node("div",{},field("الأختام المطلوبة للمكافأة",target),field("اسم المكافأة",reward));
+  const stampFields=node("div",{},field("الأختام المطلوبة للمكافأة (٢–١٠٠)",target),field("اسم المكافأة",reward),stampPreview(target,reward,store.name));
   const modeInfo=notice("");
   let pointsSettings=null;
   function mode(){return choices.find(x=>x.radio.checked)?.radio.value||"points"}
@@ -473,7 +1255,9 @@ const views={
   }
   choices.forEach(x=>x.radio.addEventListener("change",sync));
   form(host,[node("div",{className:"v-mode-grid",role:"radiogroup","aria-label":"نوع برنامج الولاء"},choices.map(x=>x.card)),modeInfo,stampFields],"حفظ نظام الولاء",async()=>{
-    if(!confirm("تأكيد اختيار "+(mode()==="points"?"النقاط":mode()==="stamps"?"الأختام":"النقاط والأختام")+"؟ يسري التغيير على العمليات القادمة، وتظل الأرصدة القديمة محفوظة. الأختام تحتاج تسجيلًا منفصلًا من الكاشير."))return;
+    if(mode()!=="points"&&!target.checkValidity()){target.focus();throw Error("اختار عدد صحيح من ٢ إلى ١٠٠ ختم.")}
+    if(mode()!=="points"&&reward.value.trim().length<2)throw Error("اكتب اسم مكافأة من حرفين على الأقل.");
+    if(!confirm("تأكيد اختيار "+(mode()==="points"?"النقاط":mode()==="stamps"?"الأختام":"النقاط والأختام")+(mode()==="points"?"":" · "+target.value+" ختم مقابل "+reward.value.trim())+"؟ يسري التغيير على العمليات القادمة، وتظل الأرصدة القديمة محفوظة. الأختام تحتاج تسجيلًا منفصلًا من الكاشير."))return;
     await call("stamp-loyalty",{action:"mode",mode:mode(),stamps_required:Number(target.value),reward_name:reward.value});await reload();
   });
   pointsSettings=node("section",{className:"v-mode-points-settings"});
@@ -493,7 +1277,7 @@ const views={
    if(active==="stamps"){
   host.append(node("h3",{text:"سجل عمليات الأختام"}));
   const stampHistory=node("div");host.append(stampHistory);
-  async function loadStampHistory(page=1){const d=await call("stamp-loyalty",{action:"history",page,limit:20});stampHistory.replaceChildren(table(["التاريخ","العميل","العملية","الأختام","الإيصال أو المكافأة"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.event_type==="earn"?"إضافة":"استبدال",fmt(r.delta),r.reference_number||r.reward_name])));pagination(stampHistory,d.pagination,loadStampHistory)}
+  async function loadStampHistory(page=1){const d=await call("stamp-loyalty",{action:"history",page,limit:20});stampHistory.replaceChildren(table(["التاريخ","العميل","العملية","الأختام","الإيصال أو المكافأة"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.event_type==="earn"?"إضافة":r.event_type==="reverse_earn"?"عكس ختم":r.event_type==="redeem"?"استبدال":"—",fmt(r.delta),receiptLabel(r.reference_number)||r.reward_name])));pagination(stampHistory,d.pagination,loadStampHistory)}
   await loadStampHistory();
     return;
    }
@@ -509,7 +1293,7 @@ const views={
   const cb=await call("cashback-loyalty",{action:"state"}),cbEnabled=input("checkbox",{checked:!!cb.enabled}),cbRate=input("number",{required:true,min:0.01,max:100,step:0.01,value:String(cb.rate??5)});
   form(host,[node("label",{className:"field"},cbEnabled,node("span",{text:"تفعيل اكتساب رصيد الخصم"})),field("نسبة Cashback (%)",cbRate)],"حفظ إعدادات Cashback",async()=>{const rate=Number(cbRate.value);if(!confirm("تأكيد تغيير نسبة رصيد الخصم للمبيعات القادمة؟"))return;await call("cashback-loyalty",{action:"settings",enabled:cbEnabled.checked,rate});await reload()});
   const creditHistory=node("div");host.append(node("h3",{text:"سجل رصيد الخصومات"}),creditHistory);
-  async function loadCreditHistory(page=1){const d=await call("cashback-loyalty",{action:"history",page,limit:20});creditHistory.replaceChildren(table(["التاريخ","العميل","العملية","القيمة","الإيصال"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.kind==="earn"?"اكتساب":r.kind==="reverse_earn"?"عكس اكتساب":"خصم",Number(r.delta).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2}),r.reference_number||"—"])));pagination(creditHistory,d.pagination,loadCreditHistory)}
+  async function loadCreditHistory(page=1){const d=await call("cashback-loyalty",{action:"history",page,limit:20});creditHistory.replaceChildren(table(["التاريخ","العميل","العملية","القيمة","الإيصال"],(d.events||[]).map(r=>[date(r.created_at),r.customer_name,r.kind==="earn"?"اكتساب":r.kind==="reverse_earn"?"عكس اكتساب":r.kind==="reverse_spend"?"استرداد خصم":r.kind==="spend"?"خصم":"—",Number(r.delta).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2}),receiptLabel(r.reference_number)||"—"])));pagination(creditHistory,d.pagination,loadCreditHistory)}
   await loadCreditHistory();
     return;
    }

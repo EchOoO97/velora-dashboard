@@ -45,3 +45,14 @@ test('portable export does not include production credentials or customer record
  assert.ok(!files.includes('.env')&&!files.includes('service-role-key.txt'));
  assert.doesNotMatch(config,/tmxdujzbhbygywxccoye|SUPABASE_SERVICE_ROLE_KEY\s*=\s*['"][^'"]{15,}/i);
 });
+
+test('each shipped Edge service uses the reviewed, exact Supabase JS version',()=>{
+ for(const name of known){
+  const dir=path.join(functionsDir,name);
+  const imports=readdirSync(dir).flatMap(file=>{
+   const source=readFileSync(path.join(dir,file),'utf8');
+   return [...source.matchAll(/['"]([^'"\s]*@supabase\/supabase-js[^'"\s]*)['"]/g)].map(match=>match[1]);
+  });
+  assert.deepEqual(imports,['npm:@supabase/supabase-js@2.121.0'],name+' must use the pinned SDK');
+ }
+});

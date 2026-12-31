@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const source=name=>readFileSync(new URL('../extensions/retention/'+name,import.meta.url),'utf8').replaceAll('\r\n','\n');
+const model=source('simulation.mjs').replace('export function simulateReturns','function simulateReturns');
+const html=source('demo.html.in').replace('/* SIMULATOR */',()=>model);
+const digest=tag=>"'sha256-"+createHash('sha256').update(html.split('<'+tag+'>')[1].split('</'+tag+'>')[0]).digest('base64')+"'";
+assert.doesNotMatch(html,/https?:|localStorage|sessionStorage|\bfetch\s*\(|serviceWorker|Notification\s*\(/);
+const policy="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; style-src "+digest('style')+"; script-src "+digest('script');
+process.stdout.write(html.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'">'));

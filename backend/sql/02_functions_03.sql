@@ -8,15 +8,16 @@ CREATE OR REPLACE FUNCTION public.redeem_reward_once(p_store_id uuid, p_customer
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE v_prior record; v_result jsonb; v_balance bigint;
+DECLARE access_ctx jsonb; v_prior record; v_result jsonb; v_balance bigint;
 BEGIN
  IF p_request_id IS NULL THEN RAISE EXCEPTION 'Request ID required' USING ERRCODE='22023'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_members sm JOIN public.stores s ON s.id=sm.store_id WHERE sm.store_id=p_store_id AND sm.user_id=p_actor_id AND sm.status='active' AND sm.role IN ('owner','admin','cashier') AND s.status='active') THEN
-  RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';
- END IF;
+ access_ctx:=public.require_pos_access(p_store_id,p_actor_id,true);
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_store_id::text||':'||p_request_id::text,0));
- SELECT id,customer_id,reward_id,requested_by,points_spent,status INTO v_prior FROM public.redemptions WHERE store_id=p_store_id AND request_id=p_request_id;
+ SELECT id,assigned_branch_id,customer_id,reward_id,requested_by,points_spent,status INTO v_prior FROM public.redemptions WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
+  IF access_ctx->>'role'='cashier' AND v_prior.assigned_branch_id IS DISTINCT FROM (access_ctx->>'assigned_branch_id')::uuid THEN
+   RAISE EXCEPTION 'Access denied: branch changed' USING ERRCODE='42501';
+  END IF;
   IF v_prior.customer_id IS DISTINCT FROM p_customer_id OR v_prior.reward_id IS DISTINCT FROM p_reward_id OR v_prior.requested_by IS DISTINCT FROM p_actor_id THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023'; END IF;
   IF v_prior.status<>'completed' THEN RAISE EXCEPTION 'Original redemption no longer completed' USING ERRCODE='22023'; END IF;
   SELECT points_balance INTO v_balance FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id;
@@ -125,14 +126,26 @@ CREATE OR REPLACE FUNCTION public.resolve_pending_sale(p_store_id uuid, p_actor_
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE prev velora_private.sale_requests%ROWTYPE; t public.transactions%ROWTYPE; closed_actor uuid; bal bigint;
+DECLARE prev velora_private.sale_requests%ROWTYPE; t public.transactions%ROWTYPE; closed_actor uuid; bal bigint; actor_role text;
 BEGIN
  IF p_request_id IS NULL OR p_close IS NULL THEN RAISE EXCEPTION 'Invalid request' USING ERRCODE='22023';END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin','cashier') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
+ -- Even an unrecorded or previously closed request requires active POS access.
+ actor_role:=public.require_pos_access(p_store_id,p_actor_id,true)->>'role';
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':sale:'||p_request_id::text,0));
  SELECT * INTO prev FROM velora_private.sale_requests WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
  IF prev.actor_id IS DISTINCT FROM p_actor_id THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
+ -- set_cashier_branch locks the same membership before updating the assignment.
+ IF actor_role='cashier' THEN
+   IF EXISTS (SELECT 1 FROM public.store_cashier_branches
+              WHERE store_id=p_store_id AND user_id=p_actor_id AND branch_id IS DISTINCT FROM prev.branch_id)
+   THEN RAISE EXCEPTION 'Access denied: assigned branch required' USING ERRCODE='42501'; END IF;
+   IF prev.branch_id IS NOT NULL THEN
+     PERFORM 1 FROM public.store_branches
+     WHERE id=prev.branch_id AND store_id=p_store_id AND is_active FOR SHARE;
+     IF NOT FOUND THEN RAISE EXCEPTION 'Access denied: branch unavailable' USING ERRCODE='42501'; END IF;
+   END IF;
+ END IF;
  SELECT * INTO STRICT t FROM public.transactions WHERE id=prev.transaction_id AND store_id=p_store_id;
  SELECT points_balance INTO bal FROM public.customers WHERE id=prev.customer_id AND store_id=p_store_id AND status='active';
  RETURN jsonb_build_object('success',true,'state','recorded','transaction_id',t.id,'status',t.status,'reference_number',t.reference_number,'amount',t.amount,'points_earned',t.points_earned,'customer_id',t.customer_id,'new_balance',bal);
@@ -348,23 +361,28 @@ CREATE OR REPLACE FUNCTION public.spend_cashback(p_store_id uuid, p_actor_id uui
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE bal numeric; prior velora_private.cashback_events%ROWTYPE; ref text; eventid uuid;
+DECLARE access_ctx jsonb; bal numeric; prior velora_private.cashback_events%ROWTYPE; ref text; eventid uuid;
 BEGIN
  IF p_request_id IS NULL OR p_amount IS NULL OR p_amount<=0 OR p_amount>100000000 OR p_amount<>round(p_amount,2) OR p_reference_number IS NULL OR length(btrim(p_reference_number)) NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'Invalid credit request' USING ERRCODE='22023';END IF;
+ access_ctx:=public.require_pos_access(p_store_id,p_actor_id,true);
  PERFORM public.get_cashback_state(p_store_id,p_actor_id,p_customer_id);
- ref:=upper(btrim(p_reference_number));
+ ref:=upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
  PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':cashback:'||p_request_id::text,0));
  PERFORM 1 FROM public.customers WHERE id=p_customer_id AND store_id=p_store_id AND status='active' FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Customer not found or blocked' USING ERRCODE='P0002';END IF;
  SELECT coalesce(sum(delta),0) INTO bal FROM velora_private.cashback_events WHERE store_id=p_store_id AND customer_id=p_customer_id;
  SELECT * INTO prior FROM velora_private.cashback_events WHERE store_id=p_store_id AND request_id=p_request_id;
  IF FOUND THEN
+  IF access_ctx->>'role'='cashier' AND prior.assigned_branch_id IS DISTINCT FROM (access_ctx->>'assigned_branch_id')::uuid THEN
+   RAISE EXCEPTION 'Access denied: branch changed' USING ERRCODE='42501';
+  END IF;
  IF prior.actor_id IS DISTINCT FROM p_actor_id OR prior.customer_id IS DISTINCT FROM p_customer_id OR prior.delta IS DISTINCT FROM -p_amount OR prior.reference_number IS DISTINCT FROM ref THEN RAISE EXCEPTION 'Request ID already used' USING ERRCODE='22023';END IF;
  RETURN jsonb_build_object('success',true,'balance',bal,'amount',p_amount,'event_id',prior.id,'replayed',true);
  END IF;
+ PERFORM velora_private.require_receipt_scope(p_store_id,p_customer_id,(access_ctx->>'assigned_branch_id')::uuid,ref,'spend');
  IF EXISTS(SELECT 1 FROM public.transactions WHERE store_id=p_store_id AND upper(btrim(reference_number))=ref AND status='cancelled') THEN RAISE EXCEPTION 'Receipt cancelled' USING ERRCODE='22023';END IF;
  IF p_amount>bal THEN RAISE EXCEPTION 'Insufficient credit' USING ERRCODE='22023';END IF;
- INSERT INTO velora_private.cashback_events(store_id,customer_id,actor_id,request_id,delta,kind,reference_number) VALUES(p_store_id,p_customer_id,p_actor_id,p_request_id,-p_amount,'spend',ref) RETURNING id INTO eventid;
+ INSERT INTO velora_private.cashback_events(store_id,customer_id,actor_id,request_id,delta,kind,reference_number,assigned_branch_id) VALUES(p_store_id,p_customer_id,p_actor_id,p_request_id,-p_amount,'spend',ref,(access_ctx->>'assigned_branch_id')::uuid) RETURNING id INTO eventid;
  RETURN jsonb_build_object('success',true,'balance',bal-p_amount,'amount',p_amount,'event_id',eventid,'replayed',false);
 END; $function$
 ;
@@ -488,6 +506,47 @@ BEGIN
 END; $function$
 ;
 
+-- velora_private.require_receipt_scope(p_store_id uuid, p_customer_id uuid, p_branch_id uuid, p_reference text, p_kind text)
+CREATE OR REPLACE FUNCTION velora_private.require_receipt_scope(p_store_id uuid, p_customer_id uuid, p_branch_id uuid, p_reference text, p_kind text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+ -- All callers already hold their customer row. Serialize the normalized receipt
+ -- across different customers too, even if a standalone stamp or spend arrives first.
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_store_id::text||':receipt:'||p_reference,0));
+ -- A VL- code always denotes a trusted receipt, even for credit spends or legacy stores.
+ -- Ordinary standalone cashback references remain supported.
+ IF p_reference LIKE 'VL-%' OR (p_kind IN ('sale','stamp') AND
+    (SELECT require_verified_receipts FROM public.stores WHERE id=p_store_id FOR SHARE)) THEN
+  PERFORM 1 FROM velora_private.issued_receipts
+   WHERE verification_code=p_reference AND store_id=p_store_id AND voided_at IS NULL AND issued_at<=now()
+   FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'تعذر التحقق من الفاتورة لهذا المتجر. راجع كود التحقق وحالة الفاتورة.' USING ERRCODE='22023';END IF;
+ END IF;
+ -- Keep same-kind duplicate handling in the existing unique indexes.
+ IF (p_kind<>'sale' AND EXISTS (
+     SELECT 1 FROM public.transactions t
+     WHERE t.store_id=p_store_id AND upper(btrim(t.reference_number))=p_reference
+       AND (t.customer_id<>p_customer_id OR
+            (p_branch_id IS NOT NULL AND t.branch_id IS DISTINCT FROM p_branch_id))
+    )) OR (p_kind<>'stamp' AND EXISTS (
+     SELECT 1 FROM velora_private.stamp_events e
+     WHERE e.store_id=p_store_id AND e.event_type='earn' AND e.reference_number=p_reference
+       AND (e.customer_id<>p_customer_id OR (e.assigned_branch_id IS NOT NULL
+            AND (p_kind='sale' OR p_branch_id IS NOT NULL) AND e.assigned_branch_id IS DISTINCT FROM p_branch_id))
+    )) OR (p_kind<>'spend' AND EXISTS (
+     SELECT 1 FROM velora_private.cashback_events e
+     WHERE e.store_id=p_store_id AND e.kind='spend' AND e.reference_number=p_reference
+       AND (e.customer_id<>p_customer_id OR (e.assigned_branch_id IS NOT NULL
+            AND (p_kind='sale' OR p_branch_id IS NOT NULL) AND e.assigned_branch_id IS DISTINCT FROM p_branch_id))
+    )) THEN
+  RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';
+ END IF;
+END; $function$
+;
+
 -- velora_private.record_sale_core(p_store_id uuid, p_customer_id uuid, p_amount numeric, p_reference_number text, p_actor_id uuid, p_branch_id uuid)
 CREATE OR REPLACE FUNCTION velora_private.record_sale_core(p_store_id uuid, p_customer_id uuid, p_amount numeric, p_reference_number text, p_actor_id uuid, p_branch_id uuid)
  RETURNS jsonb
@@ -501,7 +560,7 @@ DECLARE
   v_transaction_id uuid;
   v_new_balance bigint;
   v_store_status text;
-  v_role text; v_assigned uuid;
+  v_role text; v_assigned uuid; v_reference text;
 BEGIN
   IF p_amount IS NULL OR p_amount <= 0 OR p_amount > 100000000 OR p_amount='NaN'::numeric OR p_amount<>round(p_amount,2) THEN
     RAISE EXCEPTION 'Invalid invoice amount';
@@ -516,7 +575,7 @@ BEGIN
   SELECT sm.role INTO v_role FROM public.store_members sm WHERE sm.store_id=p_store_id AND sm.user_id=p_actor_id AND sm.status='active' AND sm.role IN ('owner','admin','cashier') FOR SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Access denied: inactive or unauthorized membership'; END IF;
   SELECT branch_id INTO v_assigned FROM public.store_cashier_branches WHERE store_id=p_store_id AND user_id=p_actor_id;
-  IF v_role='cashier' AND v_assigned IS NOT NULL AND p_branch_id IS DISTINCT FROM v_assigned THEN RAISE EXCEPTION 'Access denied: assigned branch required';END IF;
+  IF v_role='cashier' AND v_assigned IS NOT NULL AND p_branch_id IS DISTINCT FROM v_assigned THEN RAISE EXCEPTION 'Access denied: assigned branch required' USING ERRCODE='42501';END IF;
   IF p_branch_id IS NOT NULL THEN
    PERFORM 1 FROM public.store_branches WHERE store_id=p_store_id AND id=p_branch_id AND is_active FOR SHARE;
    IF NOT FOUND THEN RAISE EXCEPTION 'Branch not found or inactive' USING ERRCODE='22023';END IF;
@@ -565,6 +624,12 @@ BEGIN
   END IF;
   v_points := floor(p_amount * v_points_rate)::bigint;
 
+  v_reference:=upper(translate(btrim(p_reference_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
+  PERFORM velora_private.require_receipt_scope(p_store_id,p_customer_id,p_branch_id,v_reference,'sale');
+  IF EXISTS(SELECT 1 FROM velora_private.issued_receipts WHERE verification_code=v_reference
+    AND store_id=p_store_id AND amount<>p_amount) THEN
+   RAISE EXCEPTION 'الإجمالي لا يطابق الفاتورة. راجع المبلغ قبل الاعتماد.' USING ERRCODE='22023';
+  END IF;
   INSERT INTO public.transactions (
     store_id,
     customer_id,
@@ -579,7 +644,7 @@ BEGIN
     p_customer_id,
     p_amount,
     v_points,
-    upper(trim(p_reference_number)),
+    v_reference,
     p_branch_id,
     'completed'
   )
@@ -619,4 +684,89 @@ BEGIN
   );
 END;
 $function$
+;
+
+-- velora_private.issue_paid_receipt(p_store uuid, p_source text, p_total numeric)
+CREATE OR REPLACE FUNCTION velora_private.issue_paid_receipt(p_store uuid,p_source text,p_total numeric)
+RETURNS text
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+-- Trusted server integration only: determine merchant from authenticated POS mapping.
+DECLARE code text; source_key text:=upper(translate(btrim(p_source),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
+BEGIN
+ IF p_store IS NULL OR source_key IS NULL OR length(source_key) NOT BETWEEN 1 AND 120 OR p_total IS NULL OR p_total<=0 OR p_total>100000000 OR p_total<>round(p_total,2) THEN
+  RAISE EXCEPTION 'Invalid paid receipt' USING ERRCODE='22023';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.stores WHERE id=p_store AND status='active' AND require_verified_receipts) THEN
+  RAISE EXCEPTION 'Receipt verification not configured' USING ERRCODE='22023';
+ END IF;
+ INSERT INTO velora_private.issued_receipts(store_id,source_invoice_id,amount)
+ VALUES(p_store,source_key,p_total)
+ ON CONFLICT(store_id,source_invoice_id) DO NOTHING;
+ SELECT verification_code INTO code FROM velora_private.issued_receipts
+ WHERE store_id=p_store AND source_invoice_id=source_key AND amount=p_total AND voided_at IS NULL FOR SHARE;
+ IF code IS NULL THEN RAISE EXCEPTION 'Receipt unavailable' USING ERRCODE='22023';END IF;
+ RETURN code;
+END; $function$;
+REVOKE ALL ON FUNCTION velora_private.issue_paid_receipt(uuid,text,numeric) FROM PUBLIC,anon,authenticated,service_role;
+
+-- velora_private.void_paid_receipt(p_store uuid, p_source text, p_total numeric)
+CREATE OR REPLACE FUNCTION velora_private.void_paid_receipt(p_store uuid,p_source text,p_total numeric)
+RETURNS jsonb
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+DECLARE receipt velora_private.issued_receipts%ROWTYPE;
+ source_key text:=upper(translate(btrim(p_source),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'));
+ replayed boolean; pending_sale boolean; pending_stamp boolean; pending_credit boolean;
+BEGIN
+ -- Private source cancellation, not an automatic loyalty reversal.
+ IF p_store IS NULL OR source_key IS NULL OR length(source_key) NOT BETWEEN 1 AND 120 OR p_total IS NULL OR p_total<=0 OR p_total>100000000 OR p_total<>round(p_total,2) THEN
+  RAISE EXCEPTION 'Invalid paid receipt' USING ERRCODE='22023';
+ END IF;
+ -- Row lock serializes source cancellation with the share lock taken by loyalty claims.
+ -- Existing receipts can be voided even after a merchant has been suspended.
+ SELECT * INTO receipt FROM velora_private.issued_receipts
+ WHERE store_id=p_store AND source_invoice_id=source_key AND amount=p_total
+ FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Receipt unavailable' USING ERRCODE='22023';END IF;
+ replayed:=receipt.voided_at IS NOT NULL;
+ IF NOT replayed THEN
+  UPDATE velora_private.issued_receipts SET voided_at=clock_timestamp()
+  WHERE verification_code=receipt.verification_code
+  RETURNING * INTO receipt;
+ END IF;
+ -- The row lock blocks new verified claims until this void commits. Report
+ -- outstanding awards without exposing customer identities or modifying balances.
+ SELECT EXISTS(SELECT 1 FROM public.transactions WHERE store_id=p_store
+  AND reference_number=receipt.verification_code AND status='completed') INTO pending_sale;
+ SELECT EXISTS(SELECT 1 FROM velora_private.stamp_events e WHERE e.store_id=p_store
+  AND e.reference_number=receipt.verification_code AND e.event_type='earn'
+  AND NOT EXISTS(SELECT 1 FROM velora_private.stamp_events r WHERE r.reverses_event_id=e.id AND r.store_id=e.store_id AND r.customer_id=e.customer_id AND r.event_type='reverse_earn')) INTO pending_stamp;
+ SELECT EXISTS(SELECT 1 FROM velora_private.cashback_events e WHERE e.store_id=p_store
+  AND e.reference_number=receipt.verification_code AND e.kind='spend'
+  AND NOT EXISTS(SELECT 1 FROM velora_private.cashback_events r WHERE r.reverses_event_id=e.id AND r.store_id=e.store_id AND r.customer_id=e.customer_id AND r.kind='reverse_spend')) INTO pending_credit;
+ RETURN jsonb_build_object('success',true,'verification_code',receipt.verification_code,
+  'voided_at',receipt.voided_at,'replayed',replayed,
+  'requires_reconciliation',pending_sale OR pending_stamp OR pending_credit,
+  'pending_sale',pending_sale,'linked_stamp',pending_stamp,'linked_credit_spend',pending_credit);
+END; $function$;
+REVOKE ALL ON FUNCTION velora_private.void_paid_receipt(uuid,text,numeric) FROM PUBLIC,anon,authenticated,service_role;
+
+-- public.save_store_card_branding_v3(p_store_id uuid, p_actor_id uuid, p_title text, p_logo text, p_cover text, p_background text, p_text text, p_accent text, p_reward text, p_layout text, p_value_per_point numeric, p_stamp_mark text)
+CREATE OR REPLACE FUNCTION public.save_store_card_branding_v3(p_store_id uuid, p_actor_id uuid, p_title text, p_logo text, p_cover text, p_background text, p_text text, p_accent text, p_reward text, p_layout text, p_value_per_point numeric, p_stamp_mark text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY INVOKER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ IF p_stamp_mark IS NULL OR p_stamp_mark NOT IN ('check','star','heart','coffee') THEN
+  RAISE EXCEPTION 'Invalid stamp artwork' USING ERRCODE='22023';
+ END IF;
+ PERFORM public.save_store_card_branding_v2(p_store_id,p_actor_id,p_title,p_logo,p_cover,p_background,p_text,p_accent,p_reward,p_layout,p_value_per_point);
+ UPDATE velora_private.card_branding SET stamp_mark=p_stamp_mark,updated_at=now() WHERE store_id=p_store_id;
+ RETURN public.get_store_card_branding(p_store_id,p_actor_id);
+END;$function$
 ;

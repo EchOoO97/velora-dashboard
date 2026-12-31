@@ -33,3 +33,5 @@ ALTER TABLE "velora_private"."stamp_events" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "velora_private"."stamp_programs" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "velora_private"."tier_programs" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "velora_private"."wallet_sync_registry" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.notification_drafts ENABLE ROW LEVEL SECURITY;

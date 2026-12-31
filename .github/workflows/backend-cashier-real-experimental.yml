@@ -3,8 +3,14 @@ on:
   push:
     branches: [velora-full-source-handoff]
     paths:
+      - 'backend/scripts/wait-for-local-edge.sh'
       - 'velora-cashier-pos.html'
       - 'card.html'
+      - 'register.html'
+      - 'assets/enrollment.js'
+      - 'backend/tests/enroll_real_local.scenario.js'
+      - 'tests/ocr/**'
+      - 'tests/qr/**'
       - 'assets/member-card.js'
       - 'velora-ui.css'
       - 'backend/sql/**'
@@ -12,19 +18,34 @@ on:
       - 'backend/supabase/config.toml'
       - 'backend/scripts/install-local-sql.sh'
       - 'backend/tests/cashier_real_local.mjs'
+      - 'backend/tests/onboard_pilot_local.mjs'
       - 'backend/tests/cashier_real_local.scenario.js'
       - 'tests/chrome-driver.mjs'
       - '.github/workflows/backend-cashier-real-experimental.yml'
   pull_request:
-    branches: [main]
+    branches: [main, velora-full-source-handoff]
     paths:
+      - 'backend/scripts/wait-for-local-edge.sh'
+      - 'store-dashboard.html'
+      - 'backend/tests/browser_real_local.mjs'
+      - 'backend/tests/platform_browser_real_local.mjs'
+      - 'backend/tests/platform_browser.scenario.js'
+      - 'index.html'
+      - 'assets/platform-admin.*'
+      - 'scripts/store-*.mjs'
       - 'velora-cashier-pos.html'
       - 'card.html'
+      - 'register.html'
+      - 'assets/enrollment.js'
+      - 'backend/tests/enroll_real_local.scenario.js'
+      - 'tests/ocr/**'
+      - 'tests/qr/**'
       - 'assets/member-card.js'
       - 'velora-ui.css'
       - 'backend/sql/**'
       - 'backend/supabase/functions/**'
       - 'backend/tests/cashier_real_local.mjs'
+      - 'backend/tests/onboard_pilot_local.mjs'
       - 'backend/tests/cashier_real_local.scenario.js'
       - 'tests/chrome-driver.mjs'
       - '.github/workflows/backend-cashier-real-experimental.yml'
@@ -46,6 +67,14 @@ jobs:
         uses: supabase/setup-cli@v3
         with:
           version: 2.122.0
+      - name: Install locked QR test libraries and decode rendered pixels
+        run: |
+          npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund
+          node tests/qr/browser.mjs
+      - name: Load locked Tesseract and test synthetic receipt images without remote OCR
+        run: |
+          npm ci --prefix tests/ocr --ignore-scripts --no-audit --no-fund
+          node tests/ocr/browser.mjs
       - name: Start disposable localhost Supabase
         working-directory: backend
         run: |
@@ -61,17 +90,7 @@ jobs:
           set -euo pipefail
           node tests/write_local_edge_env.mjs /tmp/velora-exp-cashier.env
           supabase functions serve --env-file /tmp/velora-exp-cashier.env > "$RUNNER_TEMP/velora-exp-cashier.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/velora-exp-cashier.pid"
-          for attempt in $(seq 1 45); do
-            if curl -sS --max-time 3 -o /dev/null http://127.0.0.1:54321/functions/v1/record-sale-transaction; then exit 0; fi
-            if ! kill -0 "$(cat "$RUNNER_TEMP/velora-exp-cashier.pid")" 2>/dev/null; then
-              echo "Local Edge stopped" >&2; tail -n 30 "$RUNNER_TEMP/velora-exp-cashier.log" >&2; exit 1
-            fi
-            sleep 2
-          done
-          echo "Local Edge boot failed" >&2
-          tail -n 30 "$RUNNER_TEMP/velora-exp-cashier.log" >&2
-          exit 1
+          bash scripts/wait-for-local-edge.sh "$!"
       - name: Pin browser-only SDK in temporary runner
         run: |
           set -euo pipefail
@@ -86,3 +105,10 @@ jobs:
           set -euo pipefail
           export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
           node backend/tests/cashier_real_local.mjs
+      - name: Check owner and platform admin views on the same disposable stack
+        if: github.event_name == 'pull_request' && github.base_ref == 'velora-full-source-handoff'
+        run: |
+          set -euo pipefail
+          export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
+          node backend/tests/browser_real_local.mjs
+          node backend/tests/platform_browser_real_local.mjs

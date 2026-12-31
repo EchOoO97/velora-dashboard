@@ -85,4 +85,45 @@ verify(sql("SELECT count(*) FROM public.transactions WHERE reference_number='QA-
  'One reference persists across simultaneous distinct requests');
 verify(sql("SELECT points_balance FROM public.customers WHERE id='"+customer+"'")==='70',
  'Stamp-only sale never adds points');
+// OCR and cashiers may write the same printed number in different digit sets.
+// Keep the previous identical-string race and test a separate mixed-script race.
+const mixedRefs=['QA-MIX-٠٣','qa-mix-۰۳','QA-MIX-03'];
+const mixed=await Promise.all(mixedRefs.map(reference_number=>edge('record-sale-transaction',{
+ ...saleData,request_id:randomUUID(),reference_number,amount:15
+})));
+verify(mixed.filter(x=>x.status===200).length===1&&mixed.filter(x=>x.status===409).length===2,
+ 'One receipt across Arabic, Persian and Latin digits');
+verify(sql("SELECT count(*) FROM public.transactions WHERE store_id='"+id+"' AND reference_number='QA-MIX-03'")==='1',
+ 'Canonical reference retains leading zero');
+for(const [route,request] of [['record-sale-transaction',saleData],['stamp-loyalty',stamp],['cashback-loyalty',spendData]]){
+ const alternate={...request,reference_number:request.reference_number.replace(/001$/,'۰٠١')};
+ const replay=await edge(route,alternate);
+ verify(replay.status===200&&replay.body.replayed===true,route+' same ID recognizes alternative digits');
+ const duplicate=await edge(route,{...alternate,request_id:randomUUID(),...(route==='cashback-loyalty'?{amount:1}:{})});
+ verify(duplicate.status===409,route+' duplicate reference cannot create a second event');
+}
+verify(sql("SELECT points_balance FROM public.customers WHERE id='"+customer+"'")==='70','Digit variations never credit twice');
+verify(sql("SELECT count(*) FROM velora_private.stamp_events WHERE customer_id='"+customer+"'")==='1','No second stamp');
+verify(sql("SELECT count(*) FROM velora_private.cashback_events WHERE customer_id='"+customer+"' AND kind='spend'")==='1','No second discount');
+// Two valid customers do not share a customer row lock. A sale and an
+// independent stamp racing on the same printed number must agree on identity.
+const otherReg=await post('/functions/v1/register-customer',
+ {store_slug:'qa-concurrent-store',full_name:'Synthetic Second Member',phone:'01099993323'},anon);
+verify(otherReg.status===201,'Register second fake member');
+const otherCard=await post('/functions/v1/get-customer-card',{public_token:otherReg.body.public_token},anon);
+verify(otherCard.status===200,'Second member has a real local card');
+const other=otherCard.body.card.customer_id;
+verify(other!==customer,'Two distinct customers');
+const saleForOther=reference_number=>edge('record-sale-transaction',{...saleData,customer_id:other,request_id:randomUUID(),reference_number});
+const stampForOther=reference_number=>edge('stamp-loyalty',{...stamp,customer_id:other,request_id:randomUUID(),reference_number});
+verify((await saleForOther(stamp.reference_number)).status===403,'Stamp first cannot be linked to another customer sale');
+verify((await saleForOther(spendData.reference_number)).status===403,'Spend first cannot be linked to another customer sale');
+verify((await stampForOther(saleData.reference_number)).status===403,'Sale first cannot be stamped for another customer');
+for(let n=0;n<3;n++){
+ const ref='QA-BOUND-'+n;
+ const results=await Promise.all([saleForOther(ref),edge('stamp-loyalty',{...stamp,request_id:randomUUID(),reference_number:'qa-bound-'+'٠١٢'[n]})]);
+ verify(results.map(x=>x.status).sort().join(',')==='200,403','Only one customer can claim a receipt across concurrent sale and stamp');
+ verify(sql(`SELECT (SELECT count(*) FROM public.transactions WHERE store_id='${id}' AND reference_number='${ref}')
+   + (SELECT count(*) FROM velora_private.stamp_events WHERE store_id='${id}' AND reference_number='${ref}')`)==='1','Exactly one receipt owner persisted');
+}
 console.log('PASS CONCURRENT LOCAL RETRIES: '+checks+' verified invariants after 8-way sales, redemptions, credit spends and stamp earns; no external data.');

@@ -1,7 +1,7 @@
 // Test-only provider; no real account, customer, API request or balance change.
 (() => {
  const mode=new URLSearchParams(location.search).get('case')||'overview';
- const qa=window.__storeQA={mode,calls:[],errors:[],hold:null,pause:null,failWrite:false,reportFailure:false,failWalletRefresh:false,verified:true,blobs:[],prints:0,loyaltyMode:['loyalty-stamps','wallet-designer-stamps'].includes(mode)?'stamps':mode==='loyalty-hybrid'?'hybrid':'points'};
+ const qa=window.__storeQA={mode,calls:[],errors:[],hold:null,pause:null,failWrite:false,reportFailure:false,failWalletRefresh:false,verified:true,blobs:[],prints:0,loyaltyMode:['loyalty-stamps','wallet-designer-stamps','designer-min'].includes(mode)?'stamps':['loyalty-hybrid','designer-hybrid'].includes(mode)?'hybrid':'points'};
  addEventListener('error',e=>qa.errors.push(e.message));addEventListener('unhandledrejection',e=>qa.errors.push(String(e.reason?.message||e.reason)));
  window.confirm=()=>true;window.alert=text=>qa.errors.push('Unexpected alert: '+text);
  const person={id:'qa-owner',email:'owner@example.invalid'};let sessionUser=person,listener;
@@ -13,7 +13,7 @@
  class Query{
   constructor(table){this.table=table;this.filters=[]}
   select(){return this}order(){return this}limit(){return this}eq(key,value){this.filters.push(r=>r[key]===value);return this}in(key,values){this.filters.push(r=>values.includes(r[key]));return this}
-  async run(){qa.calls.push({table:this.table});await pause(this.table);const rows=({store_members:members,stores,store_branches:branches,store_cashier_branches:[]})[this.table];if(!rows)throw Error('Unexpected table '+this.table);return {data:structuredClone(rows.filter(r=>this.filters.every(f=>f(r)))),error:null}}
+  async run(){qa.calls.push({table:this.table});await pause(this.table);const rows=({store_members:members,stores,store_branches:branches,store_cashier_branches:[],notification_drafts:[]})[this.table];if(!rows)throw Error('Unexpected table '+this.table);return {data:structuredClone(rows.filter(r=>this.filters.every(f=>f(r)))),error:null}}
   then(ok,bad){return this.run().then(ok,bad)}async maybeSingle(){const r=await this.run();return {...r,data:r.data[0]||null}}
  }
  const summary={sales:300,transactions:2,average_invoice:150,points_earned:600,purchasing_customers:1};
@@ -22,25 +22,40 @@
   if(name==='create-reward')return qa.failWrite?{error:{message:'Rejected fixture write'}}:{data:{success:true}};
   if(name==='card-branding')return {data:{success:true,branding:{program_title:'QA Club',logo_url:'',cover_url:'',background_color:'#F3E7DF',text_color:'#30211F',accent_color:'#BD8653',reward_text:'مكافأة خاصة',layout:'cover',points_value_egp_per_point:'0.10'},default_logo:''}};
   if(name==='get-loyalty-settings')return {data:{success:true,active_program:qa.loyaltyMode==='stamps'?null:{id:'qa-program',name:'QA Points',currency:'EGP',points_per_currency:2}}};
+  if(mode==='loyalty-reconciliation'){
+   const event={reference_number:'VL-'+'A'.repeat(32),created_at:'2026-12-01T10:00:00Z',customer_name:'QA'};
+   if(name==='list-transactions')return {data:{success:true,transactions:[{...event,id:'qa-sale',amount:100,points_earned:20,status:qa.cancelled?'cancelled':'completed'}]}};
+   if(name==='cancel-sale-transaction'){
+    if(body.transaction_id)qa.cancelled=true;
+    return {data:{success:true,points_reversed:body.transaction_id?20:0,cashback_reversed:body.transaction_id?5:0,stamps_reversed:1,cashback_refunded:2.5,replayed:!!qa.replay}};
+   }
+   if(name==='stamp-loyalty'&&body.action==='history')return {data:{success:true,events:[{...event,event_type:'reverse_earn',delta:-1}]}};
+   if(name==='cashback-loyalty'&&body.action==='state')return {data:{success:true,enabled:true,rate:5}};
+   if(name==='cashback-loyalty'&&body.action==='history')return {data:{success:true,events:[{...event,kind:'reverse_spend',delta:2.5}]}};
+  }
   if(name==='stamp-loyalty'){
    if(body.action==='mode'){qa.loyaltyMode=body.mode;return {data:{success:true,mode:body.mode}};}
-   if(body.action==='state')return {data:{success:true,enabled:qa.loyaltyMode!=='points',points_enabled:qa.loyaltyMode!=='stamps',stamps_required:8,reward_name:'حلاقة مجانية'}};
+   if(body.action==='state')return {data:{success:true,enabled:qa.loyaltyMode!=='points',points_enabled:qa.loyaltyMode!=='stamps',stamps_required:qa.mode==='designer-min'?2:qa.mode==='designer-hybrid'?100:8,reward_name:'حلاقة مجانية'}};
   }
   if(name==='update-loyalty-settings')return {data:{success:true}};
-  if(name==='store-launch-readiness')return {data:{success:true,mode:qa.mode==='launch-stamps'?'stamps':'points',program_ready:true,branding_saved:false,has_logo:false,active_rewards:qa.mode==='launch-stamps'?0:1,staff:1,branches:0,customers:1,completed_sales:0}};
+  if(name==='store-launch-readiness')return {data:{success:true,mode:qa.mode.slice(7),activity:qa.mode==='launch-points'?undefined:{web_card:true,stamp_earned:true,stamps_redeemed:false,points_redeemed:false},program_ready:true,branding_saved:false,has_logo:false,active_rewards:qa.mode==='launch-stamps'?0:1,staff:1,branches:0,customers:1,completed_sales:0}};
   if(name==='get-store-overview')return {data:{success:true,customers_total:body.store_id==='store-a'?11:22,customers_active:1,completed_transactions:2,total_sales:300,points_earned_from_sales:600,customers_points_balance:400}};
   if(name==='list-customers')return {data:{success:true,customers:[{id:'member-a',full_name:body.store_id==='store-a'?'Alpha Member':'Beta Member',phone:'01000000000',points_balance:50,status:'active'}],pagination:{page:1,total:1,total_pages:1}}};
   if(name==='list-rewards')return {data:{success:true,rewards:[]}};
   if(name==='list-wallet-cards')return qa.failWalletRefresh?{error:{message:'Fixture wallet list unavailable'}}:{data:{success:true,page:1,page_size:20,total:1,wallet_cards:[{id:'qa-card',serial_number:'QA-001',wallet_type:'web',status:qa.mode==='wallet-disable'?'disabled':'active',created_at:'2026-12-01T10:00:00Z'}]}};
-  if(name==='get-wallet-card-details')return {data:{success:true,wallet_card:{id:'qa-card',serial_number:'QA-001',wallet_type:'web',status:'active',customer_id:'qa-member',customers:{full_name:'Fixture Member',points_balance:300}}}};
+  if(name==='get-wallet-card-details')return {data:{success:true,wallet_card:{id:'qa-card',card_version:1,serial_number:'QA-001',wallet_type:'web',status:'active',customer_id:'qa-member',customers:{full_name:'Fixture Member',points_balance:300}}}};
   if(name==='manage-web-card')return {data:body.action==='reissue'?{success:true,status:'active',public_token:'a'.repeat(32)}:{success:true,status:'disabled'}};
   if(name==='store-analytics'){
+   if(body.action==='return_visit')return {data:{success:true,interval_days:body.interval_days,due:4,recent:5,no_visit:2,returning:3}};
    if(qa.reportFailure)return {error:{message:'Report unavailable'}};
-   return {data:{success:true,summary,previous:{...summary,sales:150},from:body.from_date,to:body.to_date,timezone:body.timezone,branch_id:body.branch_id,currency:'EGP',repeat_customers:1,cancelled_transactions:0,daily:[{day:body.from_date,transactions:1,sales:100,points:200},{day:body.to_date,transactions:1,sales:200,points:400}],store_wide:{new_customers:1,active_customers:11,redemptions:{completed:0,cancelled:0,points_spent:0},stamps:{earned:0,redeemed:0}}}};
+   return {data:{success:true,summary,previous:{...summary,sales:150},from:body.from_date,to:body.to_date,timezone:body.timezone,branch_id:body.branch_id,currency:'EGP',repeat_customers:1,cancelled_transactions:0,daily:[{day:body.from_date,transactions:1,sales:100,points:200},{day:body.to_date,transactions:1,sales:200,points:400}],store_wide:{new_customers:1,active_customers:11,redemptions:{completed:0,cancelled:0,points_spent:0},stamps:{earned:5,reversed:2,redeemed:0}}}};
   }
   throw Error('Unexpected function '+name);
  };
- const client={from:table=>new Query(table),functions:{invoke:api},auth:{
+ const client={from:table=>new Query(table),functions:{invoke:api},storage:{from:bucket=>({
+  upload:async(objectPath,blob,options)=>{qa.uploads??=[];qa.uploads.push({bucket,objectPath,blob,options});await pause('brand-upload');return qa.failUpload?{error:{message:'Rejected fixture upload'}}:{error:null}},
+  getPublicUrl:objectPath=>({data:{publicUrl:'https://qa.invalid/assets/'+objectPath}})
+ })},auth:{
   getSession:async()=>({data:{session:sessionUser?{user:sessionUser}:null}}),
   getUser:async()=>{qa.calls.push({auth:'getUser'});return qa.verified&&mode!=='expired'?{data:{user:sessionUser}}:{error:{message:'Expired'},data:{user:null}}},
   signInWithPassword:async()=>{sessionUser=person;return {data:{user:person}}},

@@ -29,8 +29,12 @@ function apply() {
 }
 temp="$(mktemp)"
 trap 'rm -f "$temp"' EXIT
-apply backend/sql/01_tables.sql
+# Fail before writing any schema if source assembly or test syntax is invalid.
 node backend/scripts/assemble-functions.mjs > "$temp"
+for test_file in backend/tests/*.mjs; do
+  node --check "$test_file"
+done
+apply backend/sql/01_tables.sql
 apply "$temp"
 for sql in backend/sql/03_constraints.sql backend/sql/04_indexes.sql backend/sql/05_triggers.sql backend/sql/06_rls.sql backend/sql/07_rls_policies.sql backend/sql/08_grants.sql backend/sql/09_storage.sql; do
   apply "$sql"

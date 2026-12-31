@@ -3,6 +3,8 @@ on:
   push:
     branches: [velora-full-source-handoff]
     paths:
+      - 'backend/tests/edge-readiness.sh'
+      - 'backend/scripts/wait-for-local-edge.sh'
       - 'backend/supabase/functions/**'
       - 'backend/sql/**'
       - 'backend/supabase/config.toml'
@@ -16,11 +18,21 @@ on:
       - 'backend/tests/edge_all_routes_denial.mjs'
       - 'backend/tests/write_local_edge_env.mjs'
       - '.github/workflows/backend-edge-local.yml'
+  pull_request:
+    branches: [velora-full-source-handoff]
+    paths:
+      - 'backend/tests/edge-readiness.sh'
+      - 'backend/scripts/wait-for-local-edge.sh'
+      - 'backend/supabase/**'
+      - 'backend/sql/**'
+      - 'backend/tests/edge_*.mjs'
+      - 'backend/tests/advanced_merchant_ledger.mjs'
+      - '.github/workflows/backend-edge-local.yml'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: velora-local-edge-test
+  group: velora-local-edge-test-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   edge-auth-smoke:
@@ -30,6 +42,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Verify local startup checks without a network
+        run: bash backend/tests/edge-readiness.sh
       - name: Install pinned Supabase CLI
         uses: supabase/setup-cli@v3
         with:
@@ -51,22 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           supabase functions serve --env-file /tmp/velora-edge-ci.env > "$RUNNER_TEMP/velora-edge.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/velora-edge.pid"
-          for attempt in $(seq 1 45); do
-            if curl -sS --max-time 3 -o /dev/null http://127.0.0.1:54321/functions/v1/record-sale-transaction; then
-              echo "Local Edge gateway reachable"
-              exit 0
-            fi
-            if ! kill -0 "$(cat "$RUNNER_TEMP/velora-edge.pid")" 2>/dev/null; then
-              echo "Local Edge runtime exited before startup" >&2
-              tail -n 40 "$RUNNER_TEMP/velora-edge.log" >&2
-              exit 1
-            fi
-            sleep 2
-          done
-          echo "Local Edge runtime startup timed out" >&2
-          tail -n 40 "$RUNNER_TEMP/velora-edge.log" >&2
-          exit 1
+          bash scripts/wait-for-local-edge.sh "$!"
       - name: Test unauthenticated HTTP and malformed public requests, no database writes
         run: node backend/tests/edge_http_smoke.mjs
       - name: Test authenticated owner, customer registration, sale replay and reward redemption

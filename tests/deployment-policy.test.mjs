@@ -40,7 +40,7 @@ test('deployment publishes only browser allowlist and preserves untransformed by
  for(const name of ['wallet/issuer.mjs','tests/private.js','.env','docs/internal.md']){await mkdir(path.dirname(path.join(dir,name)),{recursive:true});await writeFile(path.join(dir,name),'private fixture');}
  await mkdir(path.join(dir,'public'),{recursive:true});await writeFile(path.join(dir,'public','stale.js'),'old');
  const copied=await buildStatic(dir,productionEnv);assert.deepEqual(copied,activeFiles);await mirrors(dir,activeFiles);
- for(const name of PUBLIC_FILES){const result=await readFile(path.join(dir,'public',name),'utf8');assert.equal(result,name==='store-dashboard.html'?hardenPointsAdjustment(hardenStoreDashboard(storeSource)):await readFile(path.join(dir,name),'utf8'));}
+ for(const name of PUBLIC_FILES){if(name.endsWith('.ttf')){assert.deepEqual(await readFile(path.join(dir,'public',name)),await readFile(path.join(dir,name)));continue;}const result=await readFile(path.join(dir,'public',name),'utf8');assert.equal(result,name==='store-dashboard.html'?hardenPointsAdjustment(hardenStoreDashboard(storeSource)):await readFile(path.join(dir,name),'utf8'));}
  const manifest=JSON.parse(await readFile(path.join(dir,'public/velora-deployment.json'),'utf8'));
  assert.deepEqual(manifest,{schemaVersion:1,mode:'production',configured:true,projectRef:PRODUCTION_PROJECT_REF,supabaseOrigin:SOURCE_CONFIG.supabaseOrigin,appOrigin:PRODUCTION_APP_ORIGIN,e2e:false,ownerInvitationsEnabled:true});
  assert.deepEqual(JSON.parse(await readFile(path.join(dir,'.vercel/output/config.json'),'utf8')),buildOutputConfig(SOURCE_CONFIG));
@@ -93,6 +93,7 @@ test('marketing root is isolated from Supabase and admin retains separate authen
  assert.ok(landingCsp.includes("connect-src 'none'"));
  assert.ok(landingCsp.includes("script-src 'self'"));
  assert.ok(landingCsp.includes("style-src 'self'"));
+ assert.ok(landingCsp.includes("font-src 'self'"));
  assert.ok(!landingCsp.includes('supabase.co'));
  const csp=index['content-security-policy'];assert.ok(csp.includes("default-src 'none'"));assert.ok(csp.includes("frame-ancestors 'none'"));assert.ok(csp.includes("script-src-attr 'none'"));
  const script=csp.split(';').find(x=>x.trim().startsWith('script-src '));assert.ok(!script.includes('unsafe-inline'));assert.ok(!script.includes('unsafe-eval'));assert.ok(csp.includes('tmxdujzbhbygywxccoye.supabase.co'));
@@ -120,6 +121,7 @@ test('store source drift fails before deleting previous build',()=>fixture(async
 test('staging emits exact compiled consumers mirrored artifacts and a key-free manifest',()=>fixture(async dir=>{
  const emitted=await buildStatic(dir,{...STAGING_ENV,IGNORED_PRIVATE_SETTING:'NEVER_COPY_ENVIRONMENT'});assert.deepEqual(emitted,activeFiles);await mirrors(dir,activeFiles);
  for(const name of PUBLIC_FILES){
+  if(name.endsWith('.ttf')){assert.deepEqual(await readFile(path.join(dir,'public',name)),await readFile(path.join(dir,name)));continue;}
   const source=await readFile(path.join(dir,name),'utf8'),actual=await readFile(path.join(dir,'public',name),'utf8');
   const compiled=compileDeploymentText(name,source,STAGING_CONFIG);
   assert.equal(actual,name==='store-dashboard.html'?hardenPointsAdjustment(hardenStoreDashboard(compiled)):compiled,name+' exact emitted source');

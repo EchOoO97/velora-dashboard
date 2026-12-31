@@ -1,5 +1,5 @@
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,20 +50,25 @@ Deno.serve(async (req) => {
       return respond({ error: "Invalid session" }, 401);
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return respond({ error: "Invalid invoice data", code: "invalid" }, 400);
+    }
 
     const storeId = body.store_id;
     const customerId = body.customer_id;
     const branchId = body.branch_id ?? null;
-    const requestId=body.request_id??null;
-    if(requestId!==null&&(typeof requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)))return respond({error:"Invalid request ID",code:"invalid"},400);
-    if(branchId!==null&&(typeof branchId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(branchId)))return respond({error:"Invalid branch ID"},400);
+    const requestId = body.request_id;
+    const uuid = (value: unknown) => typeof value === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+    if (!uuid(requestId)) return respond({ error: "Invalid request ID", code: "invalid" }, 400);
+    if (branchId !== null && !uuid(branchId)) return respond({ error: "Invalid branch ID", code: "invalid" }, 400);
     const amount = body.amount;
-    const referenceNumber = String(body.reference_number || "").trim();
+    const referenceNumber = typeof body.reference_number === "string" ? body.reference_number.trim() : "";
 
     if (
-      typeof storeId !== "string" ||
-      typeof customerId !== "string" ||
+      !uuid(storeId) ||
+      !uuid(customerId) ||
       typeof amount !== "number" ||
       !Number.isFinite(amount) ||
       amount <= 0 ||
@@ -75,7 +80,7 @@ Deno.serve(async (req) => {
     }
 
     const { data, error } = await adminClient.rpc(
-      requestId?"record_branch_sale_once":"record_branch_sale",
+      "record_branch_sale_once",
       {
         p_store_id: storeId,
         p_customer_id: customerId,
@@ -83,7 +88,7 @@ Deno.serve(async (req) => {
         p_reference_number: referenceNumber,
         p_actor_id: authData.user.id,
         p_branch_id: branchId,
-        ...(requestId?{p_request_id:requestId}:{}),
+        p_request_id: requestId,
       }
     );
 

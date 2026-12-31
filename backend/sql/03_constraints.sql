@@ -101,8 +101,8 @@ ALTER TABLE "velora_private"."card_branding" ADD CONSTRAINT "card_branding_value
 ALTER TABLE "velora_private"."card_recovery_codes" ADD CONSTRAINT "card_recovery_codes_code_hash_check" CHECK (code_hash ~ '^[a-f0-9]{64}$'::text);
 ALTER TABLE "velora_private"."card_recovery_codes" ADD CONSTRAINT "card_recovery_codes_web_token_hash_check" CHECK (web_token_hash ~ '^[a-f0-9]{64}$'::text);
 ALTER TABLE "velora_private"."cashback_events" ADD CONSTRAINT "cashback_events_delta_check" CHECK (delta <> 0::numeric);
-ALTER TABLE "velora_private"."cashback_events" ADD CONSTRAINT "cashback_events_kind_check" CHECK (kind = ANY (ARRAY['earn'::text, 'spend'::text, 'reverse_earn'::text]));
-ALTER TABLE "velora_private"."cashback_events" ADD CONSTRAINT "cashback_events_shape_check" CHECK (kind = 'earn'::text AND delta > 0::numeric AND transaction_id IS NOT NULL AND request_id IS NULL AND reverses_event_id IS NULL OR kind = 'spend'::text AND delta < 0::numeric AND transaction_id IS NULL AND request_id IS NOT NULL AND actor_id IS NOT NULL AND reference_number IS NOT NULL AND reverses_event_id IS NULL OR kind = 'reverse_earn'::text AND delta < 0::numeric AND transaction_id IS NULL AND request_id IS NULL AND actor_id IS NOT NULL AND reverses_event_id IS NOT NULL);
+ALTER TABLE "velora_private"."cashback_events" ADD CONSTRAINT "cashback_events_kind_check" CHECK (kind = ANY (ARRAY['earn'::text, 'spend'::text, 'reverse_earn'::text, 'reverse_spend'::text]));
+ALTER TABLE "velora_private"."cashback_events" ADD CONSTRAINT "cashback_events_shape_check" CHECK (kind = 'earn'::text AND delta > 0::numeric AND transaction_id IS NOT NULL AND request_id IS NULL AND reverses_event_id IS NULL OR kind = 'spend'::text AND delta < 0::numeric AND transaction_id IS NULL AND request_id IS NOT NULL AND actor_id IS NOT NULL AND reference_number IS NOT NULL AND reverses_event_id IS NULL OR kind = 'reverse_earn'::text AND delta < 0::numeric AND transaction_id IS NULL AND request_id IS NULL AND actor_id IS NOT NULL AND reverses_event_id IS NOT NULL OR kind = 'reverse_spend'::text AND delta > 0::numeric AND transaction_id IS NULL AND request_id IS NULL AND actor_id IS NOT NULL AND reference_number IS NOT NULL AND reverses_event_id IS NOT NULL);
 ALTER TABLE "velora_private"."cashback_programs" ADD CONSTRAINT "cashback_programs_rate_check" CHECK (rate > 0::numeric AND rate <= 100::numeric);
 ALTER TABLE "velora_private"."native_wallet_cards" ADD CONSTRAINT "native_wallet_cards_scan_token_check" CHECK (scan_token ~ '^[a-f0-9]{32}$'::text);
 ALTER TABLE "velora_private"."points_adjustment_requests" ADD CONSTRAINT "points_adjustment_requests_check" CHECK (state = 'closed'::text AND customer_id IS NULL AND points IS NULL AND reason IS NULL AND balance_after IS NULL OR state = 'applied'::text AND customer_id IS NOT NULL AND points IS NOT NULL AND points >= '-1000000'::integer AND points <= 1000000 AND points <> 0 AND reason IS NOT NULL AND length(reason) >= 3 AND length(reason) <= 250 AND balance_after IS NOT NULL AND balance_after >= 0);
@@ -118,8 +118,8 @@ ALTER TABLE "velora_private"."registration_buckets" ADD CONSTRAINT "registration
 ALTER TABLE "velora_private"."sale_cancellations" ADD CONSTRAINT "sale_cancellations_cashback_reversed_check" CHECK (cashback_reversed >= 0::numeric);
 ALTER TABLE "velora_private"."sale_cancellations" ADD CONSTRAINT "sale_cancellations_points_reversed_check" CHECK (points_reversed >= 0);
 ALTER TABLE "velora_private"."sale_cancellations" ADD CONSTRAINT "sale_cancellations_reason_check" CHECK (length(btrim(reason)) >= 3 AND length(btrim(reason)) <= 200);
-ALTER TABLE "velora_private"."stamp_events" ADD CONSTRAINT "stamp_events_check" CHECK (event_type = 'earn'::text AND delta = 1 AND reference_number IS NOT NULL AND reward_name IS NULL OR event_type = 'redeem'::text AND delta >= '-100'::integer AND delta <= '-2'::integer AND reference_number IS NULL AND reward_name IS NOT NULL);
-ALTER TABLE "velora_private"."stamp_events" ADD CONSTRAINT "stamp_events_event_type_check" CHECK (event_type = ANY (ARRAY['earn'::text, 'redeem'::text]));
+ALTER TABLE "velora_private"."stamp_events" ADD CONSTRAINT "stamp_events_check" CHECK (event_type = 'earn'::text AND delta = 1 AND reference_number IS NOT NULL AND reward_name IS NULL AND reverses_event_id IS NULL OR event_type = 'redeem'::text AND delta >= '-100'::integer AND delta <= '-2'::integer AND reference_number IS NULL AND reward_name IS NOT NULL AND reverses_event_id IS NULL OR event_type = 'reverse_earn'::text AND delta = -1 AND reference_number IS NOT NULL AND reward_name IS NULL AND reverses_event_id IS NOT NULL);
+ALTER TABLE "velora_private"."stamp_events" ADD CONSTRAINT "stamp_events_event_type_check" CHECK (event_type = ANY (ARRAY['earn'::text, 'redeem'::text, 'reverse_earn'::text]));
 ALTER TABLE "velora_private"."stamp_programs" ADD CONSTRAINT "stamp_programs_reward_name_check" CHECK (length(btrim(reward_name)) >= 2 AND length(btrim(reward_name)) <= 120);
 ALTER TABLE "velora_private"."stamp_programs" ADD CONSTRAINT "stamp_programs_stamps_required_check" CHECK (stamps_required >= 2 AND stamps_required <= 100);
 ALTER TABLE "velora_private"."tier_programs" ADD CONSTRAINT "tier_programs_check" CHECK (gold_threshold > silver_threshold AND vip_threshold > gold_threshold);
@@ -145,6 +145,9 @@ ALTER TABLE "public"."store_members" ADD CONSTRAINT "store_members_store_id_fkey
 ALTER TABLE "public"."store_members" ADD CONSTRAINT "store_members_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
 ALTER TABLE "public"."subscriptions" ADD CONSTRAINT "subscriptions_plan_id_fkey" FOREIGN KEY (plan_id) REFERENCES subscription_plans(id);
 ALTER TABLE "public"."subscriptions" ADD CONSTRAINT "subscriptions_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE;
+ALTER TABLE public.redemptions ADD CONSTRAINT redemptions_assigned_branch_fkey FOREIGN KEY (assigned_branch_id, store_id) REFERENCES public.store_branches(id, store_id);
+ALTER TABLE velora_private.stamp_events ADD CONSTRAINT stamp_events_assigned_branch_fkey FOREIGN KEY (assigned_branch_id, store_id) REFERENCES public.store_branches(id, store_id);
+ALTER TABLE velora_private.cashback_events ADD CONSTRAINT cashback_events_assigned_branch_fkey FOREIGN KEY (assigned_branch_id, store_id) REFERENCES public.store_branches(id, store_id);
 ALTER TABLE "public"."transactions" ADD CONSTRAINT "transactions_branch_store_fkey" FOREIGN KEY (branch_id, store_id) REFERENCES store_branches(id, store_id);
 ALTER TABLE "public"."transactions" ADD CONSTRAINT "transactions_customer_id_store_id_fkey" FOREIGN KEY (customer_id, store_id) REFERENCES customers(id, store_id);
 ALTER TABLE "public"."transactions" ADD CONSTRAINT "transactions_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE;
@@ -152,6 +155,7 @@ ALTER TABLE "public"."wallet_cards" ADD CONSTRAINT "wallet_cards_customer_id_sto
 ALTER TABLE "public"."wallet_cards" ADD CONSTRAINT "wallet_cards_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE;
 ALTER TABLE "velora_private"."abandoned_sale_requests" ADD CONSTRAINT "abandoned_sale_requests_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id);
 ALTER TABLE "velora_private"."card_actions" ADD CONSTRAINT "card_actions_card_id_fkey" FOREIGN KEY (card_id) REFERENCES wallet_cards(id);
+ALTER TABLE "velora_private"."card_branding" ADD CONSTRAINT "card_branding_stamp_mark_check" CHECK (stamp_mark IN ('check','star','heart','coffee'));
 ALTER TABLE "velora_private"."card_branding" ADD CONSTRAINT "card_branding_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id);
 ALTER TABLE "velora_private"."card_recovery_codes" ADD CONSTRAINT "card_recovery_codes_card_id_fkey" FOREIGN KEY (card_id) REFERENCES wallet_cards(id);
 ALTER TABLE "velora_private"."card_recovery_history" ADD CONSTRAINT "card_recovery_history_card_id_fkey" FOREIGN KEY (card_id) REFERENCES wallet_cards(id);
@@ -178,3 +182,11 @@ ALTER TABLE "velora_private"."stamp_events" ADD CONSTRAINT "stamp_events_custome
 ALTER TABLE "velora_private"."stamp_programs" ADD CONSTRAINT "stamp_programs_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE;
 ALTER TABLE "velora_private"."tier_programs" ADD CONSTRAINT "tier_programs_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE;
 ALTER TABLE "velora_private"."wallet_sync_registry" ADD CONSTRAINT "wallet_sync_registry_card_id_fkey" FOREIGN KEY (card_id) REFERENCES wallet_cards(id);
+
+ALTER TABLE public.notification_drafts
+ ADD CONSTRAINT notification_draft_store FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE,
+ ADD CONSTRAINT notification_draft_branch FOREIGN KEY (branch_id,store_id) REFERENCES public.store_branches(id,store_id);
+
+ALTER TABLE velora_private.stamp_events ADD CONSTRAINT stamp_events_reverses_event_id_key UNIQUE (reverses_event_id);
+ALTER TABLE velora_private.stamp_events ADD CONSTRAINT stamp_events_reverses_event_id_fkey FOREIGN KEY (reverses_event_id) REFERENCES velora_private.stamp_events(id);
+ALTER TABLE velora_private.sale_cancellations ADD CONSTRAINT sale_cancellations_linked_amounts_check CHECK (stamps_reversed >= 0 AND stamps_reversed <= 1 AND cashback_refunded >= 0);

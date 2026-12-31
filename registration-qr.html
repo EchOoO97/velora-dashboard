@@ -1,16 +1,73 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Velora | QR تسجيل العملاء</title><link rel="stylesheet" href="velora-ui.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><style>
 *{box-sizing:border-box}body{margin:0;background:#f7f6f1;color:#102b28;font-family:Cairo,Arial,sans-serif;padding:24px}.wrap{max-width:600px;margin:auto}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}.toolbar button{font:inherit;font-weight:700;padding:12px 18px;border:1px solid #18594e;border-radius:12px;background:#18594e;color:#fff;cursor:pointer}.toolbar button:disabled{opacity:.5;cursor:not-allowed}.poster{background:#fff;border:2px solid #18594e;border-radius:24px;text-align:center;padding:36px 20px;overflow-wrap:anywhere}.eyebrow{font-size:12px;font-weight:800;letter-spacing:3px;color:#18594e}.store{font-size:clamp(24px,5vw,40px);font-weight:800;margin:14px 0}.headline{font-size:24px;font-weight:800;margin:10px 0}.qr{margin:26px auto;background:white;width:max-content;max-width:100%;padding:20px;border:1px solid #e4e5df;border-radius:16px;direction:ltr}.qr img,.qr canvas{max-width:100%;height:auto}.caption{line-height:1.8;color:#465c53;font-size:14px}.url{display:block;direction:ltr;unicode-bidi:embed;word-break:break-all;font-size:12px;color:#18594e;margin-top:14px}.foot{margin-top:26px;font-size:12px;font-weight:800;color:#18594e}.status{font-size:14px;line-height:1.8}.error{color:#ab302f}[hidden]{display:none!important}@page{size:A4 portrait;margin:14mm}@media print{body{padding:0;background:#fff}.toolbar,.status{display:none!important}.wrap{max-width:none}.poster{break-inside:avoid;border-radius:14px;padding:20mm 8mm}.qr{border:0}a{color:#111;text-decoration:none}}
-</style></head><body><main class="wrap"><div class="toolbar"><button id="print" disabled>طباعة QR</button><button id="copy" disabled>نسخ رابط التسجيل</button></div><p id="status" class="status" role="status"></p><section id="poster" class="poster" hidden><div class="eyebrow">LOYALTY CLUB</div><div class="store" id="store"></div><h1 class="headline">انضم لبرنامج الولاء</h1><div class="caption">امسح الكود بكاميرا موبايلك وسجّل بياناتك للحصول على كارت الولاء الرقمي.</div><div id="qr" class="qr" aria-label="رمز تسجيل العضوية"></div><div class="caption">أو افتح رابط التسجيل</div><a id="url" class="url"></a><div class="foot">Powered by VELORA</div></section></main><script>
+
+.toolbar select,.toolbar a{font:inherit;font-weight:700;padding:12px;border-radius:12px;border:1px solid #18594e;color:#18594e;background:white;text-decoration:none}
+.toolbar>*{max-width:100%;flex:1 1 145px;text-align:center}
+.qr{width:min(100%,320px);padding:0;border:0}
+.qr canvas{display:block;width:100%;height:auto}
+@media(max-width:400px){body{padding:10px}.poster{padding:22px 10px}}
+.toolbar :focus-visible,.url:focus-visible{outline:3px solid #14624f;outline-offset:3px}
+@media screen{
+ .compact .poster{max-width:420px;margin:auto;padding:20px 12px}
+ .compact .qr{width:min(100%,235px);margin:14px auto}
+ .compact .store{font-size:22px}
+ .compact .headline{font-size:19px}
+}
+@page compact{size:A5 portrait;margin:10mm}
+@media print{
+ body.compact{page:compact}
+ body:not(.qr-ready) .poster{display:none}
+ body:not(.qr-ready) .status{display:block!important}
+ .store{font-size:24px;line-height:1.35}
+ .poster{padding:12mm 6mm}
+ .qr{width:84mm;margin:6mm auto}
+ .compact .poster{padding:6mm 4mm}
+ .compact .store{font-size:17px;line-height:1.3;margin:3mm auto}
+ .compact .headline{font-size:18px;margin:2mm auto}
+ .compact .qr{width:62mm;margin:3mm auto}
+ .compact .caption,.compact .foot,.compact .eyebrow{font-size:11px;line-height:1.4}
+ .compact .url{font-size:9px}
+ .compact .foot,.compact .url{margin-top:3mm}
+}
+</style></head><body><main class="wrap"><div class="toolbar"><select id="paper" disabled aria-label="مقاس الطباعة"><option value="A4">A4 · بوستر</option><option value="A5">A5 · للكاشير</option></select>
+<a id="download" hidden>تنزيل QR بصيغة PNG</a>
+<button id="print" disabled>طباعة QR</button><button id="copy" disabled>نسخ رابط التسجيل</button></div><p id="status" class="status" role="status"></p><section id="poster" class="poster" hidden><div class="eyebrow">LOYALTY CLUB</div><div class="store" id="store"></div><h1 class="headline">انضم لبرنامج الولاء</h1><div class="caption">امسح الكود بكاميرا موبايلك وسجّل بياناتك للحصول على كارت الولاء الرقمي.</div><div id="qr" class="qr" aria-label="رمز تسجيل العضوية"></div><div class="caption">أو افتح رابط التسجيل</div><a id="url" class="url"></a><div class="foot">Powered by VELORA</div></section></main><script>
 (function(){
  const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),slug=params.get("store")||"",name=(params.get("name")||slug).trim().slice(0,120);
  function status(t,bad=false){$("status").textContent=t;$("status").classList.toggle("error",bad)}
- if(!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(slug)){status("رابط غير صالح. افتح صفحة QR من لوحة إدارة المتجر.",true);return}
+ if(params.getAll("store").length!==1||!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(slug)){status("رابط غير صالح. افتح صفحة QR من لوحة إدارة المتجر.",true);return}
  const url=new URL("register.html",location.href);url.searchParams.set("store",slug.toLowerCase());
  $("store").textContent=name||slug;$("url").href=url.href;$("url").textContent=url.href;$("poster").hidden=false;$("copy").disabled=false;
  $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(url.href);status("تم نسخ رابط التسجيل.")}catch(_){status("انسخ الرابط الظاهر أسفل الرمز.",true)}};
  if(typeof window.QRCode!=="function"){status("تعذر تحميل مولّد QR. يمكنك نسخ الرابط الآن، أو إعادة تحميل الصفحة للطباعة.",true);$("qr").hidden=true;return}
- try{new window.QRCode($("qr"),{text:url.href,width:240,height:240,colorDark:"#111111",colorLight:"#ffffff",correctLevel:window.QRCode.CorrectLevel.M});$("print").disabled=false;$("print").onclick=()=>window.print();status("امسح الرمز للتأكد من فتح صفحة تسجيل النشاط قبل الطباعة.")}
- catch(_){status("تعذر إنشاء QR. يمكنك نسخ الرابط.",true);$("qr").hidden=true}
+ $("paper").onchange=()=>document.body.classList.toggle("compact",$("paper").value==="A5");
+ try{
+  // Render from the public registration URL alone. Keep a white quiet zone in the saved file.
+  const source=document.createElement("div");
+  new window.QRCode(source,{text:url.href,width:1200,height:1200,colorDark:"#000000",colorLight:"#ffffff",correctLevel:window.QRCode.CorrectLevel.M});
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=1600;
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,1600,1600);
+  ctx.drawImage(source.querySelector("canvas"),200,200);
+  canvas.setAttribute("role","img");canvas.setAttribute("aria-label","رمز التسجيل في برنامج الولاء");
+  $("qr").replaceChildren(canvas);
+  document.body.classList.add("qr-ready");$("paper").disabled=false;
+  $("print").disabled=false;$("print").onclick=()=>window.print();
+  status("جرّب مسح الرمز قبل الطباعة. ملف PNG يحتوي على الرمز فقط بمقاس ١٦٠٠ × ١٦٠٠ بكسل.");
+ }catch(_){status("تعذر إنشاء QR. يمكنك نسخ الرابط.",true);$("qr").hidden=true;return}
+ // Export failure must not disable an already printable code.
+ const exportFailed=()=>status("تعذر تجهيز ملف PNG. يمكنك طباعة الرمز أو نسخ رابط التسجيل.",true);
+ try{
+  $("qr").querySelector("canvas").toBlob(blob=>{
+   if(!blob){exportFailed();return}
+   try{
+    const link=$("download");
+    link.download="VELORA-"+slug.toLowerCase()+"-QR.png";
+    link.href=URL.createObjectURL(blob);link.hidden=false;
+   }catch{exportFailed()}
+  },"image/png");
+ }catch{exportFailed()}
 })();
 </script></body></html>

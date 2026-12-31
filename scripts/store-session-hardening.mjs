@@ -44,7 +44,7 @@ function isStoreWrite(name,body){
  try{
   const {data,error}=await sb.functions.invoke(name,{body:{...body,store_id:storeId}});
   if(!alive()||user?.id!==userId||current?.id!==storeId)throw staleStoreView();
-  if(error){let message=error.message;try{const p=await error.context?.json?.();message=p?.error||p?.message||message}catch(_){}throw Error(message||'\u062a\u0639\u0630\u0631 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u0637\u0644\u0628.');}
+  if(error){let message=error.message,code;try{const p=await error.context?.json?.();code=p?.code;message=p?.error||p?.message||message}catch(_){}throw Object.assign(Error(message||'\u062a\u0639\u0630\u0631 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u0637\u0644\u0628.'),{code});}
   if(!data||data.success===false||data.error)throw Error(data?.error||data?.message||'\u062a\u0639\u0630\u0631 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u0637\u0644\u0628.');
   return data;
  }finally{if(write)releaseStoreWrite(write);}
@@ -85,7 +85,8 @@ $('loginForm').addEventListener('submit',async e=>{
  finally{if(!user)$('loginBtn').disabled=false;}
 };`);
  replace('$("storeChooser").onchange=()=>{const next=', '$("storeChooser").onchange=()=>{if(activeWrite){$("storeChooser").value=current?.id||"";return;}const next=');
- between('async function render(key){','function pagination(',String.raw`async function render(key){
+ if(!source.includes('async function render(key,memberFilter=null){'))throw Error('Store session render boundaries changed');
+ between('async function render(','function pagination(',String.raw`async function render(key,memberFilter=null){
  if(!user||!current||!views[key]||activeWrite)return;
  view=key;const ticket=++epoch,store={...current},userId=user.id;
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.section===key));
@@ -95,9 +96,9 @@ $('loginForm').addEventListener('submit',async e=>{
  const target=$(isHome?'homeContent':'sectionContent'),host=node('div',{},notice('\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a...'));
  target.replaceChildren(host);target.setAttribute('aria-busy','true');
  const alive=()=>host.isConnected&&validStoreView(ticket,store.id,userId);
- const reload=()=>alive()?render(key):Promise.resolve();
+ const reload=()=>alive()?render(key,memberFilter):Promise.resolve();
  const call=(name,body={})=>api(name,store.id,body,alive);
- try{await views[key](host,call,store,reload)}catch(err){if(alive()&&!err.stale)host.replaceChildren(notice(err.message||'\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a.'),button('\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629',reload));}
+ try{await views[key](host,call,store,reload,memberFilter)}catch(err){if(alive()&&!err.stale)host.replaceChildren(notice(err.message||'\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a.'),button('\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629',reload));}
  finally{if(alive())target.setAttribute('aria-busy','false');}
 }`);
  const boot='(async()=>{const {data:{session}}=await sb.auth.getSession();if(session?.user){try{await login(session.user)}catch(e){await sb.auth.signOut();showLogin();$("loginError").textContent=e.message}}})();';

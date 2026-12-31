@@ -90,6 +90,7 @@
    return ok({state:closed.has(x.request_id)?'closed':'not_found'});
   }
   if(name==='redeem-reward'){
+   if(qa.denyRedemption)return failure('Access denied','denied',403);
    if(redemptions.has(x.request_id))return ok({...redemptions.get(x.request_id),replayed:true});
    const row=customer(x.customer_id);if(x.store_id!==storeA||x.reward_id!==reward||row?.store_id!==storeA)throw Error('Invalid redemption scope');
    if(row.points_balance<100)return failure('Insufficient points','invalid');

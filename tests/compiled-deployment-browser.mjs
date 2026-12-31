@@ -19,7 +19,7 @@ const mockScripts=new Set([
  'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
  'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
 ]);
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8'};
 const temporary=await mkdtemp(path.join(tmpdir(),'velora-compiled-browser-'));
 
 function headersFor(routes,pathname){
@@ -34,7 +34,7 @@ function assertPrivacy(response,label){
 }
 async function runVariant(mode){
  const directory=path.join(temporary,mode);await mkdir(directory,{recursive:true});
- for(const name of PUBLIC_FILES){const target=path.join(directory,name);await mkdir(path.dirname(target),{recursive:true});await writeFile(target,await read(name));}
+ for(const name of PUBLIC_FILES){const target=path.join(directory,name);await mkdir(path.dirname(target),{recursive:true});await writeFile(target,await readFile(new URL(name,root)));}
  const names=await buildStatic(directory,mode==='staging'?STAGING_ENV:{}),files=new Map();
  for(const name of names){
   const bytes=await readFile(path.join(directory,'.vercel/output/static',name));
@@ -57,6 +57,13 @@ async function runVariant(mode){
   assert.equal(rootResponse.status,200);assert.equal(indexResponse.status,200);assertPrivacy(rootResponse,mode+' root');assertPrivacy(indexResponse,mode+' index');
   assert.notEqual(rootResponse.headers.get('content-security-policy'),indexResponse.headers.get('content-security-policy'),'marketing and admin must have separate CSP');
   assert.ok(rootResponse.headers.get('content-security-policy')?.includes("connect-src 'none'"),'marketing must have no network access');
+  assert.ok(rootResponse.headers.get('content-security-policy')?.includes("font-src 'self'"),'local fonts allowed without external font origins');
+  const fontPath='/assets/fonts/Alexandria-Variable.ttf';
+  const fontResponse=await fetch(origin+fontPath);
+  assert.equal(fontResponse.status,200,'compiled marketing font available');
+  assert.equal(fontResponse.headers.get('content-type'),'font/ttf');
+  assert.deepEqual(Buffer.from(await fontResponse.arrayBuffer()),await readFile(new URL(fontPath.slice(1),root)),'compiled font served without byte corruption');
+  assert.ok((await (await fetch(origin+'/assets/fonts/OFL-Alexandria.txt')).text()).includes('SIL OPEN FONT LICENSE'),'font license preserved in artifact');
   assert.ok(indexResponse.headers.get('content-security-policy')?.includes(mode==='staging'?STAGING_CONFIG.supabaseOrigin:"script-src 'none'"),'admin retains authenticated CSP or fails closed');
   assert.ok((await rootResponse.text()).includes('id="designForm"'),'root is public marketing page with designer');
   assert.ok(!(await indexResponse.text()).includes('id="designForm"'),'admin stays separate from marketing');

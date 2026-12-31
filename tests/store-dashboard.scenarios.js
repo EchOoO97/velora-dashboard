@@ -18,12 +18,46 @@
   }else{
    await wait(()=>document.querySelectorAll('#homeContent .stat').length===6&&$('homeContent').getAttribute('aria-busy')==='false');
    assert($('storeName').textContent==='Alpha Cafe','initial store');
-   if(qa.mode==='premium-ui'){
+   if(qa.mode==='loyalty-retention'){
+    nav('notifications');await wait(()=>document.querySelector('.nt-grid'));
+    const choice=m=>document.querySelector('.nt-modes [value="'+m+'"]').click();
+    choice('return_visit');textButton('صالون · ٢١ يوم').click();
+    const days=$('returnDays'),clock=$('draftClock'),preview=document.querySelector('.nt-audience');
+    const edit=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))};
+    assert(days.value==='21'&&!preview.hidden&&document.querySelector('.nt-preview').textContent.includes('قصّة جديدة'),'salon preset');
+    edit(clock,'08:59');assert(!clock.checkValidity(),'quiet hours');
+    edit(clock,'20:59');assert(clock.checkValidity(),'last minute');
+    textButton('معاينة أعداد العملاء').click();await wait(()=>preview.querySelectorAll('.stat').length===4);
+    assert(JSON.stringify(calls('store-analytics').at(-1).body)===JSON.stringify({action:'return_visit',interval_days:21,store_id:'store-a'}),'scoped aggregate only');
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'retention layout fits');
+    edit(days,'22');assert(!preview.querySelector('.stat'),'expire old audience');
+    qa.pause='store-analytics';textButton('معاينة أعداد العملاء').click();await wait(()=>qa.hold);
+    choice('periodic');qa.hold();await tick();
+    assert(preview.hidden&&!preview.querySelector('.stat')&&!clock.min,'late result discarded');
+    choice('return_visit');textButton('كافيه · ٧ أيام').click();assert(days.value==='7','cafe preset');
+    textButton('متجر · ٣٠ يوم').click();assert(days.value==='30','retail preset');
+   }
+   else if(qa.mode==='premium-ui'){
     const sidebar=document.querySelector('.sidebar'),welcome=document.querySelector('.welcome');
     assert(getComputedStyle(sidebar).backgroundImage.includes('gradient'),'merchant premium sidebar background');
     assert(getComputedStyle(welcome).backgroundImage.includes('gradient'),'merchant branded welcome panel');
     assert(document.querySelectorAll('.nav button').length>=12,'merchant navigation remains complete');
     assert(document.documentElement.scrollWidth<=innerWidth+1,'premium merchant shell must fit viewport');
+    const period=document.querySelector('.activity-chart select');
+    const initial=calls('store-analytics')[0].body;
+    assert(initial.store_id==='store-a'&&initial.branch_id===null&&initial.timezone==='Africa/Cairo'&&Date.parse(initial.to_date)-Date.parse(initial.from_date)===6*86400000,'weekly store activity scoped');
+    document.querySelector('[data-measure="transactions"]').click();
+    assert(document.querySelector('.activity-summary').textContent.includes('فاتورة')&&calls('store-analytics').length===1,'change metric without refetch');
+    period.value='30';period.dispatchEvent(new Event('change'));
+    await wait(()=>calls('store-analytics').length===2&&document.querySelector('.activity-bars'));
+    const month=calls('store-analytics')[1].body;
+    assert(Date.parse(month.to_date)-Date.parse(month.from_date)===29*86400000,'30 Cairo days inclusive');
+    if(innerWidth<=900){
+     assert(!$('nav').offsetWidth,'mobile navigation collapses');
+     $('openSections').click();
+     assert($('nav').offsetWidth&&$('openSections').getAttribute('aria-expanded')==='true','mobile navigation opens');
+     $('openSections').click();
+    }
     const toggle=$('storeTheme'),was=document.documentElement.dataset.theme==='dark';
     toggle.click();
     assert((document.documentElement.dataset.theme==='dark')!==was,'merchant theme toggle changes mode');
@@ -31,7 +65,7 @@
     try{assert(localStorage.getItem('velora-store-theme')===(!was?'dark':'light'),'theme choice persisted')}catch(e){if(e.name!=='SecurityError')throw e}
     toggle.click();
     assert((document.documentElement.dataset.theme==='dark')===was,'theme can be restored');
-   }else if(['launch-points','launch-stamps'].includes(qa.mode)){
+   }else if(['launch-points','launch-stamps','launch-hybrid'].includes(qa.mode)){
     nav('launch');
     await wait(()=>document.querySelector('#sectionContent .v-launch-progress')&&document.querySelector('#sectionContent').getAttribute('aria-busy')==='false');
     assert(calls('store-launch-readiness').length===1&&calls('store-launch-readiness')[0].body.store_id==='store-a','launch status scoped to selected merchant');
@@ -46,6 +80,26 @@
     }
     assert(content.includes('مؤشر إعداد النشاط وليس شهادة جاهزية'),'do not claim native wallet or device launch readiness');
     assert(document.documentElement.scrollWidth<=innerWidth+1,'launch checklist fits mobile');
+    const activity=document.querySelector('#sectionContent .v-activity');
+    assert(activity.querySelectorAll('li').length===({'launch-points':2,'launch-stamps':3,'launch-hybrid':4})[qa.mode],'only relevant activity');
+    if(qa.mode==='launch-points')assert(activity.textContent.includes('غير متاح'),'missing historical data must not claim completion');
+    else assert(activity.textContent.includes('إضافة ختم مستقلموجود')&&activity.textContent.includes('استبدال مكافأة بالأختاملسه مفيش'),'independent stamp activity');
+    if(qa.mode==='launch-hybrid'){
+     let blocked=true;const copied=[];
+     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{if(blocked)throw Error('denied');copied.push(value)}}});
+     textButton('QR تسجيل العملاء').click();
+     await wait(()=>$('enrollmentUrl'));
+     const url=location.origin+'/register.html?store=alpha',copy=textButton('نسخ رابط التسجيل');
+     assert($('enrollmentUrl').readOnly&&$('enrollmentUrl').value===url,'public URL must contain only selected store');
+     const poster=new URL(document.querySelector('a[href*="registration-qr.html"]').href);
+     assert(poster.origin===location.origin&&poster.searchParams.get('store')==='alpha'&&poster.searchParams.get('name')==='Alpha Cafe','correct branchless public poster');
+     copy.click();await wait(()=>$('enrollmentCopyStatus').textContent.includes('يدويًا'));
+     assert($('enrollmentUrl').selectionEnd===url.length&&$('enrollmentUrl').selectionStart===0,'manual selection');
+     blocked=false;copy.click();await wait(()=>copied.length===1);
+     assert(copied[0]===url&&document.documentElement.scrollWidth<=innerWidth+1,'copy safe URL and fit screen');
+     changeStore('store-b');await wait(()=>$('storeName').textContent==='Beta Studio'&&!$('enrollmentUrl'));
+     copy.click();await tick();assert(copied.length===1,'detached store link cannot copy');
+    }
    }else if(['overview','admin'].includes(qa.mode)){
     assert(qa.calls.some(c=>c.auth==='getUser'),'verify saved user');assert($('storeChooser').options.length===2,'two scoped stores');assert(calls('get-store-overview')[0].body.store_id==='store-a','overview scoped');
     changeStore('store-b');await wait(()=>$('storeName').textContent==='Beta Studio'&&$('homeContent').getAttribute('aria-busy')==='false');assert(calls('get-store-overview').at(-1).body.store_id==='store-b','second store scoped');
@@ -99,6 +153,40 @@
       assert(!document.querySelector('a[href*="card.html#token="]'),'private URL removed after store switch');
      }
     }
+   }else if(qa.mode==='loyalty-reconciliation'){
+    nav('transactions');
+    await wait(()=>textButton('إلغاء'));
+    const root=$('sectionContent'),panel=root.querySelector('details'),f=panel.querySelector('form');
+    const [code,reason]=f.querySelectorAll('input'),writes=()=>calls('cancel-sale-transaction');
+    panel.open=true;
+    const receipt='VL-'+'B'.repeat(32);
+    reason.value='  مراجعة الإيصال  ';code.value='VL-123';
+    submit(f);await wait(()=>f.querySelector('.error').textContent);
+    assert(!writes().length,'invalid receipt never submitted');
+    code.value=receipt.toLowerCase();window.confirm=()=>false;submit(f);await tick();
+    assert(!writes().length,'dismissed confirmation has no effect');
+    window.confirm=()=>true;qa.pause='cancel-sale-transaction';submit(f);await wait(()=>qa.hold);submit(f);
+    assert(writes().length===1&&$('storeChooser').disabled,'pending settlement locked');
+    const request=writes()[0].body;
+    assert(request.store_id==='store-a'&&request.verification_code===receipt&&!request.transaction_id&&request.reason==='مراجعة الإيصال','standalone settlement scoped and normalized');
+    qa.hold();await wait(()=>panel.textContent.includes('تمت تسوية الإيصال'));
+    assert(!code.value&&!reason.value&&panel.textContent.includes('رصيد الخصم المسترد '+(2.5).toLocaleString('ar-EG')),'private fields cleared and credited amount shown');
+    qa.replay=true;code.value=receipt;reason.value='مراجعة الإيصال';submit(f);
+    await wait(()=>panel.textContent.includes('دون تغيير إضافي'));qa.replay=false;
+    textButton('إلغاء').click();
+    const cancel=textButton('تأكيد الإلغاء الكامل').form;
+    cancel.querySelector('input').value='إلغاء كامل';submit(cancel);
+    await wait(()=>root.textContent.includes('تم تأكيد إلغاء الفاتورة'));
+    assert(writes().length===3&&writes()[2].body.transaction_id==='qa-sale'&&!writes()[2].body.verification_code&&root.textContent.includes('الأختام المعكوسة '+(1).toLocaleString('ar-EG')),'sale action separate and stamp reversal shown');
+    assert(!root.textContent.includes('A'.repeat(32))&&!root.textContent.includes(receipt)&&document.documentElement.scrollWidth<=innerWidth+1,'masked codes and responsive layout');
+    nav('settings');await wait(()=>textButton('سجل الأختام'));textButton('سجل الأختام').click();
+    await wait(()=>root.textContent.includes('عكس ختم'));textButton('Cashback').click();
+    await wait(()=>root.textContent.includes('استرداد خصم'));
+    assert(!root.textContent.includes('A'.repeat(32)),'history masks receipt code');
+    nav('transactions');await wait(()=>textButton('مراجعة التسوية'));
+    const stale=textButton('مراجعة التسوية').form;
+    stale.querySelector('input').value=receipt;changeStore('store-b');await tick();
+    assert(!stale.isConnected&&!root.querySelector('input'),'store switch removes receipt inputs');
    }else if(['loyalty-points','loyalty-stamps','loyalty-hybrid'].includes(qa.mode)){
     nav('settings');
     await wait(()=>document.querySelectorAll('#sectionContent input[name="loyaltyMode"]').length===3);
@@ -114,6 +202,37 @@
     assert(stampFields().disabled===(expected==='points'),'stamp inputs must be disabled in points-only');
     assert(document.querySelector('#sectionContent').textContent.includes('لا تمنح الفاتورة ختمًا تلقائيًا')||document.querySelector('#sectionContent').textContent.includes('يسجلها الكاشير'),'manual stamp accrual is explained');
 
+    const preview=document.querySelector('#sectionContent .stamp-demo');
+    assert(preview&&!!preview.getClientRects().length===(expected!=='points'),'preview follows selected program');
+    if(expected!=='points'){
+     const saved=stampFields().value;
+     const before=calls('stamp-loyalty').length;
+     for(const invalid of ['1','2.5','101','']){
+      stampFields().value=invalid;stampFields().dispatchEvent(new Event('input'));
+      assert(!stampFields().checkValidity()&&stampFields().getAttribute('aria-invalid')==='true'&&preview.querySelector('progress').hidden,'invalid stamp target blocked');
+      stampFields().form.requestSubmit();
+     }
+     for(let goal=2;goal<=100;goal++){
+      stampFields().value=String(goal);stampFields().dispatchEvent(new Event('input'));
+      const bar=preview.querySelector('progress');
+      assert(stampFields().checkValidity()&&bar.max===goal&&bar.value===0&&!bar.hidden,'every integer goal starts empty: '+goal);
+      assert(preview.querySelector('.demo-grid').childElementCount===(goal<=20?goal:0),'stamp grid bounded: '+goal);
+     }
+     preview.querySelector('button[value="2"]').click();
+     assert(stampFields().checkValidity()&&preview.querySelector('.demo-grid').childElementCount===2,'minimum goal');
+     preview.querySelector('button[value="5"]').click();
+     const add=preview.querySelector('.demo-add');
+     for(let i=0;i<5;i++)add.click();
+     assert(add.disabled&&preview.querySelectorAll('.done').length===5&&preview.textContent.includes('جاهز للاستبدال'),'demo reward threshold');
+     preview.querySelector('.demo-actions button:last-child').click();
+     assert(preview.querySelector('progress').value===0,'reset only preview');
+     preview.querySelector('button[value="100"]').click();
+     for(let i=0;i<100;i++)add.click();
+     assert(add.disabled&&preview.querySelector('progress').value===100&&preview.textContent.includes('جاهز للاستبدال'),'100-stamp reward reached');
+     assert(preview.querySelector('progress').max===100&&!preview.querySelector('.demo-grid').childElementCount,'large target uses progress');
+     stampFields().value=saved;stampFields().dispatchEvent(new Event('input'));
+     assert(calls('stamp-loyalty').length===before,'preview made no stamp requests');
+    }
     const target=expected==='points'?'stamps':expected==='stamps'?'points':'stamps';
     const next=radios.find(r=>r.value===target);
     next.checked=true;next.dispatchEvent(new Event('change',{bubbles:true}));
@@ -122,14 +241,51 @@
     assert(stampFields().disabled===(target==='points'),'switch immediately locks unrelated stamp inputs');
     assert(!!document.querySelector('#sectionContent .v-mode-chosen'),'selected option has visible state');
     const form=document.querySelector('#sectionContent input[name="loyaltyMode"]').closest('form');
+    if(target==='stamps'){
+     stampFields().value=expected==='hybrid'?'100':'2';stampFields().dispatchEvent(new Event('input'));
+    }
     submit(form);
     await wait(()=>calls('stamp-loyalty').some(c=>c.body.action==='mode'));
     const change=calls('stamp-loyalty').find(c=>c.body.action==='mode');
     assert(change.body.mode===target&&change.body.store_id==='store-a','save scoped to merchant and selected mode');
+    if(target==='stamps')assert(change.body.stamps_required===(expected==='hybrid'?100:2),'save uses the exact chosen goal');
     assert(!calls('update-loyalty-settings').length,'switch does not accidentally change points rate');
     await wait(()=>qa.loyaltyMode===target);
     assert(document.documentElement.scrollWidth<=innerWidth+1,'loyalty mode settings fit actual viewport');
-   }else if(['wallet-designer-points','wallet-designer-stamps'].includes(qa.mode)){
+   }else if(qa.mode==='designer-cover-crop'){
+    nav('branding');await wait(()=>document.querySelector('.v-cover-upload'));
+    const panel=document.querySelector('.v-cover-upload'),editor=document.querySelector('.v-brand-editor form'),file=panel.querySelector('input[type=file]'),crop=panel.querySelector('.v-studio-crop'),canvas=crop.querySelector('canvas'),y=crop.querySelector('.v-crop-y');
+    const oldCover=editor.querySelectorAll('input[type=url]')[1].value;
+    const image=document.createElement('canvas');image.width=image.height=400;
+    const ctx=image.getContext('2d');ctx.fillStyle='#ff0000';ctx.fillRect(0,0,400,200);ctx.fillStyle='#0000ff';ctx.fillRect(0,200,400,200);
+    const blob=await new Promise(resolve=>image.toBlob(resolve,'image/png'));
+    function pick(f){const data=new DataTransfer();data.items.add(f);file.files=data.files;file.dispatchEvent(new Event('change',{bubbles:true}))}
+    pick(new File([blob],'cover.png',{type:'image/png'}));await wait(()=>!crop.hidden);
+    assert(!qa.uploads?.length,'selection and crop make no upload');
+    assert(canvas.width===1300&&canvas.height===500&&crop.querySelector('.v-crop-x').disabled&&!y.disabled,'wide crop and relevant axis');
+    y.value='0';y.dispatchEvent(new Event('input'));let pixel=canvas.getContext('2d').getImageData(650,250,1,1).data;
+    assert(pixel[0]>240&&pixel[2]<10,'top crop shows red');
+    y.value='100';y.dispatchEvent(new Event('input'));pixel=canvas.getContext('2d').getImageData(650,250,1,1).data;
+    assert(pixel[2]>240&&pixel[0]<10,'bottom crop shows blue');
+    editor.requestSubmit();await wait(()=>editor.querySelector('.error').textContent.includes('الغلاف الجديد'));
+    assert(!calls('card-branding').some(c=>c.body.action==='save'),'unuploaded crop cannot silently save');
+    const upload=[...panel.querySelectorAll('button')].find(b=>b.textContent==='رفع الصورة');
+    qa.failUpload=true;upload.click();await wait(()=>panel.textContent.includes('Rejected fixture upload'));
+    assert(!crop.hidden&&editor.querySelectorAll('input[type=url]')[1].value===oldCover,'failed upload preserves draft and prior URL');
+    qa.failUpload=false;upload.click();await wait(()=>crop.hidden&&qa.uploads.length===2);
+    const sent=qa.uploads[1],bitmap=await createImageBitmap(sent.blob);const sample=document.createElement('canvas');sample.width=bitmap.width;sample.height=bitmap.height;
+    sample.getContext('2d').drawImage(bitmap,0,0);bitmap.close();
+    pixel=sample.getContext('2d').getImageData(650,250,1,1).data;
+    assert(sent.bucket==='velora-brand-assets'&&sent.objectPath.startsWith('store-a/cover/')&&sent.options.upsert===false&&sample.width===1300&&sample.height===500&&pixel[2]>220&&pixel[0]<30,'uploaded encoded bytes contain chosen crop in scoped object');
+    assert(!calls('card-branding').some(c=>c.body.action==='save'),'upload does not publish branding');
+    const newUrl=editor.querySelectorAll('input[type=url]')[1].value;
+    pick(new File(['bad'],'bad.png',{type:'image/png'}));await wait(()=>file.value==='');
+    assert(crop.hidden&&editor.querySelectorAll('input[type=url]')[1].value===newUrl,'invalid replacement preserves uploaded crop URL');
+    editor.requestSubmit();await wait(()=>document.querySelector('.v-studio-dialog')?.open);
+    document.querySelector('.v-studio-dialog').querySelectorAll('button')[1].click();
+    await wait(()=>calls('card-branding').some(c=>c.body.action==='save'));
+    assert(calls('card-branding').find(c=>c.body.action==='save').body.cover_url===newUrl,'explicit save uses cropped uploaded asset');
+   }else if(['wallet-designer-points','wallet-designer-stamps','designer-min','designer-hybrid'].includes(qa.mode)){
     nav('branding');await wait(()=>document.querySelector('#sectionContent .v-wallet-preview'));
     const root=document.querySelector('#sectionContent .v-wallet-preview');
     assert(root.querySelector('.v-preview-head')&&root.querySelector('.v-preview-media')&&root.querySelector('.v-preview-summary')&&root.querySelector('.v-preview-qr'),'Wallet layout sections');
@@ -138,8 +294,48 @@
     assert(root.querySelector('.v-preview-qr-pattern').getBoundingClientRect().width>=180,'prominent QR placeholder');
     assert(!root.textContent.includes('token='),'preview may not reveal a real membership token');
     assert(root.querySelector('.v-preview-merchant strong').textContent==='Alpha Cafe','merchant-branded card');
+    const choices=document.querySelectorAll('.v-palette-grid button');
+    assert(choices.length===6,'six per-store palettes');
+    const prior=root.style.getPropertyValue('--preview-bg');
+    assert(document.querySelector('#brandingDraftStatus').dataset.dirty==='false','initial branding matches saved settings');
+    const poster=document.querySelector('.v-studio-poster');const posterUrl=new URL(poster.href);
+    assert(posterUrl.pathname.endsWith('/registration-qr.html')&&posterUrl.searchParams.get('store')==='alpha'&&!posterUrl.hash&&!posterUrl.searchParams.has('token'),'registration poster is public and store scoped');
+    choices[3].click();
+    assert(root.style.getPropertyValue('--preview-bg')==='#fbe3ea'&&choices[3].getAttribute('aria-pressed')==='true','palette preview');
+    assert(root.querySelector('.v-preview-merchant strong').textContent==='Alpha Cafe','palette keeps store identity');
+    assert(document.querySelector('#brandingDraftStatus').dataset.dirty==='true','palette updates draft status');
+    choices[3].parentElement.nextElementSibling.click();
+    assert(root.style.getPropertyValue('--preview-bg')===prior,'restore saved colors');
+    const editor=document.querySelector('.v-brand-editor form');
+    const [back,ink,accent]=editor.querySelectorAll('input[type=color]');
+    const [logo,cover]=editor.querySelectorAll('input[type=url]');
+    logo.value='https://qa.invalid/logo.png';cover.value='https://qa.invalid/cover.png';
+    ink.value=back.value;ink.dispatchEvent(new Event('input'));
+    const improve=textButton('اختيار لون نص أوضح');
+    assert(!improve.hidden,'low contrast guidance');
+    assert(root.style.getPropertyValue('--preview-ink')==='#000000','preview uses readable foreground without silently changing input');
+    improve.click();
+    assert(improve.hidden&&ink.value==='#000000'&&back.value===prior&&document.activeElement===ink,'contrast correction changes only text color');
+    textButton('استعادة ألوان Velora').click();
+    assert(root.style.getPropertyValue('--preview-bg')==='#18382f'&&accent.value==='#e8bd71','Velora color defaults');
+    assert(root.querySelector('.v-preview-program').textContent==='QA Club'&&root.querySelector('.v-preview-marketing').textContent==='مكافأة خاصة','colors retain title and reward');
+    assert(logo.value.endsWith('/logo.png')&&cover.value.endsWith('/cover.png')&&editor.querySelector('select').value==='cover','color reset keeps unsaved images and cover layout');
+    assert(!calls('card-branding').some(c=>c.body.action==='save'),'preview must never persist without explicit save');
     const counter=root.querySelector('.v-preview-counter'),summary=root.querySelector('.v-preview-summary'),valueColumn=summary.querySelectorAll('.v-preview-summary-cell')[1];
-    if(qa.mode==='wallet-designer-stamps'){
+    const demo=root.querySelector('.v-preview-stamps'),bar=demo.querySelector('progress');
+    assert(demo.hidden===(qa.mode==='wallet-designer-points'),'only stamp programs show the stamp reward');
+    const marks=demo.querySelector('.v-studio-stamp-marks');
+    assert(marks.hidden===(qa.mode==='wallet-designer-points'||qa.mode==='designer-hybrid'),'bounded stamp grid only for small stamp goals');
+    if(!marks.hidden)assert(marks.children.length===bar.max&&marks.querySelectorAll('.earned').length===bar.value,'stamp marks match actual configured threshold');
+    const mark=editor.querySelector('#brandingStampMark');assert(mark&&mark.disabled===(qa.mode==='wallet-designer-points')&&mark.value==='check','default mark and points-only control');
+    if(!mark.disabled){mark.value='heart';mark.dispatchEvent(new Event('change',{bubbles:true}));if(!marks.hidden)assert([...marks.querySelectorAll('.earned')].every(e=>e.textContent==='♥'),'merchant mark preview');}
+    assert(!root.querySelector('.v-preview-logo-fallback').hidden&&getComputedStyle(root.querySelector('.v-preview-logo')).display==='none','logo fallback without a broken image');
+    if(qa.mode==='designer-min'){
+     assert(counter.querySelector('strong').textContent==='1'&&summary.textContent.includes('1 / 2 ختم')&&bar.max===2&&bar.value===1&&valueColumn.hidden,'minimum goal never overflows');
+     assert(demo.textContent.includes('حلاقة مجانية'),'configured reward in preview');
+    }else if(qa.mode==='designer-hybrid'){
+     assert(counter.textContent.includes('POINTS')&&!valueColumn.hidden&&bar.max===100&&bar.value===3&&demo.textContent.includes('3 / 100 ختم'),'hybrid previews both balances');
+    }else if(qa.mode==='wallet-designer-stamps'){
      assert(counter.textContent.includes('STAMPS')&&summary.textContent.includes('3 / 8 ختم'),'stamps-only counter and reward progress');
      assert(valueColumn.hidden&&summary.textContent.includes('مكافأة بعد 8 ختم'),'stamps have no fabricated cash equivalent');
     }else{
@@ -149,16 +345,36 @@
      assert(price,'redemption display rate editor exists');price.value='';price.dispatchEvent(new Event('input',{bubbles:true}));
      assert(valueColumn.textContent.includes('حسب مكافآت المتجر'),'no monetary claim when rate cleared');
     }
-    assert(document.documentElement.scrollWidth<=innerWidth+1,'Wallet designer fits actual viewport');
+    assert(root.scrollWidth<=root.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1,'Wallet designer fits actual viewport');
+    if(qa.mode==='designer-hybrid'){
+     editor.requestSubmit();
+     await wait(()=>document.querySelector('.v-studio-dialog')?.open);
+     let dialog=document.querySelector('.v-studio-dialog');
+     assert(document.activeElement===dialog.querySelector('button'),'confirmation initially focuses cancel');
+     dialog.querySelector('button').click();
+     await wait(()=>!document.querySelector('.v-studio-dialog')&&!editor.querySelector('[type=submit]').disabled);
+     assert(!calls('card-branding').some(c=>c.body.action==='save'),'cancel does not publish');
+     editor.requestSubmit();await wait(()=>document.querySelector('.v-studio-dialog')?.open);
+     dialog=document.querySelector('.v-studio-dialog');
+     dialog.querySelectorAll('button')[1].click();
+     await wait(()=>calls('card-branding').some(c=>c.body.action==='save'));
+     const saved=calls('card-branding').find(c=>c.body.action==='save').body;
+     assert(saved.stamp_mark==='heart','explicit save includes selected stamp artwork');
+     assert(saved.store_id==='store-a'&&saved.program_title==='QA Club'&&saved.reward_text==='مكافأة خاصة'&&saved.layout==='cover','save retains branded content and tenant');
+     assert(saved.logo_url==='https://qa.invalid/logo.png'&&saved.cover_url==='https://qa.invalid/cover.png'&&saved.background_color==='#18382f','palette save preserves new image URLs');
+    }
    }else if(['report-csv','stale-report','failed-report','viewport'].includes(qa.mode)){
+    assert(calls('store-analytics').length===1,'one overview activity request before reports');
     if(qa.mode==='stale-report')qa.pause='store-analytics';nav('reports');
     if(qa.mode==='stale-report'){
      await wait(()=>qa.hold);const tz=document.querySelectorAll('#sectionContent select')[1];tz.value='UTC';tz.dispatchEvent(new Event('change'));qa.hold();await tick();assert(textButton('تصدير CSV').disabled,'old response cannot enable export');assert(!document.querySelector('.v-sales-bar'),'old chart discarded');submit(document.querySelector('#sectionContent form'));
     }
     await wait(()=>textButton('تصدير CSV')&&!textButton('تصدير CSV').disabled);
+    const report=$('sectionContent').textContent;
+    assert(report.includes('أختام مكتسبة قبل التسويات'+(5).toLocaleString('ar-EG'))&&report.includes('أختام معكوسة خلال الفترة'+(2).toLocaleString('ar-EG')),'store-wide stamp earnings and reversals are separate event totals');
     if(qa.mode==='report-csv'){
      textButton('تصدير CSV').click();await wait(()=>qa.blobs.length);const csv=await qa.blobs[0].text();assert(csv.includes('Completed invoices')&&csv.includes('"100"')&&csv.includes('"200"'),'actual CSV bytes');assert(!csv.includes('01000000000'),'export excludes member contact');textButton('طباعة التقرير').click();assert(qa.prints===1,'print action');
-     const [branch,tz]=document.querySelectorAll('#sectionContent select');branch.value='branch-a';branch.dispatchEvent(new Event('change'));tz.value='UTC';tz.dispatchEvent(new Event('change'));assert(textButton('تصدير CSV').disabled,'filter invalidates CSV');submit(document.querySelector('#sectionContent form'));await wait(()=>calls('store-analytics').length===2&&!textButton('تصدير CSV').disabled);const request=calls('store-analytics').at(-1).body;assert(request.store_id==='store-a'&&request.branch_id==='branch-a'&&request.timezone==='UTC','all report scope filters');
+     const [branch,tz]=document.querySelectorAll('#sectionContent select');branch.value='branch-a';branch.dispatchEvent(new Event('change'));tz.value='UTC';tz.dispatchEvent(new Event('change'));assert(textButton('تصدير CSV').disabled,'filter invalidates CSV');submit(document.querySelector('#sectionContent form'));await wait(()=>calls('store-analytics').length===3&&!textButton('تصدير CSV').disabled);const request=calls('store-analytics').at(-1).body;assert(request.store_id==='store-a'&&request.branch_id==='branch-a'&&request.timezone==='UTC','all report scope filters');
     }else if(qa.mode==='failed-report'){
      qa.reportFailure=true;submit(document.querySelector('#sectionContent form'));await wait(()=>document.querySelector('#sectionContent form .error').textContent);assert(textButton('تصدير CSV').disabled&&!document.querySelector('.v-sales-bar'),'failed read must not export old numbers');
     }else if(qa.mode==='viewport')assert(document.documentElement.scrollWidth<=innerWidth+1,'no horizontal page overflow');

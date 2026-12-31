@@ -236,3 +236,178 @@ body.velora-dashboard{
  .velora-dashboard .top .brand h1{font-size:20px}
  .velora-dashboard .nav button{font-size:10px}
 }
+
+/* Merchant workspace. Keep the public pages and platform admin independent. */
+body.merchant{background:var(--bg)}
+.merchant .wrap{padding:18px 3% 36px}
+.merchant .top{margin:0 0 20px;padding:12px 20px;gap:6px}
+.merchant .brand{direction:ltr}
+.merchant .brand h1{font:900 20px Arial;letter-spacing:2px}
+.merchant .brand small{letter-spacing:0;font-size:11px;text-align:right}
+[data-theme="dark"] .merchant .brand path:first-child{fill:#edfff6}
+.merchant .top .toolbar{margin:0}
+.merchant .top .btn{padding:8px 15px;font-size:13px}
+.merchant .layout{grid-template-columns:232px minmax(0,1fr);gap:24px}
+.merchant .sidebar{padding:8px 13px 14px;max-height:calc(100dvh - 32px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#58917e transparent;background:linear-gradient(150deg,#062e28,#114c3c);box-shadow:none}
+.merchant .storebox{margin:0;padding:12px 8px}
+.merchant .storebox small{display:block}
+.merchant #storeChooser{width:100%;min-height:36px;margin:8px 0 0;padding:5px 7px;font-size:13px}
+.merchant .nav{margin:0;gap:2px;grid-template-columns:1fr}
+.merchant .nav-label{color:#9cc6b6;font-size:11px;margin:11px 10px 5px;grid-column:1/-1}
+.merchant .nav button{min-height:37px;font-size:14px;padding:6px 10px;gap:12px;font-weight:600;color:#effaf3}
+.merchant .nav button.active{color:#082f26;background:#8ef1c5;box-shadow:none}
+.merchant #openSections{display:none}
+.merchant .welcome{position:relative;isolation:isolate;overflow:hidden;min-height:100px;padding:18px 26px;border:0;margin:0 0 20px;box-shadow:none;border-radius:20px;background:radial-gradient(circle at 14% 150%,#179874,transparent 45%),linear-gradient(120deg,#094835,#072e29);color:white}
+.merchant .welcome:after{z-index:-1;border-color:#fdf8dc38;inset-inline-end:20%;top:-180px}
+.merchant .welcome h2{font-size:25px;margin:0}
+.merchant .welcome p{overflow-wrap:anywhere}
+.merchant .pos-link{background:#9af4c9;color:#062e27;display:inline-flex;align-items:center;gap:8px;text-decoration:none;padding:11px 17px;border-radius:12px;font-weight:750;white-space:nowrap}
+.merchant .pos-link:hover{background:#cbffe5}
+.merchant .overview-metrics,.merchant .overview-lower{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.merchant .overview-lower{grid-template-columns:minmax(0,2fr) minmax(275px,1fr);margin-top:18px}
+.merchant .overview-panel,.merchant .overview-pair{min-width:0;border-radius:19px;background:var(--surface);border:1px solid var(--line);box-shadow:0 5px 18px #08251805;padding:20px}
+.merchant .overview-pair .stat{min-height:0;background:none;box-shadow:none;border:0;border-radius:0;padding:0}
+.merchant .overview-pair .stat:before{display:none}
+.merchant .overview-pair .stat span{color:var(--muted);font-size:13px}
+.merchant .overview-pair .stat strong{font-size:30px;letter-spacing:0;margin:3px 0 9px;line-height:1.4;overflow-wrap:anywhere}
+.merchant .overview-pair .stat svg{float:left;box-sizing:content-box;width:23px;height:23px;padding:9px;background:#d9f8e9;color:#0a7453;border-radius:14px}
+.merchant .overview-pair:nth-child(2) svg{background:#e4eafa;color:#3b55a1}
+.merchant .overview-pair:nth-child(3) svg{background:#fff1d3;color:#9a5c0d}
+.merchant .overview-pair .stat+.stat{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:11px}
+.merchant .overview-pair .stat+.stat strong{font-size:15px;margin:0}
+.merchant .overview-pair .stat+.stat span{font-size:12px}
+.merchant .shortcuts h3{margin:0 0 10px;font-size:18px}
+.merchant .shortcuts .btn{display:flex;align-items:center;gap:11px;width:100%;border:none;background:none;text-align:start;font-size:14px;padding:13px 6px;color:var(--text)}
+.merchant .shortcuts .btn+.btn{border-top:1px solid var(--line);border-radius:0}
+.merchant .shortcuts .btn:after{content:"←";margin-right:auto;color:var(--muted)}
+.merchant .shortcuts .btn:hover{background:var(--surface2);border-radius:10px}
+.merchant .shortcuts svg{background:var(--surface2);color:var(--brand);padding:7px;box-sizing:content-box;border-radius:10px}
+.merchant .overview-heading,.merchant .activity-summary,.merchant .activity-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.merchant .activity-modes{display:flex;padding:4px;border-radius:12px;background:var(--surface2)}
+.merchant .activity-modes button,.merchant .activity-chart select{font:inherit;font-weight:700;color:var(--text);background:none;padding:7px 13px;border-radius:9px}
+.merchant .activity-modes button[aria-pressed=true]{background:var(--surface);color:var(--brand);box-shadow:0 1px 5px #08251819}
+.merchant .activity-chart select{font-size:13px;background:var(--surface);border:1px solid var(--line)}
+.merchant .activity-summary{margin:18px 0}
+.merchant .activity-summary strong{font-size:24px}
+.merchant .activity-summary small{font-size:12px;color:var(--muted)}
+.merchant .activity-bars{display:flex;height:175px;margin:0 0 40px;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%)}
+.merchant .activity-bars button{position:relative;display:flex;justify-content:center;align-items:end;padding:0;flex:1;min-width:0;background:none}
+.merchant .activity-bars i{display:block;width:65%;max-width:44px;border-radius:7px 7px 0 0;background:linear-gradient(#69d8ab,#39b688)}
+.merchant .activity-bars .selected i{background:var(--brand)}
+.merchant .activity-bars small{color:var(--muted);position:absolute;top:calc(100% + 6px);font-size:11px}
+.merchant .activity-foot{font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+.merchant .activity-foot .btn{padding:7px 11px;font-size:12px}
+@media(max-width:1120px){
+ .merchant .layout{grid-template-columns:202px minmax(0,1fr);gap:15px}
+ .merchant .overview-pair,.merchant .overview-panel{padding:14px}
+ .merchant .overview-metrics,.merchant .overview-lower{gap:10px}
+ .merchant .overview-lower{grid-template-columns:minmax(0,1fr) 235px}
+ .merchant .overview-pair .stat svg{width:18px;height:18px;padding:6px}
+}
+@media(max-width:900px){
+ .merchant .layout{grid-template-columns:minmax(0,1fr)}
+ .merchant .sidebar{position:static;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;max-height:none;padding:9px 14px;border-radius:16px}
+ .merchant .storebox{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0;border:0}
+ .merchant .storebox strong{font-size:15px}
+ .merchant #storeChooser{margin:0;width:auto;max-width:96%;min-height:32px}
+ .merchant #openSections{display:block;color:white;background:#ffffff15;border:1px solid #ffffff40;border-radius:10px;padding:9px 13px}
+ .merchant #openSections:after{content:" ☰"}
+ .merchant #openSections[aria-expanded=true]:after{content:" ×"}
+ .merchant .nav{display:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1}
+ .merchant .nav.expanded{display:grid}
+ .merchant .nav button{font-size:12px;gap:7px;padding:8px;min-height:43px}
+}
+@media(max-width:700px){
+ .merchant .wrap{padding:12px}
+ .merchant .top{margin-bottom:12px;padding:9px}
+ .merchant .brand{gap:5px}
+ .merchant .brand svg{width:25px}
+ .merchant .brand h1{font-size:15px;letter-spacing:1px}
+ .merchant .brand small{font-size:10px}
+ .merchant .top .toolbar{gap:5px}
+ .merchant .top .btn{padding:8px;font-size:11px;min-height:40px}
+ .merchant .welcome{padding:12px 15px;min-height:0;margin-bottom:12px;border-radius:16px}
+ .merchant .welcome h2{font-size:20px}
+ .merchant .welcome p{font-size:11px}
+ .merchant .pos-link{padding:10px 12px;font-size:12px}
+ .merchant .overview-lower{grid-template-columns:minmax(0,1fr);margin-top:12px}
+ .merchant .overview-metrics{gap:6px}
+ .merchant .overview-pair{padding:10px 7px;border-radius:14px;text-align:center}
+ .merchant .overview-pair .stat svg{display:block;float:none;margin:0 auto 6px;border-radius:10px}
+ .merchant .overview-pair .stat span,.merchant .overview-pair .stat+.stat span{display:grid;align-items:center;font-size:11px;line-height:1.4;min-height:31px}
+ .merchant .overview-pair .stat strong{font-size:18px;margin:3px 0 6px}
+ .merchant .overview-pair .stat+.stat{display:block;padding-top:5px}
+ .merchant .overview-pair .stat+.stat strong{font-size:14px}
+ .merchant .activity-bars{height:135px}
+ .merchant .activity-bars small{font-size:10px}
+ .merchant .activity-modes button,.merchant .activity-chart select{font-size:12px;padding:7px 8px}
+ .merchant .activity-summary strong{font-size:20px}
+ .merchant .activity-summary small{font-size:10px}
+}
+
+/* Public membership workflow: one primary action; calm review, explicit recovery.
+   Shared Velora tokens retain ownership of the visual identity. */
+body.velora-signup{min-height:100vh;background:radial-gradient(ellipse at 82% 0%,#dcebe1 0,transparent 50%),var(--v-paper)}
+.velora-signup main{max-width:480px;margin:clamp(14px,4vh,42px) auto;padding:clamp(18px,5vw,32px);border-radius:24px}
+.velora-signup .v-brandline{padding-bottom:16px;border-bottom:1px solid var(--v-line)}
+.velora-signup .enrollment-brand{margin:20px 0 16px;border-radius:var(--v-radius)}
+.velora-signup #enrollSteps{margin-top:14px;padding:12px 14px;border:1px solid var(--v-line);border-radius:14px;background:var(--v-paper)}
+.velora-signup h1{margin:18px 0 4px;letter-spacing:-.2px}
+.velora-signup #store{margin:0 0 8px}
+.velora-signup #status{min-height:1.8em;margin:10px 0 16px}
+.velora-signup #form label:not(.consent){margin-top:16px;font-weight:700;color:var(--v-ink)}
+.velora-signup #form input:not([type=checkbox]){min-height:48px;border-radius:12px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.velora-signup #form input:not([type=checkbox]):hover{border-color:var(--v-muted)}
+.velora-signup #form input:not([type=checkbox]):focus{border-color:var(--v-green);box-shadow:0 0 0 3px #18594e18}
+.velora-signup #form .consent{padding:13px;border:1px solid var(--v-line);border-radius:14px;background:var(--v-paper);margin:20px 0 0}
+.velora-signup .v-signup-primary{display:block;width:100%;min-height:52px;margin-top:18px;background:var(--v-green);color:#fff;border-radius:14px;font-size:15px;box-shadow:0 8px 20px #18594e24}
+.velora-signup .v-signup-primary:not(:disabled):hover{background:var(--v-deep)}
+.velora-signup .v-signup-primary:disabled{box-shadow:none}
+.velora-signup #result ol{margin:12px 0;padding:14px 38px 14px 15px;border:1px solid var(--v-line);border-radius:14px;background:var(--v-paper);padding-inline-start:38px;padding-inline-end:15px}
+.velora-signup #result li+li{margin-top:7px}
+.velora-signup #result .action{background:var(--v-green);border-radius:14px;font-size:15px;font-weight:800}
+.velora-signup #result .action:hover{background:var(--v-deep)}
+.velora-ui .v-confirm-dialog{box-sizing:border-box;width:min(420px,calc(100% - 28px));max-width:calc(100% - 28px);max-height:calc(100dvh - 28px);overflow:auto;margin:auto;padding:24px;border:1px solid var(--v-line);border-radius:20px;background:#fff;color:var(--v-ink);box-shadow:0 24px 70px #102b2840}
+.velora-ui .v-confirm-dialog::backdrop{background:#102b28a8}
+.velora-ui .v-confirm-dialog h2{font-size:20px;line-height:1.5;margin:0 0 10px}
+.velora-ui .v-confirm-dialog p{font-size:14px;line-height:1.8;color:var(--v-muted);overflow-wrap:anywhere}
+.velora-ui .v-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.velora-ui .v-confirm-actions button{width:100%;min-height:48px;margin:0;padding:10px;border:1px solid var(--v-green);border-radius:12px;background:var(--v-green);color:white;font:inherit;font-weight:700;cursor:pointer}
+.velora-ui .v-confirm-actions .v-confirm-secondary{background:var(--v-paper);color:var(--v-ink);border-color:var(--v-line)}
+.velora-ui .v-confirm-actions button:hover{box-shadow:inset 0 0 0 2px currentColor}
+@media(max-width:380px){.velora-ui .v-confirm-actions{grid-template-columns:1fr}.velora-ui .v-confirm-dialog{padding:18px}}
+@media(forced-colors:active){.velora-ui .v-confirm-dialog,.velora-ui .v-confirm-actions button{border:1px solid ButtonText}}
+
+/* Merchant card studio: preserve existing wallet layout and dashboard theme. */
+.merchant .v-studio-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.merchant .v-studio-heading h3{margin:3px 0 0;font-size:clamp(19px,2vw,26px);line-height:1.5}
+.merchant .v-studio-heading small{font-size:10px;letter-spacing:1px;color:var(--muted)}
+.merchant .v-studio-store{padding:6px 12px;border:1px solid var(--line);border-radius:10px;font-size:12px;overflow-wrap:anywhere}
+.merchant .v-studio-step{display:flex;align-items:center;gap:9px;font-size:15px;margin:20px 0 10px;line-height:1.6}
+.merchant .v-studio-step span{display:grid;place-items:center;flex-shrink:0;width:30px;height:30px;border:1px solid var(--line);border-radius:9px;font-size:11px;font-variant-numeric:tabular-nums}
+.merchant .v-studio-fields,.merchant .v-studio-preview{min-width:0}
+.merchant .v-studio-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.merchant .v-studio-preview-head h3{margin:0;font-size:16px}
+.merchant .v-studio-preview-head small{font-size:10px;letter-spacing:1px;color:var(--muted)}
+.merchant .v-studio-status{font-size:13px;line-height:1.8;border-inline-start:3px solid var(--line);padding:8px 10px;margin:14px 0 8px}
+.merchant .v-studio-status[data-dirty=true]{border-inline-start-color:var(--v-gold)}
+.merchant .v-studio-fields form>button[type=submit]{width:100%;min-height:48px}
+.merchant .v-studio-stamp-marks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.merchant .v-studio-stamp-marks[hidden]{display:none}
+.merchant .v-studio-stamp-marks span{display:grid;place-items:center;width:30px;height:30px;border:1px dashed currentColor;border-radius:50%;font-size:12px}
+.merchant .v-studio-stamp-marks .earned{background:var(--preview-accent);color:var(--preview-accent-ink);border:1px solid transparent;font-weight:800}
+.merchant .v-studio-preview .v-preview-summary-cell span,.merchant .v-studio-preview .v-preview-counter span{color:var(--preview-ink)}
+.merchant .v-studio-preview .v-preview-logo-fallback{color:var(--preview-accent-ink)}
+.merchant .v-studio-poster{display:block;text-align:center;margin-top:12px;white-space:normal}
+.merchant .v-studio-dialog{background:var(--surface);color:var(--text,var(--v-ink))}
+.merchant .v-studio-dialog p{color:inherit}
+@media(max-width:850px){.merchant .v-studio-heading h3{font-size:20px}.merchant .v-studio-preview .v-brand-preview{max-width:100%}}
+
+/* Local cover crop editor: keyboard-controlled, no changes until upload and save. */
+.merchant .v-studio-crop{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--v-line);border-radius:12px;min-width:0}
+.merchant .v-studio-crop[hidden]{display:none}
+.merchant .v-studio-crop-canvas{display:block;width:100%;height:auto;aspect-ratio:13/5;border-radius:9px;background:#e3e6e2}
+.merchant .v-studio-crop .notice{margin:0;padding:8px;line-height:1.7}
+.merchant .v-studio-crop .field{margin:2px 0}
+.merchant .v-studio-crop input[type=range]{width:100%;min-height:44px;accent-color:var(--v-green);padding:0}
+.merchant .v-studio-crop .btn{min-height:44px;white-space:normal}

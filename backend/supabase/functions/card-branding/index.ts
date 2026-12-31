@@ -1,4 +1,4 @@
-import {createClient} from "npm:@supabase/supabase-js@2";
+import {createClient} from "npm:@supabase/supabase-js@2.121.0";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,apikey,x-client-info,content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const send=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const uuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -25,8 +25,10 @@ Deno.serve(async(req)=>{
  if(!str(b.program_title,80)||!image(b.logo_url)||!image(b.cover_url)||!color(b.background_color)||!color(b.text_color)||!color(b.accent_color)||!str(b.reward_text,180)||!["classic","cover"].includes(b.layout))return send({error:"راجع الألوان والنصوص وروابط الصور HTTPS"},400);
  const hasPointValue=Object.prototype.hasOwnProperty.call(b,"value_per_point");
  if(hasPointValue&&!(b.value_per_point===null||(typeof b.value_per_point==="string"&&/^(?:0|[1-9][0-9]{0,3})(?:\.[0-9]{1,6})?$/.test(b.value_per_point)&&Number(b.value_per_point)>0&&Number(b.value_per_point)<=1000)))return send({error:"قيمة النقطة يجب أن تكون مبلغًا موجبًا بالجنيه حتى 6 منازل عشرية، أو فارغة لإخفائها."},400);
+ const hasStampMark=Object.prototype.hasOwnProperty.call(b,"stamp_mark");
+ if(hasStampMark&&(!hasPointValue||!["check","star","heart","coffee"].includes(b.stamp_mark)))return send({error:"اختار شكل ختم صالح مع إعداد قيمة النقطة."},400);
  const save={...args,p_title:b.program_title,p_logo:b.logo_url,p_cover:b.cover_url,p_background:b.background_color,p_text:b.text_color,p_accent:b.accent_color,p_reward:b.reward_text,p_layout:b.layout};
- r=hasPointValue?await db.rpc("save_store_card_branding_v2",{...save,p_value_per_point:b.value_per_point}):await db.rpc("save_store_card_branding",save);
+ r=hasStampMark?await db.rpc("save_store_card_branding_v3",{...save,p_value_per_point:b.value_per_point,p_stamp_mark:b.stamp_mark}):hasPointValue?await db.rpc("save_store_card_branding_v2",{...save,p_value_per_point:b.value_per_point}):await db.rpc("save_store_card_branding",save);
  }else return send({error:"Invalid action"},400);
  if(r.error){const e=r.error;return send({error:e.code==="42501"?"Access denied":"تعذر حفظ أو تحميل تصميم الكارت"},e.code==="42501"?403:["22023","23514"].includes(e.code)?400:500);}
  return send(r.data);
