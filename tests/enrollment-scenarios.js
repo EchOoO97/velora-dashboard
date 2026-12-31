@@ -25,6 +25,8 @@ try{
  await wait(()=>phase()==='ready');
  assert(!q('form').hidden&&q('modeSummary').textContent.includes('10'),'initial hybrid profile');assert(qa.log.every(x=>x.cache==='no-store'&&x.credentials==='omit'&&x.referrerPolicy==='no-referrer'),'private request settings');checks.push('validated profile unlocks branded signup with private request settings');
  assert(q('detailsStep').getAttribute('aria-current')==='step','initial enrollment stage');
+ assert(q('submit').getBoundingClientRect().height>=48&&Math.abs(q('submit').getBoundingClientRect().width-q('form').getBoundingClientRect().width)<2,'primary CTA full width and touch-friendly');
+ assert(getComputedStyle(q('submit')).cursor==='pointer','primary CTA affordance');
  q('submit').click();
  assert(document.activeElement===q('fullName')&&!q('fieldError').hidden&&q('fullName').getAttribute('aria-describedby')==='fieldError','required name focus');
  fill();q('phone').value='123';submit();
@@ -67,7 +69,13 @@ try{
  await open();fill();qa.nextSignup={status:429,body:{retry_after:1}};submit();await wait(()=>phase()==='ready'&&q('submit').disabled);submit();assert(signupCalls().length===1,'cooldown bypass');await wait(()=>!q('submit').disabled);assert(signupCalls().length===1,'auto retry');checks.push('rate-limit countdown requires a fresh manual submission');
  await open();fill();qa.nextSignup={status:429,body:{retry_after:'<script>NaN</script>'}};submit();await wait(()=>signupCalls().length===1&&phase()==='ready');assert(q('submit').disabled&&!q('status').textContent.includes('NaN')&&!q('status').textContent.includes('<script>'),'retry metadata');checks.push('malformed retry metadata cannot inject text or unlock immediately');
  await open();fill();qa.nextSignup={network:true};submit();await wait(()=>phase()==='blocked');assert(marker()&&noSecret(marker()),'uncertain marker');const writes=signupCalls().length;dispatchEvent(new PopStateEvent('popstate'));await wait(()=>phase()==='blocked');assert(signupCalls().length===writes&&!q('openCard').hasAttribute('href'),'restored marker replay');checks.push('restored non-sensitive uncertainty marker blocks automatic replay');
- assert(document.activeElement===q('reviewHeading'),'review heading focus');window.confirm=()=>false;q('resetRegistration').click();assert(phase()==='blocked','unconfirmed reset');window.confirm=()=>true;q('resetRegistration').click();assert(phase()==='ready'&&!q('consent').checked&&!marker(),'explicit reset');checks.push('new registration after uncertainty requires acknowledgment and fresh consent');
+ assert(document.activeElement===q('reviewHeading'),'review heading focus');
+ q('resetRegistration').click();assert(q('registrationResetDialog').open&&document.activeElement===q('cancelRegistrationReset'),'safe initial focus');
+ const modalBounds=q('registrationResetDialog').getBoundingClientRect();
+ assert(modalBounds.left>=0&&modalBounds.right<=innerWidth+1&&modalBounds.top>=0&&modalBounds.bottom<=innerHeight+1,'confirmation fits viewport');
+ q('cancelRegistrationReset').click();assert(phase()==='blocked'&&!q('registrationResetDialog').open&&document.activeElement===q('resetRegistration')&&marker(),'cancel preserves marker and restores focus');
+ q('resetRegistration').click();q('confirmRegistrationReset').click();assert(phase()==='ready'&&!q('registrationResetDialog').open&&!q('consent').checked&&!marker()&&document.activeElement===q('fullName'),'explicit reset');
+ checks.push('new registration after uncertainty requires acknowledgment and fresh consent');
  for(const result of [{status:500},{status:201,malformed:true},{status:201,body:{success:true,public_token:'bad'}}]){await open();fill();qa.nextSignup=result;submit();await wait(()=>phase()==='blocked');assert(!q('openCard').hasAttribute('href')&&signupCalls().length===1,'invalid success');assertScrubbed();}checks.push('server errors malformed responses and missing credentials remain uncertain');
  await open();fill();qa.nextSignup={hold:true};submit();await wait(()=>phase()==='blocked');assert(qa.aborts===1&&marker(),'deadline');checks.push('registration deadline aborts transport without claiming database rollback');
  const storage=Object.getOwnPropertyDescriptor(window,'sessionStorage');
@@ -80,7 +88,7 @@ try{
   assert(phase()==='blocked'&&signupCalls().length===1,'denied storage lost uncertain outcome');
   await open();assert(phase()==='ready','unrelated store blocked');
   await open('',store);assert(phase()==='blocked','return to previous store lost review');
-  q('resetRegistration').click();
+  q('resetRegistration').click();q('confirmRegistrationReset').click();
   assert(phase()==='ready'&&!q('consent').checked&&!signupCalls().length,'explicit review starts empty');
   fill();submit();await wait(()=>phase()==='complete');
   dispatchEvent(new PageTransitionEvent('pagehide'));

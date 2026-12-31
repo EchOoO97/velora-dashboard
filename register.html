@@ -31,7 +31,7 @@
 </style>
 <script defer src="assets/enrollment.js"></script>
 </head>
-<body class="velora-ui velora-entry"><main>
+<body class="velora-ui velora-entry velora-signup"><main>
 <div class="v-brandline"><span class="v-brandmark">V</span><div><div class="v-wordmark">Velora</div><div class="v-eyebrow">Loyalty made simple</div></div><button id="languageToggle" type="button" lang="en">English</button></div>
 <section id="enrollmentBrand" class="enrollment-brand" hidden><div class="enrollment-head"><img id="enrollmentLogo" alt="شعار النشاط" data-en-alt="Store logo" hidden><div><div id="storeName" class="enrollment-store"></div><div id="programName" class="enrollment-program"></div></div></div><img id="enrollmentCover" class="enrollment-cover" alt="غلاف برنامج الولاء" data-en-alt="Loyalty program cover" hidden><div id="modeSummary" class="enrollment-mode"></div><p id="rewardSummary" hidden></p></section>
 <div id="enrollSteps" hidden><span id="detailsStep"><b data-en="1">١</b><span data-en="Your details">بياناتك</span></span><i></i><span id="cardStep"><b data-en="2">٢</b><span data-en="Your card">كارتك</span></span></div>
@@ -46,9 +46,17 @@
 <label for="phone" data-en="Phone number">رقم الهاتف</label><input id="phone" type="tel" inputmode="tel" required maxlength="24" autocomplete="tel" dir="ltr">
 <label for="email" data-en="Email (optional)">البريد الإلكتروني (اختياري)</label><input id="email" type="email" maxlength="254" autocomplete="email" dir="ltr">
 <label class="consent"><input id="consent" type="checkbox" required><span data-en="I agree that the store can save my membership details to run its loyalty program. I can contact the store to change them or request deletion.">أوافق على حفظ بيانات العضوية لدى المتجر لتقديم برنامج الولاء، ويمكنني التواصل مع المتجر لتعديلها أو طلب حذفها.</span></label>
-<button id="submit" type="submit">إنشاء كارت الولاء</button>
+<button id="submit" class="v-signup-primary" type="submit">إنشاء كارت الولاء</button>
 </form>
 <section id="registrationReview" class="review-note" hidden aria-labelledby="reviewHeading"><h2 id="reviewHeading" tabindex="-1" data-en="Check your registration first">راجع حالة التسجيل أولًا</h2><p id="registrationReviewText" class="hint"></p><button id="resetRegistration" type="button" data-en="I checked with the store. Open a new form">راجعت المتجر — فتح نموذج جديد</button><p class="hint" data-en="This will neither recover an existing card link nor cancel a membership.">هذه الخطوة لا تسترجع رابط كارت موجود، ولا تلغي عضوية سابقة.</p></section>
+<dialog id="registrationResetDialog" class="v-confirm-dialog" aria-labelledby="registrationResetTitle" aria-describedby="registrationResetDescription">
+<h2 id="registrationResetTitle" data-en="Start a new registration?">تبدأ تسجيل عضوية جديدة؟</h2>
+<p id="registrationResetDescription"></p>
+<div class="v-confirm-actions">
+<button id="cancelRegistrationReset" class="v-confirm-secondary" type="button" autofocus data-en="Keep reviewing">متابعة المراجعة</button>
+<button id="confirmRegistrationReset" type="button" data-en="Open new registration">فتح نموذج جديد</button>
+</div>
+</dialog>
 <section id="result" hidden><h2 id="resultStore"></h2>
 <ol><li data-en="Copy your private card link and save it somewhere safe.">انسخ رابط الكارت واحفظه في ملاحظاتك.</li><li data-en="Open your card and tap “Show QR to cashier”.">افتح الكارت واضغط «عرض QR للكاشير».</li><li data-en="Once the cashier confirms, tap “Refresh card after scan”.">بعد ما الكاشير يعتمد العملية، اضغط «تحديث الكارت بعد المسح».</li></ol>
 <p class="hint" data-en="Keep your card link private. Do not post or share it publicly.">رابط الكارت خاص بك. لا تنشره أو تشاركه علنًا.</p><a class="action" id="openCard" rel="noreferrer" data-en="Open your card">افتح كارتك</a> <button id="copyCard" type="button">نسخ رابط الكارت الخاص</button><input id="copyFallback" readonly hidden dir="ltr" aria-label="رابط الكارت الخاص للنسخ اليدوي" data-en-aria-label="Private card link for manual copying"></section>

@@ -1,0 +1,13 @@
+# VELORA design context
+
+## North star
+A premium Arabic-first loyalty platform that feels like a merchant's membership card, not a generic financial dashboard. Preserve the existing forest green, warm paper and gold identity. Merchants own their card branding; legibility and honest reward balances take precedence over decoration.
+
+## Runtime ownership
+Existing `velora-ui.css` is the canonical runtime token source, not this document. `--v-ink` #172d2b, `--v-green` #18594e, `--v-deep` #102b28, `--v-gold` #e8bd71, `--v-paper` #f7f6f1, `--v-line` #dce5df. Keep established merchant dashboard dark/light variables and card-specific brand variables. Cairo for Arabic body, labels and display weights; tabular numerals for balances; fallbacks Segoe UI/Tahoma/Arial. Use existing rounded card and field shapes; do not introduce a second UI library.
+
+## Register
+Public enrollment: one full-width primary action, legible store branding, two-step progress and a private card handoff. Member card: merchant identity, balance and cashier QR are the focal points. Manager/cashier workspaces favor speed, accuracy, explicit scope and readable financial tables. Marketing may be expressive but must not imply demo codes create memberships.
+
+## Constraints
+Arabic RTL by default; public English LTR. Visible keyboard focus, no reliance on color alone, touch-friendly primary actions, reduced motion and narrow layouts. Never display a balance the server has not confirmed. Keep private links out of logs and persistent storage. See AGENTS.md and UX-CONTRACT.md. This is an incremental record of the existing system, not a claim of complete visual/accessibility certification.

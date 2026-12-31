@@ -111,7 +111,14 @@ $('form').addEventListener('invalid',event=>{
  if(first===event.target)fieldError(first.id,messages[validationKey[first.id]]);
 },true);
 $('form').addEventListener('input',event=>{if(event.target===invalidField)clearFieldError();});
+const resetDialog=$('registrationResetDialog');
+let resetEpoch=null;
+function closeResetDialog(){
+ resetEpoch=null;
+ if(resetDialog.open)resetDialog.close();
+}
 function sync(){
+ if(state.phase!=='blocked'||state.gone)closeResetDialog();
  const done=state.phase==='complete';
  $('enrollSteps').hidden=!done&&!['ready','submitting'].includes(state.phase);
  $(done?'detailsStep':'cardStep').removeAttribute('aria-current');
@@ -184,6 +191,7 @@ function blocked(context,reason){
 }
 async function loadProfile(){
  if(state.phase==='submitting')return;
+ closeResetDialog();
  const epoch=++state.epoch;endRequest();clearInterval(state.tick);state.cooldown=0;state.gone=false;state.profile=null;state.phase='loading';clearPrivateView();clearBrand();state.context=parseContext();sync();
  if(!state.context){state.phase='invalid';status(messages.invalid,true);sync();return;}
  const context=state.context;status(messages.loading);
@@ -248,8 +256,23 @@ $('retryProfile').addEventListener('click',async()=>{
  if(state.phase==='profile-error')$('retryProfile').focus();
 });
 $('resetRegistration').addEventListener('click',()=>{
- if(state.phase!=='blocked'||state.gone||!state.context||!confirm(messages.reset))return;
- setMarker(state.context,null);clearPrivateView();state.phase='ready';status(messages.ready);sync();$('fullName').focus();
+ if(state.phase!=='blocked'||state.gone||!state.context||resetDialog.open)return;
+ $('registrationResetDescription').textContent=messages.reset;
+ resetEpoch=state.epoch;
+ try{resetDialog.showModal();$('cancelRegistrationReset').focus();}
+ catch{resetEpoch=null;$('reviewHeading').focus();}
+});
+$('cancelRegistrationReset').addEventListener('click',()=>{
+ closeResetDialog();$('resetRegistration').focus();
+});
+resetDialog.addEventListener('cancel',()=>{
+ resetEpoch=null;
+});
+$('confirmRegistrationReset').addEventListener('click',()=>{
+ if(!resetDialog.open||resetEpoch!==state.epoch||state.phase!=='blocked'||state.gone||!state.context)return;
+ const context=parseContext();
+ if(!context||context.slug!==state.context.slug){closeResetDialog();void loadProfile();return;}
+ closeResetDialog();setMarker(state.context,null);clearPrivateView();state.phase='ready';status(messages.ready);sync();$('fullName').focus();
 });
 $('copyCard').addEventListener('click',async()=>{
  const link=state.link,epoch=state.epoch;if(state.phase!=='complete'||!link||state.gone)return;
@@ -260,13 +283,14 @@ $('copyCard').addEventListener('click',async()=>{
  finally{if(epoch===state.epoch)$('copyCard').disabled=false;}
 });
 window.addEventListener('beforeunload',event=>{if(state.phase==='submitting'){event.preventDefault();event.returnValue='';}});
-window.addEventListener('pagehide',()=>{state.gone=true;state.epoch++;endRequest();clearInterval(state.tick);clearPrivateView();clearBrand();$('form').hidden=true;$('referralNotice').hidden=true;$('skipReferral').hidden=true;$('registrationReview').hidden=true;status('');});
+window.addEventListener('pagehide',()=>{state.gone=true;state.epoch++;closeResetDialog();endRequest();clearInterval(state.tick);clearPrivateView();clearBrand();$('form').hidden=true;$('referralNotice').hidden=true;$('skipReferral').hidden=true;$('registrationReview').hidden=true;status('');});
 window.addEventListener('pageshow',event=>{if(event.persisted){state.phase='loading';void loadProfile();}});
 window.addEventListener('popstate',()=>{state.phase='loading';void loadProfile();});
 $('languageToggle').addEventListener('click',()=>{
  if(state.gone||$('copyCard').disabled)return;
  const key=Object.keys(messages).find(k=>messages[k]===$('status').textContent);
  en=!en;messages=en?english:arabic;translate();
+ if(resetDialog.open)$('registrationResetDescription').textContent=messages.reset;
  const url=new URL(location.href);
  if(en)url.searchParams.set('lang','en');else url.searchParams.delete('lang');
  history.replaceState(null,'',url.pathname+url.search+url.hash);

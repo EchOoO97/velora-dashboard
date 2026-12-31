@@ -344,3 +344,36 @@ body.merchant{background:var(--bg)}
  .merchant .activity-summary strong{font-size:20px}
  .merchant .activity-summary small{font-size:10px}
 }
+
+/* Public membership workflow: one primary action; calm review, explicit recovery.
+   Shared Velora tokens retain ownership of the visual identity. */
+body.velora-signup{min-height:100vh;background:radial-gradient(ellipse at 82% 0%,#dcebe1 0,transparent 50%),var(--v-paper)}
+.velora-signup main{max-width:480px;margin:clamp(14px,4vh,42px) auto;padding:clamp(18px,5vw,32px);border-radius:24px}
+.velora-signup .v-brandline{padding-bottom:16px;border-bottom:1px solid var(--v-line)}
+.velora-signup .enrollment-brand{margin:20px 0 16px;border-radius:var(--v-radius)}
+.velora-signup #enrollSteps{margin-top:14px;padding:12px 14px;border:1px solid var(--v-line);border-radius:14px;background:var(--v-paper)}
+.velora-signup h1{margin:18px 0 4px;letter-spacing:-.2px}
+.velora-signup #store{margin:0 0 8px}
+.velora-signup #status{min-height:1.8em;margin:10px 0 16px}
+.velora-signup #form label:not(.consent){margin-top:16px;font-weight:700;color:var(--v-ink)}
+.velora-signup #form input:not([type=checkbox]){min-height:48px;border-radius:12px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.velora-signup #form input:not([type=checkbox]):hover{border-color:var(--v-muted)}
+.velora-signup #form input:not([type=checkbox]):focus{border-color:var(--v-green);box-shadow:0 0 0 3px #18594e18}
+.velora-signup #form .consent{padding:13px;border:1px solid var(--v-line);border-radius:14px;background:var(--v-paper);margin:20px 0 0}
+.velora-signup .v-signup-primary{display:block;width:100%;min-height:52px;margin-top:18px;background:var(--v-green);color:#fff;border-radius:14px;font-size:15px;box-shadow:0 8px 20px #18594e24}
+.velora-signup .v-signup-primary:not(:disabled):hover{background:var(--v-deep)}
+.velora-signup .v-signup-primary:disabled{box-shadow:none}
+.velora-signup #result ol{margin:12px 0;padding:14px 38px 14px 15px;border:1px solid var(--v-line);border-radius:14px;background:var(--v-paper);padding-inline-start:38px;padding-inline-end:15px}
+.velora-signup #result li+li{margin-top:7px}
+.velora-signup #result .action{background:var(--v-green);border-radius:14px;font-size:15px;font-weight:800}
+.velora-signup #result .action:hover{background:var(--v-deep)}
+.velora-ui .v-confirm-dialog{box-sizing:border-box;width:min(420px,calc(100% - 28px));max-width:calc(100% - 28px);max-height:calc(100dvh - 28px);overflow:auto;margin:auto;padding:24px;border:1px solid var(--v-line);border-radius:20px;background:#fff;color:var(--v-ink);box-shadow:0 24px 70px #102b2840}
+.velora-ui .v-confirm-dialog::backdrop{background:#102b28a8}
+.velora-ui .v-confirm-dialog h2{font-size:20px;line-height:1.5;margin:0 0 10px}
+.velora-ui .v-confirm-dialog p{font-size:14px;line-height:1.8;color:var(--v-muted);overflow-wrap:anywhere}
+.velora-ui .v-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.velora-ui .v-confirm-actions button{width:100%;min-height:48px;margin:0;padding:10px;border:1px solid var(--v-green);border-radius:12px;background:var(--v-green);color:white;font:inherit;font-weight:700;cursor:pointer}
+.velora-ui .v-confirm-actions .v-confirm-secondary{background:var(--v-paper);color:var(--v-ink);border-color:var(--v-line)}
+.velora-ui .v-confirm-actions button:hover{box-shadow:inset 0 0 0 2px currentColor}
+@media(max-width:380px){.velora-ui .v-confirm-actions{grid-template-columns:1fr}.velora-ui .v-confirm-dialog{padding:18px}}
+@media(forced-colors:active){.velora-ui .v-confirm-dialog,.velora-ui .v-confirm-actions button{border:1px solid ButtonText}}
