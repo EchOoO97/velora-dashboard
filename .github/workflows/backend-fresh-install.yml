@@ -80,3 +80,7 @@ jobs:
             -f tests/return-visit-journey.sql -f tests/legacy-invoice-branch-permissions.sql -f tests/loyalty-journey.sql \
             -f tests/credit-tier-journey.sql -f tests/points-adjustment-journey.sql \
             -f backend/integrations/pos-gateway.sql -f tests/pos-gateway.sql -c ROLLBACK
+      - name: Rehearse synthetic logical backup and restore with PostgreSQL 17 tools
+        env:
+          VELORA_PG17_SERVICE_ID: ${{ job.services.postgres.id }}
+        run: bash backend/tests/backup-restore-ci.sh

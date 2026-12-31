@@ -65,3 +65,7 @@ Baseline [21730f1](https://github.com/EchOoO97/velora-dashboard/commit/21730f1cc
 
 ## 2026-12-31 — Full production goal and receipt integrity audit
 [7c9cbe6](https://github.com/EchOoO97/velora-dashboard/commit/7c9cbe6c9dc9cd92b0d914082ae8feca5c0d501e) passed [PostgreSQL](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019751), [Edge](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019759) and [cashier](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019801); [smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019765) was in progress when inspected. Added docs/AGENT_A_FULL_PRODUCTION_GOAL.md, count-only post-upgrade receipt audit and synthetic regression covering source collisions, foreign claims, mismatched sale amount, pending voids and incorrectly linked reversal events. New CI not yet verified. No hosted writes or production release.
+
+
+## 2026-12-31 — Agent A isolated backup/restore rehearsal
+Baseline [39622ef](https://github.com/EchOoO97/velora-dashboard/commit/39622ef0fa4941c538a31f3e12b23b58947d1411) PostgreSQL 17 passed; other workflows were checked before this batch. Added a CI-only populated logical backup/restore rehearsal, table fingerprints, schema/grant comparison, financial and RLS assertions, and recovery scope notes (backend/tests/backup-restore.md). New checks are unverified until CI runs. No real backup, hosted restore, data access, production deployment or paid activation. Real RPO/RTO and provider recovery remain approval gates.
