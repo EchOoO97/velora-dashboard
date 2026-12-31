@@ -877,13 +877,28 @@ const views={
   function preset(n){end.value=today();start.value=shift(end.value,1-n)}
   preset(30);
   const csvCell=v=>{let t=String(v??"");if(/^[\s]*[=+\-@\t\r\n]/.test(t)&&!/^-\d+(?:\.\d+)?$/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
-  const exportBtn=button("تصدير CSV",async()=>{
-   if(!latest)return;
-   const d=latest,rows=[["Date","Completed invoices","Sales","Points earned"],...d.daily.map(x=>[x.day,x.transactions,x.sales,x.points])];
+  function downloadReport(rows,suffix){
+
    const blob=new Blob(["\ufeff"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob);
-   const a=node("a",{href:url,download:"velora-"+store.slug+"-"+d.from+"-"+d.to+".csv"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   const a=node("a",{href:url,download:"velora-"+store.slug+"-"+latest.from+"-"+latest.to+suffix+".csv"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  const exportBtn=button("تصدير CSV",()=>{
+   if(latest)downloadReport([["Date","Completed invoices","Sales","Points earned"],...latest.daily.map(x=>[x.day,x.transactions,x.sales,x.points])],"");
   });
-  exportBtn.disabled=true;
+  const compareBtn=button("تصدير مقارنة CSV",()=>{
+   if(!latest)return;
+   const {from,to,timezone,currency,summary,previous,store_wide:w,scope}=latest;
+   const rows=[["From","Through","Timezone","Currency","Scope","Metric","Current","Previous equal period"]];
+   const add=(label,key,value,prior="")=>rows.push([from,to,timezone,currency,label,key,value,prior]);
+   for(const key of ["sales","transactions","average_invoice","points_earned","purchasing_customers"])
+    add(scope,key,summary[key],previous[key]);
+   for(const key of ["repeat_customers","cancelled_transactions"])add(scope,key,latest[key]);
+   for(const key of ["new_customers","active_customers"])add("All branches",key,w[key]);
+   for(const [group,keys] of [["redemptions",["completed","points_spent","cancelled"]],["stamps",["earned","reversed","redeemed"]]])
+    for(const key of keys)add("All branches",group+"_"+key,w[group][key]);
+   downloadReport(rows,"-comparison");
+  });
+  compareBtn.disabled=exportBtn.disabled=true;
   const printBtn=button("طباعة التقرير",()=>window.print());printBtn.disabled=true;
   const fmtMoney=(v,c)=>Number(v??0).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2})+(c?" "+c:"");
   const change=(v,p)=>{v=Number(v);p=Number(p);if(!p)return v?"— (لا توجد قيمة سابقة)":"0%";return ((v-p)/p*100).toLocaleString("ar-EG",{maximumFractionDigits:1,signDisplay:"always"})+"% مقابل الفترة السابقة"};
@@ -903,7 +918,7 @@ const views={
     notice("تُحسب المبيعات من الفواتير المسجلة في Velora فقط، وليست إجمالي مبيعات نظام المحاسبة الخارجي. المقارنة مع فترة سابقة مساوية في عدد الأيام. العملاء المتكررون لديهم فاتورتان مكتملتان أو أكثر خلال الفترة."));
   }
   async function load(){
-   const id=++request;latest=null;exportBtn.disabled=true;printBtn.disabled=true;status.textContent="";
+   const id=++request;latest=null;compareBtn.disabled=exportBtn.disabled=true;printBtn.disabled=true;status.textContent="";
    const span=(Date.parse(end.value)-Date.parse(start.value))/86400000;
    if(!Number.isInteger(span)||span<0||span>365){result.replaceChildren();throw Error("اختر فترة صحيحة لا تتجاوز 366 يومًا.")}
    status.textContent="جارٍ إعداد التقرير...";result.replaceChildren();
@@ -911,13 +926,13 @@ const views={
     const branchLabel=branch.options[branch.selectedIndex]?.textContent||"كل الفروع";
     const d=await call("store-analytics",{from_date:start.value,to_date:end.value,timezone:timezone.value,branch_id:branch.value||null});
     if(id!==request)return;
-    latest=d;renderReport(d,branchLabel);exportBtn.disabled=false;printBtn.disabled=false;status.textContent="تم تحديث التقرير.";
+    renderReport(d,branchLabel);latest={...d,scope:branch.value?branchLabel:"All branches"};compareBtn.disabled=exportBtn.disabled=false;printBtn.disabled=false;status.textContent="تم تحديث التقرير.";
    }catch(e){if(id===request){status.textContent="تعذر تحميل التقرير.";throw e}}
   }
   host.replaceChildren(node("h3",{text:"تحليلات النشاط"}),notice("اختر الفترة والفرع لعرض المبيعات والنقاط وسلوك تكرار الشراء. التوقيت الافتراضي القاهرة ويمكن اختيار UTC."),node("div",{className:"toolbar"},...[7,30,90].map(n=>button("آخر "+n+" يوم",async()=>{preset(n);await load()}))));
   form(host,[node("div",{className:"v-report-filters"},field("من تاريخ",start),field("حتى تاريخ (شامل)",end),field("الفرع",branch),field("التوقيت",timezone))],"عرض التقرير",load);
-  host.append(node("div",{className:"toolbar v-report-actions"},exportBtn,printBtn),status,result);
-  for(const control of [start,end,branch,timezone])control.addEventListener("change",()=>{request++;latest=null;exportBtn.disabled=true;printBtn.disabled=true;result.replaceChildren();status.textContent="اضغط عرض التقرير لتطبيق الفلاتر الجديدة."});
+  host.append(node("div",{className:"toolbar v-report-actions"},exportBtn,compareBtn,printBtn),status,result);
+  for(const control of [start,end,branch,timezone])control.addEventListener("change",()=>{request++;latest=null;compareBtn.disabled=exportBtn.disabled=true;printBtn.disabled=true;result.replaceChildren();status.textContent="اضغط عرض التقرير لتطبيق الفلاتر الجديدة."});
   const {data,error}=await sb.from("store_branches").select("id,name,is_active").eq("store_id",store.id).order("name").limit(1000);
   if(error)host.append(notice("تعذر تحميل الفروع؛ يمكنك عرض التقرير لكل النشاط."));else branch.append(...(data||[]).map(x=>node("option",{value:x.id,text:x.name+(x.is_active?"":" (موقوف)")})));
   try{await load()}catch(e){status.textContent=e.message||"تعذر تحميل التقرير."}
