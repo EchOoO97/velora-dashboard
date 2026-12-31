@@ -41,7 +41,8 @@
   }
   throw Error('Journey timeout');
  };
- const report=(success,step)=>console.log('VELORA_QA_RESULT:'+JSON.stringify({success,checks:[step],width:innerWidth}));
+ const timings={};
+ const report=(success,step)=>console.log('VELORA_QA_RESULT:'+JSON.stringify({success,checks:[step],width:innerWidth,timings}));
  document.addEventListener('DOMContentLoaded',async()=>{
   let step='enrollment';
   try{
@@ -76,7 +77,12 @@
     return;
    }
    step='private_card';
-   await wait(()=>window.checkMemberQR());
+   const ready=()=>!q('refreshCard').disabled&&!!q('qrcode').querySelector('canvas');
+   await wait(ready);
+   timings.cardReadyMs=Math.round(performance.now());
+   const decodeStart=performance.now();
+   if(!window.checkMemberQR())throw Error();
+   timings.decodeMs=Math.round(performance.now()-decodeStart);
    if(location.search!==lang||location.hash!=='#token='+token||document.referrer||reads!==1)throw Error();
    if(q('store').textContent!==profile.store_name||q('customer').textContent!=='عضو تجريبي'||
       q('programTitle').textContent!==profile.branding.program_title||q('stampBar').value!==1||
@@ -87,8 +93,11 @@
    step='refresh';
    q('showMemberQR').click();
    if(!q('scanDialog').open||!window.checkMemberQR())throw Error();
+   const refreshStart=performance.now();
    q('scanRefresh').click();
-   await wait(()=>reads===2&&!q('refreshCard').disabled&&window.checkMemberQR());
+   await wait(()=>reads===2&&ready());
+   timings.refreshMs=Math.round(performance.now()-refreshStart);
+   if(!window.checkMemberQR())throw Error();
    if(q('scanDialog').open||q('stampBar').value!==2||q('headerBalanceValue').textContent!==(25).toLocaleString(locale)||
       document.querySelectorAll('#qrcode canvas').length!==1||document.documentElement.scrollWidth>innerWidth+1)throw Error();
    report(true,'enrollment_to_qr_refresh');

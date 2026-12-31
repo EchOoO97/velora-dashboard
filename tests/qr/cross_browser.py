@@ -1,7 +1,8 @@
 """Run after npm ci --prefix tests/qr and Playwright 1.62.0 browser setup."""
+import argparse
 import json
+import statistics
 import re
-import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -47,18 +48,37 @@ def exercise(browser, width, lang):
         result = json.loads(event.value.text[len(prefix):])
         assert result["success"] and result["width"] == width, result["checks"]
         assert result["checks"] == ["enrollment_to_qr_refresh"]
-        print("PASS", browser.browser_type.name, width, lang, "synthetic signup, QR and refresh", flush=True)
+        metrics = result["timings"]
+        assert set(metrics) == {"cardReadyMs", "refreshMs", "decodeMs"}
+        assert all(isinstance(n, int) and n >= 0 for n in metrics.values())
+        return metrics
     finally:
         context.close()
 
 
+def run(browser, samples):
+    for size in [390, 1440]:
+        for language in ["ar", "en"]:
+            results = [exercise(browser, size, language) for _ in range(samples)]
+            summary = {}
+            for key in results[0]:
+                values = [row[key] for row in results]
+                summary[key] = {"median": statistics.median(values), "max": max(values)}
+            print("PASS", browser.browser_type.name, size, language, "synthetic", samples,
+                  "runs", json.dumps(summary, sort_keys=True), flush=True)
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--samples", type=int, choices=range(1, 11), default=1)
+    parser.add_argument("engines", nargs="*")
+    options = parser.parse_args()
     with sync_playwright() as runner:
-        for engine in sys.argv[1:] or ["firefox", "webkit"]:
+        for engine in options.engines or ["firefox", "webkit"]:
+            if engine not in {"chromium", "firefox", "webkit"}:
+                parser.error("Choose chromium, firefox or webkit")
             browser = getattr(runner, engine).launch()
             try:
-                for size in [390, 1440]:
-                    for language in ["ar", "en"]:
-                        exercise(browser, size, language)
+                run(browser, options.samples)
             finally:
                 browser.close()
