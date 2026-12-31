@@ -290,6 +290,8 @@ CREATE TABLE IF NOT EXISTS "velora_private"."sale_cancellations" (
   "reason" text NOT NULL,
   "points_reversed" bigint NOT NULL,
   "cashback_reversed" numeric(14,2) NOT NULL,
+  "stamps_reversed" integer DEFAULT 0 NOT NULL,
+  "cashback_refunded" numeric(14,2) DEFAULT 0 NOT NULL,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
@@ -316,6 +318,7 @@ CREATE TABLE IF NOT EXISTS "velora_private"."stamp_events" (
   "delta" integer NOT NULL,
   "reference_number" text,
   "reward_name" text,
+  "reverses_event_id" uuid,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 

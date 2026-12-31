@@ -741,10 +741,12 @@ BEGIN
  -- outstanding awards without exposing customer identities or modifying balances.
  SELECT EXISTS(SELECT 1 FROM public.transactions WHERE store_id=p_store
   AND reference_number=receipt.verification_code AND status='completed') INTO pending_sale;
- SELECT EXISTS(SELECT 1 FROM velora_private.stamp_events WHERE store_id=p_store
-  AND reference_number=receipt.verification_code AND event_type='earn') INTO pending_stamp;
- SELECT EXISTS(SELECT 1 FROM velora_private.cashback_events WHERE store_id=p_store
-  AND reference_number=receipt.verification_code AND kind='spend') INTO pending_credit;
+ SELECT EXISTS(SELECT 1 FROM velora_private.stamp_events e WHERE e.store_id=p_store
+  AND e.reference_number=receipt.verification_code AND e.event_type='earn'
+  AND NOT EXISTS(SELECT 1 FROM velora_private.stamp_events r WHERE r.reverses_event_id=e.id AND r.store_id=e.store_id AND r.customer_id=e.customer_id AND r.event_type='reverse_earn')) INTO pending_stamp;
+ SELECT EXISTS(SELECT 1 FROM velora_private.cashback_events e WHERE e.store_id=p_store
+  AND e.reference_number=receipt.verification_code AND e.kind='spend'
+  AND NOT EXISTS(SELECT 1 FROM velora_private.cashback_events r WHERE r.reverses_event_id=e.id AND r.store_id=e.store_id AND r.customer_id=e.customer_id AND r.kind='reverse_spend')) INTO pending_credit;
  RETURN jsonb_build_object('success',true,'verification_code',receipt.verification_code,
   'voided_at',receipt.voided_at,'replayed',replayed,
   'requires_reconciliation',pending_sale OR pending_stamp OR pending_credit,

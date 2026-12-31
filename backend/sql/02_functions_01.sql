@@ -209,7 +209,7 @@ CREATE OR REPLACE FUNCTION public.cancel_sale_transaction(p_store_id uuid, p_act
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-DECLARE t public.transactions%ROWTYPE; c public.customers%ROWTYPE; old_cancel velora_private.sale_cancellations%ROWTYPE; credit velora_private.cashback_events%ROWTYPE; credit_amount numeric:=0; credit_balance numeric;
+DECLARE t public.transactions%ROWTYPE; c public.customers%ROWTYPE; old_cancel velora_private.sale_cancellations%ROWTYPE; credit velora_private.cashback_events%ROWTYPE; credit_amount numeric:=0; credit_balance numeric; linked_stamp velora_private.stamp_events%ROWTYPE; linked_spend velora_private.cashback_events%ROWTYPE; stamp_balance bigint; stamp_reversed integer:=0; spend_refund numeric:=0;
 BEGIN
  IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 200 THEN RAISE EXCEPTION 'Cancellation reason required' USING ERRCODE='22023';END IF;
  IF NOT EXISTS(SELECT 1 FROM public.store_members m JOIN public.stores s ON s.id=m.store_id WHERE m.store_id=p_store_id AND m.user_id=p_actor_id AND m.status='active' AND m.role IN ('owner','admin') AND s.status='active') THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501';END IF;
@@ -219,7 +219,7 @@ BEGIN
  IF NOT FOUND THEN RAISE EXCEPTION 'Customer not found' USING ERRCODE='P0002';END IF;
  SELECT * INTO t FROM public.transactions WHERE id=p_transaction_id AND store_id=p_store_id FOR UPDATE;
  SELECT * INTO old_cancel FROM velora_private.sale_cancellations WHERE transaction_id=t.id;
- IF FOUND THEN RETURN jsonb_build_object('success',true,'replayed',true,'points_reversed',old_cancel.points_reversed,'cashback_reversed',old_cancel.cashback_reversed);END IF;
+ IF FOUND THEN RETURN jsonb_build_object('success',true,'replayed',true,'points_reversed',old_cancel.points_reversed,'cashback_reversed',old_cancel.cashback_reversed,'stamps_reversed',old_cancel.stamps_reversed,'cashback_refunded',old_cancel.cashback_refunded);END IF;
  IF t.status<>'completed' THEN RAISE EXCEPTION 'Only completed sales can be cancelled' USING ERRCODE='22023';END IF;
  -- Serialize manager cancellation with new claims for this receipt. Do not allow
  -- a manager to reverse a trusted paid sale until its source has confirmed void.
@@ -228,25 +228,43 @@ BEGIN
   WHERE store_id=p_store_id AND verification_code=t.reference_number AND voided_at IS NOT NULL FOR SHARE) THEN
   RAISE EXCEPTION 'Trusted receipt must be voided by its source before cancellation' USING ERRCODE='22023';
  END IF;
- -- Independent stamp and discount receipts need reconciliation, not silent deletion.
- IF EXISTS(SELECT 1 FROM velora_private.stamp_events WHERE store_id=p_store_id AND event_type='earn' AND reference_number=upper(btrim(t.reference_number))) THEN RAISE EXCEPTION 'Linked stamp requires manual reconciliation' USING ERRCODE='22023';END IF;
- IF EXISTS(SELECT 1 FROM velora_private.cashback_events WHERE store_id=p_store_id AND kind='spend' AND reference_number=upper(btrim(t.reference_number))) THEN RAISE EXCEPTION 'Linked discount requires manual reconciliation' USING ERRCODE='22023';END IF;
+ -- Only source-confirmed trusted receipts qualify for linked reversal.
+ SELECT * INTO linked_stamp FROM velora_private.stamp_events WHERE store_id=p_store_id AND event_type='earn' AND reference_number=upper(btrim(t.reference_number));
+ SELECT * INTO linked_spend FROM velora_private.cashback_events WHERE store_id=p_store_id AND kind='spend' AND reference_number=upper(btrim(t.reference_number));
+ IF linked_stamp.id IS NOT NULL THEN
+  IF t.reference_number NOT LIKE 'VL-%' OR linked_stamp.customer_id<>t.customer_id THEN RAISE EXCEPTION 'Linked stamp requires manual reconciliation' USING ERRCODE='22023';END IF;
+  SELECT coalesce(sum(delta),0) INTO stamp_balance FROM velora_private.stamp_events WHERE store_id=p_store_id AND customer_id=t.customer_id;
+  IF stamp_balance<1 THEN RAISE EXCEPTION 'Insufficient stamps to reverse sale' USING ERRCODE='22023';END IF;
+  stamp_reversed:=1;
+ END IF;
+ IF linked_spend.id IS NOT NULL THEN
+  IF t.reference_number NOT LIKE 'VL-%' OR linked_spend.customer_id<>t.customer_id THEN RAISE EXCEPTION 'Linked discount requires manual reconciliation' USING ERRCODE='22023';END IF;
+  spend_refund:=-linked_spend.delta;
+ END IF;
  IF EXISTS(SELECT 1 FROM velora_private.referrals WHERE store_id=p_store_id AND approved_transaction_id=t.id AND status='approved') THEN RAISE EXCEPTION 'Approved referral requires manual reconciliation' USING ERRCODE='22023';END IF;
  IF c.points_balance<t.points_earned THEN RAISE EXCEPTION 'Insufficient points to reverse sale' USING ERRCODE='22023';END IF;
  SELECT * INTO credit FROM velora_private.cashback_events WHERE transaction_id=t.id AND store_id=p_store_id AND customer_id=t.customer_id AND kind='earn';
  IF FOUND THEN
  credit_amount:=credit.delta;
  SELECT coalesce(sum(delta),0) INTO credit_balance FROM velora_private.cashback_events WHERE store_id=p_store_id AND customer_id=t.customer_id;
- IF credit_balance<credit_amount THEN RAISE EXCEPTION 'Insufficient cashback to reverse sale' USING ERRCODE='22023';END IF;
+ IF credit_balance+spend_refund<credit_amount THEN RAISE EXCEPTION 'Insufficient cashback to reverse sale' USING ERRCODE='22023';END IF;
  INSERT INTO velora_private.cashback_events(store_id,customer_id,actor_id,delta,kind,reference_number,reverses_event_id) VALUES(p_store_id,t.customer_id,p_actor_id,-credit_amount,'reverse_earn',t.reference_number,credit.id);
+ END IF;
+ IF stamp_reversed=1 THEN
+  INSERT INTO velora_private.stamp_events(store_id,customer_id,actor_id,request_id,event_type,delta,reference_number,assigned_branch_id,reverses_event_id)
+  VALUES(p_store_id,t.customer_id,p_actor_id,gen_random_uuid(),'reverse_earn',-1,t.reference_number,linked_stamp.assigned_branch_id,linked_stamp.id);
+ END IF;
+ IF spend_refund>0 THEN
+  INSERT INTO velora_private.cashback_events(store_id,customer_id,actor_id,delta,kind,reference_number,assigned_branch_id,reverses_event_id)
+  VALUES(p_store_id,t.customer_id,p_actor_id,spend_refund,'reverse_spend',t.reference_number,linked_spend.assigned_branch_id,linked_spend.id);
  END IF;
  IF t.points_earned>0 THEN
  UPDATE public.customers SET points_balance=points_balance-t.points_earned WHERE id=t.customer_id AND store_id=p_store_id;
  INSERT INTO public.points_ledger(store_id,customer_id,transaction_id,points_change,reason) VALUES(p_store_id,t.customer_id,t.id,-t.points_earned,'Sale cancellation: '||btrim(p_reason));
  END IF;
  UPDATE public.transactions SET status='cancelled' WHERE id=t.id AND store_id=p_store_id;
- INSERT INTO velora_private.sale_cancellations(transaction_id,store_id,customer_id,actor_id,reason,points_reversed,cashback_reversed) VALUES(t.id,p_store_id,t.customer_id,p_actor_id,btrim(p_reason),t.points_earned,credit_amount);
- RETURN jsonb_build_object('success',true,'replayed',false,'points_reversed',t.points_earned,'cashback_reversed',credit_amount);
+ INSERT INTO velora_private.sale_cancellations(transaction_id,store_id,customer_id,actor_id,reason,points_reversed,cashback_reversed,stamps_reversed,cashback_refunded) VALUES(t.id,p_store_id,t.customer_id,p_actor_id,btrim(p_reason),t.points_earned,credit_amount,stamp_reversed,spend_refund);
+ RETURN jsonb_build_object('success',true,'replayed',false,'points_reversed',t.points_earned,'cashback_reversed',credit_amount,'stamps_reversed',stamp_reversed,'cashback_refunded',spend_refund);
 END; $function$
 ;
 
