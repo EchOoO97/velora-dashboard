@@ -100,7 +100,9 @@ function supportPanel(store,alive){
   });
   region.replaceChildren(el('p',{className:'muted',text:'آخر فحص بتوقيت القاهرة: '+timestamp}),
    el('dl',{className:'key-values'},output.map(([key,value])=>el('div',{},el('dt',{text:key}),el('dd',{text:value})))),
-   ...tips.map(notice),copy,copyState);
+   ...tips.map(notice),
+   ...(pending>0?[button('عرض الفواتير المعلقة',()=>render('transactions',{scope:store,status:'pending'}))]:[]),
+   copy,copyState);
   region.setAttribute('aria-busy','false');
   scan.textContent='إعادة فحص النشاط';
  }
@@ -358,7 +360,30 @@ const views={
  async customers(host,ctx){await catalog(host,ctx,'customers','العملاء عبر الأنشطة','id,full_name,points_balance,status,stores(name)',['الاسم','النشاط','رصيد النقاط','الحالة'],r=>[r.full_name,r.stores?.name||'—',fmt(r.points_balance),badge(r.status)]);},
  async programs(host,ctx){await catalog(host,ctx,'loyalty_programs','برامج النقاط المسجلة','id,name,currency,points_per_currency,is_active,stores(name)',['الاسم','النشاط','العملة','معدل النقاط','الحالة'],r=>[r.name,r.stores?.name||'—',r.currency,fmt(r.points_per_currency),badge(r.is_active?'active':'inactive')],'برامج الأختام والإضافات تُدار من لوحة النشاط؛ هذه القائمة تعرض إعدادات النقاط.','programs');},
  async wallet(host,ctx){await catalog(host,ctx,'wallet_cards','الكروت الرقمية','id,serial_number,wallet_type,status,stores(name)',['رقم الكارت','النشاط','النوع','الحالة'],r=>[r.serial_number,r.stores?.name||'—',r.wallet_type,badge(r.status)],'لا تعرض هذه الصفحة روابط الكروت أو رموز الوصول الخاصة بالعملاء.','wallet');},
- async transactions(host,ctx){await catalog(host,ctx,'transactions','سجل المعاملات','id,reference_number,amount,points_earned,status,created_at,stores(name)',['الفاتورة','النشاط','القيمة','النقاط','الحالة','التاريخ · القاهرة'],r=>[r.reference_number,r.stores?.name||'—',fmt(r.amount),fmt(r.points_earned),badge(r.status),date(r.created_at)],'القيمة بعملة النشاط كما سُجلت؛ لا يتم جمع عملات مختلفة.');},
+ async transactions(host,ctx){
+  const scope=ctx.args.scope||null,results=el('div');
+  const stateFilter=select([['','كل الحالات'],['pending','معلّقة'],['completed','مكتملة'],['cancelled','ملغاة']],ctx.args.status||'');
+  stateFilter.id='invoiceStatus';
+  host.replaceChildren();scopeBar(host,scope,'transactions');
+  host.append(card('سجل المعاملات',notice('القيمة بعملة النشاط كما سُجلت. رموز التحقق مختصرة.'),
+   field('حالة الفاتورة',stateFilter),results));
+  async function load(){
+   const status=stateFilter.value;
+   const region=el('div',{},el('p',{role:'status',text:'جارٍ تحميل الفواتير...'}));
+   results.replaceChildren(region);
+   await paged(region,{
+    table:'transactions',columns:'id,reference_number,amount,points_earned,status,created_at,stores(name)',
+    headers:['الفاتورة','النشاط','القيمة','النقاط','الحالة','التاريخ · القاهرة'],order:'created_at',
+    row:r=>[/^VL-/i.test(r.reference_number)?'VL-…'+r.reference_number.slice(-6):r.reference_number,r.stores?.name||'—',fmt(r.amount),fmt(r.points_earned),badge(r.status),date(r.created_at)],
+    filter:q=>{
+     if(scope)q=q.eq('store_id',scope.id);
+     return status?q.eq('status',status):q;
+    }
+   },()=>ctx.alive()&&region.isConnected);
+  }
+  stateFilter.addEventListener('change',()=>void load());
+  await load();
+ },
  async rewards(host,ctx){await catalog(host,ctx,'rewards','المكافآت','id,name,points_required,is_active,stores(name)',['المكافأة','النشاط','النقاط المطلوبة','الحالة'],r=>[r.name,r.stores?.name||'—',fmt(r.points_required),badge(r.is_active?'active':'inactive')]);}
 };
 async function catalog(host,ctx,tableName,title,columns,headers,row,hint='',key=tableName){

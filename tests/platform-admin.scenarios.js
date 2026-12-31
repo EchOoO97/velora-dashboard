@@ -69,6 +69,16 @@
   byText('إعادة فحص النشاط').click();await wait(()=>q('#supportResults').textContent.includes('غير متاح'));
   assert(!q('#supportResults textarea'),'stale summary cleared');
   window.__qa.failCount=null;
+  window.__qa.tables.transactions[0].reference_number='VL-'+'A'.repeat(32);
+  window.__qa.tables.transactions.push({store_id:storeId,status:'completed',reference_number:'QA-completed'});
+  byText('إعادة فحص النشاط').click();await wait(()=>byText('عرض الفواتير المعلقة'));
+  byText('عرض الفواتير المعلقة').click();
+  await wait(()=>q('#invoiceStatus')?.value==='pending'&&q('tbody'));
+  assert(all('tbody tr').length===1&&q('tbody').textContent.includes('VL-…AAAAAA')&&!q('tbody').textContent.includes('A'.repeat(32)),'masked pending invoice for selected store');
+  q('#invoiceStatus').value='completed';q('#invoiceStatus').dispatchEvent(new Event('change'));
+  await wait(()=>q('tbody')?.textContent.includes('QA-completed'));
+  assert(all('tbody tr').length===1,'invoice status filter');
+  byText('ملف النشاط').click();await wait(()=>q('.key-values')&&all('.stat').length===4);
   checks.push('support triage isolates store, suppresses private fields and handles missing counters');
   byText('العملاء',q('#content')).click();await wait(()=>!!q('.scope')&&!!q('tbody'));assert(q('tbody').textContent.includes('QA Member One')&&!q('tbody').textContent.includes('QA Member Two'),'store scope');assert(window.__qa.log.filter(x=>x.table==='customers').at(-1).filters.some(f=>f.k==='store_id'),'server query filter');checks.push('merchant customer query remains scoped');
   byText('كل الأنشطة').click();await wait(()=>all('tbody tr').length===2);assert(!q('.scope'),'scope reset');checks.push('all-merchant reset removes the filter');
