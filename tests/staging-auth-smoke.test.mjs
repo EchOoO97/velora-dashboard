@@ -7,13 +7,18 @@ const env={
  VELORA_STAGING_APP_ORIGIN:'https://velora-staging.example.invalid',
  VELORA_E2E:'1',VELORA_E2E_EXPECTED_PROJECT_REF:'abcdefghijklmnopqrst'
 };
-const target=env.VELORA_STAGING_APP_ORIGIN,token='staging_test_token_'+'x'.repeat(64);
+const target=env.VELORA_STAGING_APP_ORIGIN;
 const userId='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',storeId='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb';
+const fixtureToken=(changes={})=>'fixture.'+Buffer.from(JSON.stringify({
+ iss:env.VELORA_STAGING_SUPABASE_URL+'/auth/v1',sub:userId,role:'authenticated',aud:'authenticated',
+ exp:Math.floor(Date.now()/1000)+300,...changes
+})).toString('base64url')+'.fixture';
+const token=fixtureToken();
 const manifest={schemaVersion:1,mode:'staging',configured:true,
  projectRef:'abcdefghijklmnopqrst',supabaseOrigin:env.VELORA_STAGING_SUPABASE_URL,
  appOrigin:target,e2e:true,ownerInvitationsEnabled:false};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});
-function transport({user={id:userId,role:'authenticated'},memberships=[{store_id:storeId,role:'owner',status:'active'}],first=manifest,authStatus=200}={}){
+function transport({user={id:userId,role:'authenticated'},memberships=[{user_id:userId,store_id:storeId,role:'owner',status:'active'}],first=manifest,authStatus=200}={}){
  const requests=[];
  const fetchImpl=async(url,opts)=>{
   requests.push({url,method:opts.method,auth:opts.headers.Authorization||null,key:opts.headers.apikey||null,
@@ -57,8 +62,8 @@ test('missing or invalid token never reaches authenticated endpoints',async()=>{
 });
 test('401, invalid identity and invalid memberships fail without leaked credentials',async()=>{
  for(const options of [
-  {authStatus:401},{user:{id:userId,role:'anon'}},{memberships:[{store_id:'not-uuid',role:'owner',status:'active'}]},
-  {memberships:{fake:'array'}},{memberships:[{store_id:storeId,role:'superadmin',status:'active'}]}
+  {authStatus:401},{user:{id:userId,role:'anon'}},{memberships:[{user_id:userId,store_id:'not-uuid',role:'owner',status:'active'}]},
+  {memberships:{fake:'array'}},{memberships:[{user_id:userId,store_id:storeId,role:'superadmin',status:'active'}]}
  ]){
   const t=transport(options);
   await assert.rejects(()=>runStagingAuthSmoke(env,target,token,{fetchImpl:t.fetchImpl}),e=>e.name==='StagingAuthSmokeError');
@@ -68,4 +73,24 @@ test('read-only smoke accepts an authenticated user with zero memberships',async
  const t=transport({memberships:[]});
  const r=await runStagingAuthSmoke(env,target,token,{fetchImpl:t.fetchImpl});
  assert.deepEqual(r.roleSummary,{owner:0,admin:0,cashier:0});
+});
+
+test('reject wrong-project, expired, anonymous and privileged tokens before Auth',async()=>{
+ for(const claims of [{iss:'https://wrong.example.invalid/auth/v1'},{exp:0},{is_anonymous:true},
+  {role:'service_role'},{aud:'other'},{sub:null}]){
+  const t=transport();
+  await assert.rejects(runStagingAuthSmoke(env,target,fixtureToken(claims),t),{code:'test-token-required'});
+  assert.deepEqual(t.requests.map(r=>r.auth),[null]);
+ }
+});
+test('require Auth subject and unique own memberships within the bounded result',async()=>{
+ const row={user_id:userId,store_id:storeId,role:'cashier',status:'active'};
+ for(const options of [{user:{id:storeId,role:'authenticated'}},{memberships:[{...row,user_id:storeId}]},
+  {memberships:[row,row]},{memberships:[{...row,status:'suspended'}]},
+  {memberships:Array.from({length:101},(_,i)=>({...row,store_id:storeId.slice(0,-3)+String(i).padStart(3,'0')}))}]){
+  const t=transport(options);
+  await assert.rejects(runStagingAuthSmoke(env,target,token,t),{code:options.user?'unverified-user':'invalid-memberships'});
+  if(options.user)assert.equal(t.requests.length,2);
+  else assert.match(t.requests[2].url,/limit=101$/);
+ }
 });
