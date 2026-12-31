@@ -180,6 +180,7 @@ Previous HEAD [08fb731](https://github.com/EchOoO97/velora-dashboard/commit/08fb
 - [9fac9f9](https://github.com/EchOoO97/velora-dashboard/commit/9fac9f9) adds English to the Arabic-first public registration and card pages. Use lang=en alongside store on registration. Card credentials stay in the fragment. Merchant-supplied text and internal dashboards keep their own language. Local tests passed 206 Node checks and both languages from registration through decoded QR and refresh at 320, 390, 820 and 1440 px using mock endpoints.
 - Recheck the exact [PR #3](https://github.com/EchOoO97/velora-dashboard/pull/3) head before acceptance, including the disposable API/mobile English and desktop Arabic cashier journeys. Remaining gates include dedicated staging, actual POS and data migration review, device tests and pilot approval. No hosted data migration, production release, Wallet activation or notifications.
 
+
 ## Agent C — [draft PR #5](https://github.com/EchOoO97/velora-dashboard/pull/5)
 
 Source and PR #3 head 21730f1. Scope and pending Agent A contracts in docs/AGENT_C.md (7aab783). Comparison CSV 4a83d39, disposable CI trigger 101c173, bilingual activation 3bf8721, first-party size checks e60f19e and manual staging readiness a01eda2.
@@ -188,13 +189,6 @@ Local synthetic staging build passed. Node 174 smoke + 21 Wallet tests passed. C
 
 No approved staging target configured locally. GitHub secret listing returned 403. Staging setup and real provider, device, accessibility, cross-browser and rollback acceptance remain open. Next coordinate private history and entitlements with Agent A and finish dashboard language coverage. No production deployment.
 
-## 2026-12-31 — Agent A full-production migration preflight
-Baseline [21730f1](https://github.com/EchOoO97/velora-dashboard/commit/21730f1cc5e0287a5cd8941353ff8a7da66991e3) has four successful PR workflows (GitHub verified). Added a count-only legacy migration preflight, synthetic collision/cross-store/hybrid rollback fixture and PostgreSQL 17 CI check. New run is not yet verified; this is not a hosted migration. See backend/migrations/README.md for limitations. No frontend changes, hosted access, payment activation or production deployment. Continue reviewed schema/backfill, security and financial regression gates after CI. Existing product rule: private negotiated agreements only; automated billing/payment activation needs explicit approval.
-
-
-## 2026-12-31 — Full production goal and receipt integrity audit
-[7c9cbe6](https://github.com/EchOoO97/velora-dashboard/commit/7c9cbe6c9dc9cd92b0d914082ae8feca5c0d501e) passed [PostgreSQL](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019751), [Edge](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019759) and [cashier](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019801); [smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019765) was in progress when inspected. Added docs/AGENT_A_FULL_PRODUCTION_GOAL.md, count-only post-upgrade receipt audit and synthetic regression covering source collisions, foreign claims, mismatched sale amount, pending voids and incorrectly linked reversal events. New CI not yet verified. No hosted writes or production release.
-
 ## Agent C — enrollment language and standalone OCR
 
 [PR #5](https://github.com/EchOoO97/velora-dashboard/pull/5) baseline c690ac4 passed [smoke and QR](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970281918) and [disposable cashier, merchant and platform tests](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970281806). Source synced to 39622ef. Recheck CI on the new head.
@@ -202,3 +196,14 @@ Baseline [21730f1](https://github.com/EchOoO97/velora-dashboard/commit/21730f1cc
 - abcf506 carries Arabic or English from the dashboard to copied links, A4/A5 posters, PNG and signup. Chromium decoded both screen and exported pixels on 320/390/820/1440 widths. Four focused merchant tests passed after waiting for clipboard button completion. Mock APIs.
 - d2b3a34 corrects standalone invoice numbers, ambiguous totals, replacement races and clearing private review fields. Real local Tesseract read synthetic Arabic and English images at widths 390 and 1440. Delayed completion tested with a simulated worker. Synthetic staging build, six size budgets and 63 smoke/config tests passed.
 - Physical camera, actual POS receipt quality, provider delivery and hosted staging remain unverified. No production changes.
+
+## 2026-12-31 — Agent A full-production migration preflight
+Baseline [21730f1](https://github.com/EchOoO97/velora-dashboard/commit/21730f1cc5e0287a5cd8941353ff8a7da66991e3) has four successful PR workflows (GitHub verified). Added a count-only legacy migration preflight, synthetic collision/cross-store/hybrid rollback fixture and PostgreSQL 17 CI check. New run is not yet verified; this is not a hosted migration. See backend/migrations/README.md for limitations. No frontend changes, hosted access, payment activation or production deployment. Continue reviewed schema/backfill, security and financial regression gates after CI. Existing product rule: private negotiated agreements only; automated billing/payment activation needs explicit approval.
+
+
+## 2026-12-31 — Full production goal and receipt integrity audit
+[7c9cbe6](https://github.com/EchOoO97/velora-dashboard/commit/7c9cbe6c9dc9cd92b0d914082ae8feca5c0d501e) passed [PostgreSQL](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019751), [Edge](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019759) and [cashier](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019801); [smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970019765) was in progress when inspected. Added docs/AGENT_A_FULL_PRODUCTION_GOAL.md, count-only post-upgrade receipt audit and synthetic regression covering source collisions, foreign claims, mismatched sale amount, pending voids and incorrectly linked reversal events. New CI not yet verified. No hosted writes or production release.
+
+
+## 2026-12-31 — Agent A isolated backup/restore rehearsal
+Baseline [39622ef](https://github.com/EchOoO97/velora-dashboard/commit/39622ef0fa4941c538a31f3e12b23b58947d1411) PostgreSQL 17 passed; other workflows were checked before this batch. Added a CI-only populated logical backup/restore rehearsal, table fingerprints, schema/grant comparison, financial and RLS assertions, and recovery scope notes (backend/tests/backup-restore.md). New checks are unverified until CI runs. No real backup, hosted restore, data access, production deployment or paid activation. Real RPO/RTO and provider recovery remain approval gates.
