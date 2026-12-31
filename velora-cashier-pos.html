@@ -340,7 +340,16 @@ $("invoiceFile").onchange=e=>{
 };
 function parseReceipt(text){
  const norm=s=>String(s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[أإآ]/g,"ا").replace(/[ىي]/g,"ي").replace(/ة/g,"ه").replace(/[ًٌٍَُِّْـ\u200e\u200f]/g,"").replace(/٫/g,".").replace(/٬/g,",").trim();
- const lines=String(text||"").split(/\r?\n/).map(norm).filter(Boolean);
+ // Collapse equivalent bilingual headings only. Never concatenate candidate values.
+ function bilingual(line){
+  const idLabel=/^(?:رقم\s*(?:الفاتوره|الايصال)|(?:invoice|receipt)\s*(?:no\.?|number|#))$/i;
+  const totalLabel=/^(?:الاجمالي(?: النهائي| المستحق)?|(?:grand |net )?total|amount due)$/i;
+  const m=line.match(/^([^:|/]{1,36}?)\s*[|/]\s*([^:|/]{1,36}?)\s*[:：]\s*(.+)$/);
+  if(m&&idLabel.test(m[1])&&idLabel.test(m[2]))return 'Invoice Number: '+m[3];
+  if(m&&totalLabel.test(m[1])&&totalLabel.test(m[2]))return (/grand|net |amount due|النهائي|المستحق/i.test(m[1]+m[2])?'Grand Total: ':'Total: ')+m[3];
+  return line;
+ }
+ const lines=String(text||"").split(/\r?\n/).map(norm).filter(Boolean).map(bilingual);
  const inv=/(?:\b(?:invoice|receipt|bill|check|order)\s*(?:no\.?|number|#|id)\b|\b(?:invoice|receipt|bill)\s*#|رقم\s*(?:الفاتوره(?: الضريبيه)?|الايصال|الطلب|العمليه)|(?:فاتوره|ايصال)\s*رقم|كود\s*الفاتوره)/i;
  const plain=/^(?:invoice|receipt|bill|check|order)\s*[:#]/i;
  const ids=new Set();
@@ -348,7 +357,9 @@ function parseReceipt(text){
   const line=lines[i],match=line.match(inv)||line.match(plain);
   if(!match)continue;
   const after=line.slice(match.index+match[0].length).replace(/^[\s:#.-]+/,"");
-  const value=after.match(/^[A-Z0-9][A-Z0-9_/-]{0,99}(?=\s|$)/i)?.[0]||(!after?lines[i+1]?.match(/^[A-Z0-9][A-Z0-9_/-]{0,99}$/i)?.[0]:null);
+  const before=line.slice(0,match.index).replace(/[\s:#]+$/,"");
+  const rtlId=!after&&/^[A-Z0-9][A-Z0-9_/-]{0,99}$/i.test(before)&&/رقم|كود/.test(match[0])?before:null;
+  const value=rtlId||after.match(/^[A-Z0-9][A-Z0-9_/-]{0,99}(?=\s|$)/i)?.[0]||(!after?lines[i+1]?.match(/^[A-Z0-9][A-Z0-9_/-]{0,99}$/i)?.[0]:null);
   if(value&&/\d/.test(value)&&!/^\d{1,4}\/\d{1,2}\/\d{1,4}$/.test(value))ids.add(value.toUpperCase());
  }
  function money(str){
@@ -369,15 +380,16 @@ function parseReceipt(text){
   if(!m||(!strongMatch&&excluded.test(line))||/قبل\s*الضريبه|before\s*tax/i.test(line))continue;
   const after=line.slice(m.index+m[0].length).replace(/^[\s:：=]+/,"");
   const before=line.slice(0,m.index).replace(/[\s:：=]+$/,"");
-  const n=money(after)??money(before)??(!after&&!before&&lines[i+1]?money(lines[i+1]):null);
-  if(n!==null)candidates.push({value:n,rank:strongMatch?2:1});
+  const values=!after&&!before?[money(lines[i+1]||"")]:[money(after),money(before)];
+  for(const n of values)if(n!==null)candidates.push({value:n,rank:strongMatch?2:1});
  }
  const rank=Math.max(0,...candidates.map(c=>c.rank)),best=[...new Set(candidates.filter(c=>c.rank===rank).map(c=>c.value))];
  // A printed verification code takes precedence over the POS display number.
  const codes=new Set(lines.flatMap(line=>line.toUpperCase().match(/\bVL-[A-F0-9]{32}\b/g)||[]));
  if(lines.some(line=>/\bVL-/i.test(line))){
   ids.clear();
-  if(codes.size===1)ids.add([...codes][0]);
+  const malformed=lines.some(line=>/\bVL-(?![A-F0-9]{32}\b)/i.test(line));
+  if(codes.size===1&&!malformed)ids.add([...codes][0]);
   else return {invoiceNumber:"",total:"",date:"",ambiguous:true};
  }
  const date=lines.join("\n").match(/\b(?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.](?:20)?\d{2})\b/)?.[0]||"";

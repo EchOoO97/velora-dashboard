@@ -1,12 +1,15 @@
 // Synthetic pixels only. Use the real POS file selection, OCR and review handlers.
-window.qaReceipt=async function(){
+window.qaReceipt=async function(language='en'){
  const canvas=document.createElement('canvas');
  canvas.width=1100;canvas.height=600;
  const ctx=canvas.getContext('2d');
  ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
  ctx.fillStyle='black';ctx.font='bold 56px Arial, sans-serif';ctx.direction='ltr';
  const reference=innerWidth===390?'739542':'739546';
- ['Invoice Number: '+reference,'Subtotal: 40.00','Tax: 5.00','Grand Total: 45.00'].forEach((line,i)=>ctx.fillText(line,64,110+i*115));
+ if(language==='ar'){
+  ctx.direction='rtl';ctx.textAlign='right';ctx.font='56px "DejaVu Sans"';
+  ['رقم الفاتورة: '+reference,'السعر: 40.00','الضريبة: 5.00','الإجمالي النهائي: 45.00'].forEach((line,i)=>ctx.fillText(line,1010,110+i*115));
+ }else ['Invoice Number: '+reference,'Subtotal: 40.00','Tax: 5.00','Grand Total: 45.00'].forEach((line,i)=>ctx.fillText(line,64,110+i*115));
  const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
  const $=id=>document.getElementById(id);
  const selection=new DataTransfer();

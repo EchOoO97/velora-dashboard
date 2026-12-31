@@ -24,6 +24,11 @@ const receipt=new Function(extract("function parseReceipt(text){",'$("readInvoic
 for(const [name,input,invoice,total] of [
  ["final total wins","Invoice No: INV-123\nSubtotal 500\nVAT 70\nTotal 570\nGrand Total 550","INV-123","550.00"],
  ["Arabic digits","رقم الفاتورة: ١٢٣\nالإجمالي المستحق ١٬٢٣٤٫٥٦","123","1234.56"],
+ ["bilingual receipt","Invoice No / رقم الفاتورة: ٩٢\nالإجمالي النهائي | Grand Total: EGP 45.00","92","45.00"],
+ ["RTL amount first","١٢٣ :رقم الفاتورة\n٤٥٫٥٠ ج.م :المبلغ المستحق","123","45.50"],
+ ["bilingual weak total","رقم الإيصال | Receipt Number: B-55\nTotal / الإجمالي: 35\nGrand Total: 50","B-55","50.00"],
+ ["conflict around heading","Invoice # 123\n12 Grand Total 21","123",""],
+ ["damaged competing code","VL-"+"A".repeat(32)+"\nVL-ABCD\nTotal 50","",""],
  ["small invoice","Receipt # A-7\nTotal 9.50","A-7","9.50"],
  ["ambiguous totals","Invoice No: 1\nTotal 100\nTotal 200","1",""],
  ["next line","Total\n450","","450.00"],

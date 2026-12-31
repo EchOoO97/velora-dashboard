@@ -11,6 +11,9 @@
   await window.qaScan(qa.tokens.a);
   check(qa.log.filter(c=>c.name==='cashier-get-customer').length===1&&!qa.sales.size,'synthetic video QR decoded once without writing');
   await wait(()=>$('customerName').textContent==='QA Member One'&&!$('loadCustomer').disabled);
+  const arabic=await window.qaReceipt('ar');
+  check($('invoiceNumber').value===arabic&&$('invoiceTotal').value==='45.00'&&!qa.sales.size,'Arabic PNG read without automatic sale');
+  $('resetInvoice').click();
   const ref=await window.qaReceipt();
   check(!qa.sales.size,'synthetic PNG recognized with no automatic sale');
   $('reviewReady').click();
