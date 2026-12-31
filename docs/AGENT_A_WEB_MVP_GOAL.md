@@ -1,0 +1,12 @@
+# VELORA — 100% Web MVP readiness goal (active phase)
+
+Owner instruction 2026-12-31: prioritize completing the Web MVP; work as senior full-stack engineer and UI/UX designer. The broader full-production goal is deferred, not erased. Preserve current Velora identity and existing business rules. Current work branch: codex/card-qr-enrollment, draft PR #3. Agent C PR #5 remains separate pending coordinated integration. No main merge, other-agent branch changes, production deployment, hosted writes or paid/provider activation.
+
+## Definition of done
+- One reviewed integrated candidate SHA (including relevant Agent C changes after owner approval) passes clean PG17, real disposable Supabase Auth/Edge, full-stack cashier/owner/platform, smoke and QR, bilingual cross-browser tests.
+- Complete tenant onboarding -> owner activation -> brand/program/branch/staff -> signup -> private card -> QR -> verified sale -> points/stamps -> reward -> void/reconciliation -> card refresh. Include replay, invalid requests, offline/timeout, stale results, unauthorized tenants and disabled card.
+- Maintain Arabic-first responsive UI; public Arabic/English parity; keyboard navigation, visible focus, meaningful labels, localized validation, readable custom branding, loading/error/empty/retry states, no false affordances. Preserve shared velora-ui.css and member-card branding variables. Verify 320/390/820/1440, Chrome and available Firefox/WebKit; real device and print checks separate. WCAG 2.2 AA is the target, not a certified claim.
+- Independent approved staging with explicit origin/project and actual authenticated pilot; no production fallback. Trusted real POS source acceptance and printed bilingual receipts/physical device QR/OCR. Owner-approved pilot, consent/privacy and support contact. Security review and safe migration/restore plan where legacy data is involved.
+- Document exact SHA, links, failed or pending tests, and external prerequisites. No 100% claim unless every applicable MVP gate passes. No public pricing or automatic billing, native Wallet signing, live marketing dispatch, OTP or payment activation in this Web MVP phase without separate approval.
+
+Baseline 3c538c9: four GitHub workflows successful. Local synthetic pilot and logical restore verified. Agent C ca27c12: two workflows successful separately; not an integrated result. Staging and physical device gates are not closed. Goal file is durable scope, not a background Codex session.

@@ -117,6 +117,10 @@ body.velora-member{background:radial-gradient(ellipse at top,#20362f,#0c1413 55%
 @media(prefers-reduced-motion:reduce){.velora-member .spinner{animation:none}}
 #languageToggle{color:inherit;border:1px solid #759689;background:transparent;border-radius:12px;font:inherit;font-size:14px;padding:6px 12px;min-height:44px;cursor:pointer}
 #languageToggle:focus-visible{outline:3px solid #a0f5cf;outline-offset:2px}
+/* Keep custom card text on its measured background. Decorative accents
+   stay merchant-colored; don't reduce contrast through text opacity. */
+.velora-member .card.v-custom-card :is(.header-balance span,.wallet-summary-label,.member-identification .label,.meta){opacity:1}
+.velora-member .card.v-custom-card :is(.wallet-summary,#stampProgress,.v-legacy-points){background:var(--card-bg)}
 </style></head>
 <body class="velora-ui velora-member"><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">V</div>VELORA</div><button id="languageToggle" type="button" lang="en">English</button></header>

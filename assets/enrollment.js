@@ -215,7 +215,10 @@ $('form').addEventListener('submit',async event=>{
  if(!/^\+?[0-9]{8,15}$/.test(phone)){fieldError('phone',messages.phone);return;}
  if(email&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||/[\p{Cc}\p{Cf}]|^\.|\.\.|\.$|\.@|@\./u.test(email))){fieldError('email',messages.email);return;}
  if(!$('consent').checked){fieldError('consent',messages.consent);return;}
- if(!$('form').checkValidity()){$('form').reportValidity();return;}
+ // Keep native constraint metadata, but use the existing localized inline error
+ // rather than a browser-owned validation bubble.
+ const invalid=[...$('form').querySelectorAll('input')].find(input=>!input.validity.valid);
+ if(invalid){fieldError(invalid.id,messages[validationKey[invalid.id]]);return;}
  if(state.context.referral&&!/^[a-f0-9]{32}$/.test(state.context.referral)){status(messages.referral,true);return;}
  const epoch=state.epoch,context={...state.context};
  const payload={store_slug:context.slug,full_name:name,phone,email:email||null,...(context.referral?{referral_code:context.referral}:{})};

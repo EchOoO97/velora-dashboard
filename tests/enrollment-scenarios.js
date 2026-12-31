@@ -31,7 +31,13 @@ try{
  assert(document.activeElement===q('phone')&&q('phone').getAttribute('aria-invalid')==='true'&&!q('fullName').hasAttribute('aria-invalid'),'phone error moved');
  q('phone').dispatchEvent(new Event('input',{bubbles:true}));
  assert(q('fieldError').hidden&&!q('phone').hasAttribute('aria-invalid')&&!signupCalls().length,'input correction');
- checks.push('inline native and custom validation, focus and correction');
+ assert(q('form').noValidate,'localized validation must own the form');
+ fill();q('email').value='bad-email';q('submit').click();
+ assert(document.activeElement===q('email')&&!q('fieldError').hidden&&q('email').getAttribute('aria-describedby')==='fieldError'&&!signupCalls().length,'localized email validation');
+ q('email').value='qa@example.invalid';q('email').dispatchEvent(new Event('input',{bubbles:true}));
+ q('consent').checked=false;q('submit').click();
+ assert(document.activeElement===q('consent')&&!q('fieldError').hidden&&!signupCalls().length,'localized consent validation');
+ checks.push('inline required fields, email, consent, focus and correction');
  await open('&store=other');assert(phase()==='invalid'&&qa.log.length===0,'duplicate store');await open('&ref=a&ref=b');assert(phase()==='invalid'&&qa.log.length===0,'duplicate referral');checks.push('ambiguous store and referral parameters rejected without lookup');
  await open('','bad%20slug');assert(phase()==='invalid'&&qa.log.length===0,'malformed slug');checks.push('malformed store rejected before API');
  await open();fill();q('fullName').value='   ';submit();q('fullName').value='QA Member';q('phone').value='abc';submit();q('phone').value='+201000000001';q('consent').checked=false;submit();assert(signupCalls().length===0,'invalid form sent');checks.push('name phone and consent validated before registration');
