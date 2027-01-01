@@ -77,7 +77,10 @@
   }
   throw Error('Unexpected function '+name);
  };
- const client={from:table=>new Query(table),functions:{invoke:api},auth:{
+ const client={from:table=>new Query(table),functions:{invoke:api},storage:{from:bucket=>({
+  upload:async(objectPath,blob,options)=>{qa.uploads??=[];qa.uploads.push({bucket,objectPath,blob,options});await pause('brand-upload');return qa.failUpload?{error:{message:'Rejected fixture upload'}}:{error:null}},
+  getPublicUrl:objectPath=>({data:{publicUrl:'https://qa.invalid/assets/'+objectPath}})
+ })},auth:{
   getSession:async()=>({data:{session:sessionUser?{user:sessionUser}:null}}),
   getUser:async()=>{qa.calls.push({auth:'getUser'});return qa.verified&&mode!=='expired'?{data:{user:sessionUser}}:{error:{message:'Expired'},data:{user:null}}},
   signInWithPassword:async()=>{sessionUser=person;return {data:{user:person}}},

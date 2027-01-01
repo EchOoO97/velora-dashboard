@@ -1096,8 +1096,11 @@ const views={
  },
  async branding(host,call,store,reload){
   const [d,mode]=await Promise.all([call("card-branding",{action:"get"}),call("stamp-loyalty",{action:"state"})]),b=d.branding||{};
-  host.replaceChildren(node("h3",{text:"هوية كارت الولاء"}),notice("خصص كارت النشاط بدون تغيير أرصدة العملاء أو قواعد الولاء. التعديلات تظهر عند فتح الكارت من جديد. ارفع اللوجو والغلاف من جهازك أو استخدم رابط HTTPS. الصور عامة لعرضها على كروت العملاء؛ لا ترفع بيانات شخصية أو ملفات سرية."));
+  host.replaceChildren(node("div",{className:"v-studio-heading"},node("div",{},node("small",{text:"CARD STUDIO"}),node("h3",{text:"صمّم كارت الولاء"})),node("span",{className:"v-studio-store",text:store.name})),notice("خصص كارت النشاط بدون تغيير أرصدة العملاء أو قواعد الولاء. التعديلات تظهر عند فتح الكارت من جديد. ارفع اللوجو والغلاف من جهازك أو استخدم رابط HTTPS. الصور عامة لعرضها على كروت العملاء؛ لا ترفع بيانات شخصية أو ملفات سرية."));
   const title=input("text",{maxLength:80,value:b.program_title||"",placeholder:"Coffee Club"}),logo=input("url",{maxLength:2048,value:b.logo_url||"",placeholder:"https://.../logo.png"}),cover=input("url",{maxLength:2048,value:b.cover_url||"",placeholder:"https://.../cover.jpg"}),bg=input("color",{value:b.background_color||"#18382f"}),fg=input("color",{value:b.text_color||"#ffffff"}),accent=input("color",{value:b.accent_color||"#e8bd71"}),reward=input("text",{maxLength:180,value:b.reward_text||"",placeholder:"رسالة للعميل عن المكافآت"}),layout=select([["classic","كلاسيكي"],["cover","غلاف مصور"]],b.layout||"classic"),pointValue=input("number",{min:"0.000001",max:"1000",step:"0.000001",value:b.points_value_egp_per_point??"",placeholder:"0.10"});
+  const marks={check:"✓",star:"★",heart:"♥",coffee:"☕"};
+  const stampMark=select([["check","✓ علامة صح"],["star","★ نجمة"],["heart","♥ قلب"],["coffee","☕ فنجان"]],Object.hasOwn(marks,b.stamp_mark)?b.stamp_mark:"check");
+  stampMark.id="brandingStampMark";stampMark.disabled=!mode.enabled;
   const photo=node("img",{className:"v-preview-cover",alt:"غلاف الكارت",hidden:true}),
    coverFallback=node("div",{className:"v-preview-cover-fallback",text:(Array.from(store.name||"V")[0]||"V").toLocaleUpperCase()}),
    brandImg=node("img",{className:"v-preview-logo",alt:"لوجو النشاط",hidden:true}),
@@ -1108,7 +1111,8 @@ const views={
    valueCol=node("div",{className:"v-preview-summary-cell"},node("span",{text:"VALUE"})),
    value=node("strong",{text:"حسب مكافآت المتجر"}),rewardSummary=node("strong",{text:"اسأل المتجر عن الاستبدال"}),
    stampLabel=node("strong"),stampBar=node("progress",{max:1,value:0}),
-   stampSummary=node("div",{className:"v-preview-stamps",hidden:true},stampLabel,stampBar),
+   stampMarks=node("div",{className:"v-studio-stamp-marks",hidden:true}),
+   stampSummary=node("div",{className:"v-preview-stamps",hidden:true},stampLabel,stampMarks,stampBar),
    message=node("div",{className:"v-preview-marketing"}),
    qr=node("div",{className:"v-preview-qr"},node("div",{className:"v-preview-qr-pattern",text:"QR"}),node("small",{text:"معاينة فقط — الرمز الحقيقي يظهر على كارت العميل"})),
    sample=node("div",{className:"v-brand-preview v-wallet-preview"},
@@ -1123,9 +1127,24 @@ const views={
     message,stampSummary,qr);
   stampBar.setAttribute("aria-label","تقدم الأختام التجريبي");
   valueCol.append(value);
-  function image(el,value){el.hidden=true;el.removeAttribute("src");const fallback=el===brandImg?logoFallback:coverFallback;fallback.hidden=false;try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||u.hash)return;el.referrerPolicy="no-referrer";el.onload=()=>{el.hidden=false;fallback.hidden=true};el.onerror=()=>{el.hidden=true;fallback.hidden=false};el.src=u.href}catch(_){}}
+  const imageVersions=new WeakMap();
+  function image(el,value){
+   const revision=(imageVersions.get(el)||0)+1;imageVersions.set(el,revision);
+   el.hidden=true;el.removeAttribute("src");const fallback=el===brandImg?logoFallback:coverFallback;fallback.hidden=false;
+   try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||u.hash)return;
+    const probe=new Image();probe.referrerPolicy="no-referrer";
+    probe.onload=()=>{if(imageVersions.get(el)!==revision||!host.isConnected)return;el.referrerPolicy="no-referrer";el.src=u.href;el.hidden=false;fallback.hidden=true};
+    probe.onerror=()=>{if(imageVersions.get(el)===revision&&host.isConnected){el.hidden=true;fallback.hidden=false}};
+    probe.src=u.href;
+   }catch(_){}
+  }
   const luminance=hex=>{const rgb=hex.match(/[a-f0-9]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]};
   const contrast=node("div",{className:"notice",role:"status"});
+  const draftStatus=node("p",{className:"v-studio-status",role:"status",id:"brandingDraftStatus"});
+  const snapshot=()=>[title.value.trim(),logo.value.trim(),cover.value.trim(),bg.value,fg.value,accent.value,reward.value.trim(),layout.value,pointValue.value.trim(),stampMark.value];
+  const initial=JSON.stringify(snapshot());
+  function syncDraft(){const changed=JSON.stringify(snapshot())!==initial;draftStatus.textContent=changed?"تعديلات غير محفوظة — تظهر في المعاينة فقط.":"التصميم مطابق للإعدادات المحفوظة.";draftStatus.dataset.dirty=String(changed);}
+  const step=(number,label)=>node("h3",{className:"v-studio-step"},node("span",{text:number}),label);
   const palettes=node("div",{className:"v-palette-grid"}),savedColors=[bg.value,fg.value,accent.value];
   const improveContrast=button("اختيار لون نص أوضح",()=>{
    fg.value=luminance(bg.value)>.179?"#000000":"#ffffff";
@@ -1143,10 +1162,12 @@ const views={
   }
   function sync(){
    themes.forEach((colors,i)=>palettes.children[i].setAttribute("aria-pressed",String(colors.slice(1).join() === [bg.value,fg.value,accent.value].join())));
-   sample.style.background=bg.value;sample.style.color=fg.value;sample.style.borderColor=accent.value;
+   const lowContrast=(Math.max(luminance(bg.value),luminance(fg.value))+.05)/(Math.min(luminance(bg.value),luminance(fg.value))+.05)<4.5;
+   const visibleInk=lowContrast?(luminance(bg.value)>.179?"#000000":"#ffffff"):fg.value;
+   sample.style.background=bg.value;sample.style.color=visibleInk;sample.style.borderColor=accent.value;
    sample.style.setProperty("--preview-accent",accent.value);
    sample.style.setProperty("--preview-accent-ink",luminance(accent.value)>.179?"#000000":"#ffffff");
-   sample.style.setProperty("--preview-ink",fg.value);
+   sample.style.setProperty("--preview-ink",visibleInk);
    sample.style.setProperty("--preview-bg",bg.value);
    program.textContent=title.value||"LOYALTY MEMBER CARD";message.textContent=reward.value;
    const stampsOnly=!!mode.enabled&&!mode.points_enabled,hybrid=!!mode.enabled&&!!mode.points_enabled;
@@ -1157,6 +1178,10 @@ const views={
    counterLabel.textContent=stampsOnly?"STAMPS":"POINTS";counter.textContent=stampsOnly?(validGoal?String(count):"—"):"250";
    progressLabel.textContent="PROGRESS";progress.textContent=stampsOnly?stampText:"250 نقطة";
    stampSummary.hidden=!mode.enabled;stampBar.hidden=!validGoal;
+   stampMarks.hidden=!mode.enabled||!validGoal||goal>12;
+   stampMarks.replaceChildren();
+   if(!stampMarks.hidden)for(let i=0;i<goal;i++)stampMarks.append(node("span",{className:i<count?"earned":"",text:i<count?marks[stampMark.value]:i===goal-1?"★":"·"}));
+   stampMarks.setAttribute("aria-label",stampText);
    if(validGoal){stampBar.max=goal;stampBar.value=count}
    stampLabel.textContent=validGoal?(hybrid?stampText+" · ":"")+"باقي "+(goal-count)+" للحصول على "+(mode.reward_name||"مكافأة المتجر"):stampText;
    valueCol.hidden=stampsOnly;
@@ -1164,22 +1189,30 @@ const views={
    value.textContent=pointValue.value&&Number.isFinite(rate)&&rate>0&&rate<=1000?
     "≈ "+(Math.floor(250*rate*100+1e-8)/100).toFixed(2)+" ج.م":"حسب مكافآت المتجر";
    rewardSummary.textContent=stampsOnly?(validGoal?"مكافأة بعد "+goal+" ختم":stampText):hybrid?"نقاط وأختام":reward.value||"مكافآت المتجر";
-   const a=luminance(bg.value),c=luminance(fg.value);
-   const lowContrast=(Math.max(a,c)+.05)/(Math.min(a,c)+.05)<4.5;
    improveContrast.hidden=!lowContrast;
    contrast.textContent=lowContrast?
-    "تنبيه: لون النص قريب من الخلفية. اختار تباين أقوى.":"تباين النص والخلفية مناسب للقراءة.";
+    "تنبيه: المعاينة تستخدم لونًا مقروءًا تلقائيًا مثل كارت العميل. اضغط اختيار لون نص أوضح لتعديل اللون المحفوظ.":"تباين النص والخلفية مناسب للقراءة.";
+   syncDraft();
   }
-  function syncImages(){image(brandImg,logo.value||d.default_logo);image(photo,layout.value==="cover"?cover.value:"");}
-  [title,bg,fg,accent,reward,pointValue].forEach(x=>x.addEventListener("input",sync));[logo,cover,layout].forEach(x=>x.addEventListener("change",syncImages));
+  function syncImages(){image(brandImg,logo.value||d.default_logo);image(photo,layout.value==="cover"?cover.value:"");syncDraft();}
+  [title,bg,fg,accent,reward,pointValue].forEach(x=>x.addEventListener("input",sync));stampMark.addEventListener("change",sync);[logo,cover,layout].forEach(x=>x.addEventListener("change",syncImages));[logo,cover].forEach(x=>x.addEventListener("input",syncDraft));
   const stampsOnly=!!mode.enabled&&!mode.points_enabled;
   pointValue.disabled=stampsOnly;
   sync();syncImages();
-  const fields=node("div"),preview=node("div",{},node("h3",{text:"معاينة مباشرة"}),sample,contrast,improveContrast,notice("المعاينة بأرقام تجريبية، والـQR غير حقيقي. نوع برنامج النشاط: "+(mode.enabled?(mode.points_enabled?"Hybrid":"Stamps"):"Points")),button("تغيير نظام الولاء",()=>{settingsPane="program";return render("settings")}));
+  const fields=node("div",{className:"v-studio-fields"}),preview=node("div",{className:"v-studio-preview"},node("div",{className:"v-studio-preview-head"},node("h3",{text:"معاينة مباشرة"}),node("small",{text:"DEMO"})),sample,contrast,improveContrast,notice("المعاينة بأرقام تجريبية، والـQR غير حقيقي. نوع برنامج النشاط: "+(mode.enabled?(mode.points_enabled?"Hybrid":"Stamps"):"Points")),button("تغيير نظام الولاء",()=>{settingsPane="program";return render("settings")}));
+  if(/^[a-z0-9][a-z0-9-]{0,99}$/i.test(store.slug||"")){
+   const poster=new URL("registration-qr.html",location.href);poster.searchParams.set("store",store.slug.toLowerCase());poster.searchParams.set("name",store.name);
+   preview.append(node("a",{className:"btn secondary v-studio-poster",href:poster.href,target:"_blank",rel:"noopener noreferrer",text:"فتح QR التسجيل للطباعة"}),notice("بوستر التسجيل العام مستقل عن QR العضوية. احفظ تصميمك أولًا قبل مشاركة الكارت."));
+  }
   host.append(node("div",{className:"v-brand-editor"},fields,preview));
-  let uploading=false;
+  let uploading=false,coverPreparing=false,coverPending=false;
+  async function encodeBrandCanvas(canvas){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.88));
+   if(!blob||!["image/webp","image/png"].includes(blob.type)||blob.size>2097152)throw Error("تعذر ضغط الصورة إلى الحجم المسموح (2 ميجابايت).");
+   return blob;
+  }
   async function prepareBrandImage(file,kind){
-   if(!file||!["image/png","image/jpeg","image/webp"].includes(file.type))throw Error("اختار صورة PNG أو JPG أو WebP.");
+   if(!file||!file.size||!["image/png","image/jpeg","image/webp"].includes(file.type))throw Error("اختار صورة PNG أو JPG أو WebP.");
    if(file.size>10*1024*1024)throw Error("حجم الصورة الأصلية يجب ألا يزيد عن 10 ميجابايت.");
    const bitmap=await createImageBitmap(file);
    try{
@@ -1187,32 +1220,94 @@ const views={
     const max=kind==="logo"?600:1600,ratio=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
     const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
     const ctx=canvas.getContext("2d");if(!ctx)throw Error("تعذر تجهيز الصورة.");ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.88));
-    if(!blob||!["image/webp","image/png"].includes(blob.type)||blob.size>2097152)throw Error("تعذر ضغط الصورة إلى الحجم المسموح (2 ميجابايت).");
-    return blob;
+    return await encodeBrandCanvas(canvas);
    }finally{bitmap.close();}
   }
   function uploadField(kind,target){
    const file=input("file",{accept:"image/png,image/jpeg,image/webp"}),status=node("div",{className:"notice",role:"status",text:"PNG / JPG / WebP · حتى 10 MB قبل الضغط"});
+   const isCover=kind==="cover";
+   const cropCanvas=node("canvas",{width:1300,height:500,className:"v-studio-crop-canvas"});
+   cropCanvas.setAttribute("aria-label","معاينة قص الغلاف قبل الرفع");
+   const x=input("range",{min:0,max:100,value:50}),y=input("range",{min:0,max:100,value:50});
+   x.className="v-crop-x";y.className="v-crop-y";
+   let source=null,revision=0;
+   const discard=button("إلغاء الصورة الجديدة",()=>{if(uploading)return;clearLocal();status.textContent="تم إلغاء الصورة الجديدة؛ الغلاف السابق لم يتغير.";file.focus()});
+   const cropPanel=node("div",{className:"v-studio-crop",hidden:true},
+    node("strong",{text:"ضبط قص الغلاف"}),cropCanvas,
+    notice("معاينة محلية بنسبة 2.6:1. قد يختلف الجزء الظاهر قليلًا حسب مقاس شاشة العميل."),
+    field("موضع القص أفقيًا",x),field("موضع القص رأسيًا",y),
+    button("توسيط الصورة",()=>{x.value=y.value="50";drawCrop()}),discard);
+   function clearLocal(resetPicker=true){
+    revision++;source=null;cropPanel.hidden=true;
+    cropCanvas.getContext("2d")?.clearRect(0,0,cropCanvas.width,cropCanvas.height);
+    if(resetPicker)file.value="";
+    if(isCover){coverPreparing=false;coverPending=false;}
+   }
+   function drawCrop(){
+    if(!source)return;
+    const ratio=cropCanvas.width/cropCanvas.height;
+    const w=Math.min(source.width,source.height*ratio),h=w/ratio;
+    const left=(source.width-w)*Number(x.value)/100,top=(source.height-h)*Number(y.value)/100;
+    x.disabled=uploading||source.width-w<.5;y.disabled=uploading||source.height-h<.5;
+    const ctx=cropCanvas.getContext("2d");if(!ctx)throw Error("تعذر تجهيز معاينة الغلاف.");
+    ctx.clearRect(0,0,cropCanvas.width,cropCanvas.height);ctx.drawImage(source,left,top,w,h,0,0,cropCanvas.width,cropCanvas.height);
+   }
+   if(isCover){
+    [x,y].forEach(control=>control.addEventListener("input",drawCrop));
+    file.addEventListener("change",async()=>{
+     clearLocal(false);const selected=file.files?.[0];if(!selected)return;
+     const ticket=revision;coverPreparing=true;status.textContent="جارٍ تجهيز معاينة الغلاف...";
+     let bitmap;
+     try{
+      if(!selected.size||selected.size>10*1024*1024||!["image/png","image/jpeg","image/webp"].includes(selected.type))throw Error("اختار PNG أو JPG أو WebP سليمة حتى 10 MB.");
+      bitmap=await createImageBitmap(selected);
+      if(ticket!==revision||!host.isConnected||current?.id!==store.id)return;
+      if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>40000000)throw Error("أبعاد الصورة كبيرة جدًا.");
+      const factor=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
+      source=document.createElement("canvas");source.width=Math.max(1,Math.round(bitmap.width*factor));source.height=Math.max(1,Math.round(bitmap.height*factor));
+      const ctx=source.getContext("2d");if(!ctx)throw Error("تعذر تجهيز الصورة.");ctx.drawImage(bitmap,0,0,source.width,source.height);
+      x.value=y.value="50";drawCrop();cropPanel.hidden=false;coverPending=true;
+      status.textContent="اضبط موضع الغلاف ثم اضغط رفع الصورة. التصميم السابق لم يتغير.";
+     }catch(e){if(ticket===revision&&host.isConnected){clearLocal();status.textContent=e.message||"تعذر فتح الصورة. الغلاف السابق محفوظ.";}}
+     finally{bitmap?.close();if(ticket===revision)coverPreparing=false;}
+    });
+   }
    const upload=button("رفع الصورة",async()=>{
-    if(uploading)return;const selected=file.files?.[0];if(!selected)throw Error("اختار الصورة أولًا.");
-    uploading=true;file.disabled=true;target.disabled=true;status.textContent="جارٍ تجهيز الصورة ورفعها...";
+    if(uploading||!host.isConnected||current?.id!==store.id)return;const selected=file.files?.[0];if(!selected){status.textContent="اختار الصورة أولًا.";file.focus();return;}
+    if(isCover&&(coverPreparing||!coverPending||!source)){status.textContent="انتظر تجهيز معاينة الغلاف أو اختر صورة سليمة.";return;}
+    uploading=true;file.disabled=true;target.disabled=true;if(isCover){x.disabled=y.disabled=true;}status.textContent="جارٍ تجهيز الصورة ورفعها...";
     try{
-     const blob=await prepareBrandImage(selected,kind),ext=blob.type==="image/webp"?"webp":"png";
+     const blob=isCover?await encodeBrandCanvas(cropCanvas):await prepareBrandImage(selected,kind),ext=blob.type==="image/webp"?"webp":"png";
+     if(!host.isConnected||current?.id!==store.id)return;
      const objectPath=store.id+"/"+kind+"/"+crypto.randomUUID()+"."+ext;
      const bucket=sb.storage.from("velora-brand-assets");
      const {error}=await bucket.upload(objectPath,blob,{contentType:blob.type,upsert:false,cacheControl:"3600"});
      if(error)throw Error(error.message||"تعذر رفع الصورة.");
      const {data}=bucket.getPublicUrl(objectPath);if(!data?.publicUrl)throw Error("تعذر الحصول على رابط الصورة.");
+     if(!host.isConnected||current?.id!==store.id)return;
      target.value=data.publicUrl;if(kind==="cover")layout.value="cover";
-     syncImages();status.textContent="تم رفع الصورة. اضغط حفظ تصميم الكارت لتطبيقها على العملاء.";file.value="";
-    }catch(e){status.textContent=e.message||"تعذر رفع الصورة.";}finally{uploading=false;file.disabled=false;target.disabled=false;}
+     syncImages();status.textContent="تم رفع الصورة. اضغط حفظ تصميم الكارت لتطبيقها على العملاء.";clearLocal();
+    }catch(e){status.textContent=e.message||"تعذر رفع الصورة.";}finally{uploading=false;file.disabled=false;target.disabled=false;if(isCover&&source)drawCrop();}
    });
-   return node("div",{className:"v-upload-field"},field(kind==="logo"?"رفع اللوجو من الجهاز":"رفع الغلاف من الجهاز",file),upload,status,button("إزالة الصورة من التصميم",()=>{if(uploading)return;target.value="";syncImages();status.textContent="تمت إزالة الرابط من المعاينة. احفظ التصميم لتطبيق التعديل."}));
+   return node("div",{className:"v-upload-field"+(isCover?" v-cover-upload":"")},field(kind==="logo"?"رفع اللوجو من الجهاز":"رفع الغلاف من الجهاز",file),isCover?cropPanel:null,upload,status,button("إزالة الصورة من التصميم",()=>{if(uploading)return;clearLocal();target.value="";syncImages();status.textContent="تمت إزالة الرابط من المعاينة. احفظ التصميم لتطبيق التعديل."}));
   }
-  form(fields,[field("اسم برنامج الولاء",title),uploadField("logo",logo),field("أو رابط اللوجو (اختياري)",logo),field("شكل الكارت",layout),uploadField("cover",cover),field("أو رابط الغلاف (اختياري)",cover),node("div",{className:"v-brand-colors"},field("الخلفية",bg),field("النص",fg),field("اللون المميز",accent)),field("رسالة المكافأة (اختياري)",reward),field("قيمة كل نقطة بالجنيه المصري عند الاستبدال (اختياري)",pointValue),notice(stampsOnly?"نظام النشاط الحالي أختام فقط؛ قيمة النقطة مخفية ومقفولة في المعاينة. القيمة القديمة محفوظة لو رجعت لنظام نقاط لاحقًا.":"مثال: 0.10 جنيه لكل نقطة يعني 500 نقطة قيمتها المرجعية 50 جنيه. ده عرض لقيمة المكافآت فقط، مش رصيد نقدي أو خصم تلقائي. اتركها فارغة لو مفيش اتفاق على التحويل.")],"حفظ تصميم الكارت",async()=>{if(uploading)throw Error("انتظر انتهاء رفع الصورة أولًا.");if(!confirm("تطبيق التصميم على كروت هذا النشاط فقط؟"))return;await call("card-branding",{action:"save",program_title:title.value.trim(),logo_url:logo.value.trim(),cover_url:cover.value.trim(),background_color:bg.value,text_color:fg.value,accent_color:accent.value,reward_text:reward.value.trim(),layout:layout.value,value_per_point:pointValue.value.trim()===""?null:pointValue.value.trim()});await reload()});
-  fields.prepend(node("h3",{text:"اختار ألوان البراند"}),notice("اختار مجموعة أو عدّل كل لون بنفسك. اللوجو والغلاف والمكافآت هيفضلوا زي ما هم لحد ما تغيّرهم."),palettes,
+  form(fields,[step("02","هوية النشاط والصور"),field("اسم برنامج الولاء",title),uploadField("logo",logo),field("أو رابط اللوجو (اختياري)",logo),field("شكل الكارت",layout),uploadField("cover",cover),field("أو رابط الغلاف (اختياري)",cover),node("div",{className:"v-brand-colors"},field("الخلفية",bg),field("النص",fg),field("اللون المميز",accent)),step("03","المكافأة وتطبيق التصميم"),field("شكل الختم المكتسب",stampMark),notice(mode.enabled?"شكل الختم للعرض فقط، ولا يغيّر عدد الأختام أو المكافأة.":"فعّل برنامج الأختام من إعدادات الولاء لتخصيص شكل الختم."),field("رسالة المكافأة (اختياري)",reward),field("قيمة كل نقطة بالجنيه المصري عند الاستبدال (اختياري)",pointValue),notice(stampsOnly?"نظام النشاط الحالي أختام فقط؛ قيمة النقطة مخفية ومقفولة في المعاينة. القيمة القديمة محفوظة لو رجعت لنظام نقاط لاحقًا.":"مثال: 0.10 جنيه لكل نقطة يعني 500 نقطة قيمتها المرجعية 50 جنيه. ده عرض لقيمة المكافآت فقط، مش رصيد نقدي أو خصم تلقائي. اتركها فارغة لو مفيش اتفاق على التحويل."),draftStatus],"حفظ تصميم الكارت",async()=>{if(uploading||coverPreparing)throw Error("انتظر انتهاء تجهيز أو رفع الصورة أولًا.");if(coverPending)throw Error("ارفع الغلاف الجديد أو ألغِ اختياره قبل حفظ التصميم.");if(!await confirmDesign())return;if(!host.isConnected||current?.id!==store.id)return;await call("card-branding",{action:"save",program_title:title.value.trim(),logo_url:logo.value.trim(),cover_url:cover.value.trim(),background_color:bg.value,text_color:fg.value,accent_color:accent.value,reward_text:reward.value.trim(),layout:layout.value,value_per_point:pointValue.value.trim()===""?null:pointValue.value.trim(),stamp_mark:stampMark.value});await reload()});
+  fields.prepend(step("01","اختار ألوان البراند"),notice("اختار مجموعة أو عدّل كل لون بنفسك. اللوجو والغلاف والمكافآت هيفضلوا زي ما هم لحد ما تغيّرهم."),palettes,
    button("رجوع للألوان المحفوظة",()=>{[bg.value,fg.value,accent.value]=savedColors;sync()}));
+  function confirmDesign(){
+   return new Promise(resolve=>{
+    const dialog=node("dialog",{className:"v-confirm-dialog v-studio-dialog"});
+    dialog.setAttribute("aria-labelledby","brandConfirmTitle");dialog.setAttribute("aria-describedby","brandConfirmDesc");
+    const cancel=node("button",{type:"button",text:"رجوع",autofocus:true}),apply=node("button",{type:"button",text:"تطبيق التصميم"});
+    const actions=node("div",{className:"v-confirm-actions"},cancel,apply);
+    dialog.append(node("h2",{id:"brandConfirmTitle",text:"تطبيق التصميم؟"}),node("p",{id:"brandConfirmDesc",text:"سيتم تحديث كروت نشاط "+store.name+" فقط. الأرصدة وقواعد الولاء لن تتغير."}),actions);
+    let settled=false;const observer=new MutationObserver(()=>{if(!host.isConnected)finish(false)});
+    function finish(yes){if(settled)return;settled=true;observer.disconnect();if(dialog.open)dialog.close();dialog.remove();resolve(yes&&host.isConnected&&current?.id===store.id);}
+    cancel.addEventListener("click",()=>finish(false));apply.addEventListener("click",()=>finish(true));
+    dialog.addEventListener("cancel",e=>{e.preventDefault();finish(false)});dialog.addEventListener("close",()=>finish(false));
+    host.append(dialog);observer.observe(document.body,{childList:true,subtree:true});dialog.showModal();cancel.focus();
+   });
+  }
   fields.append(button("استعادة ألوان Velora",()=>{
    bg.value="#18382f";fg.value="#ffffff";accent.value="#e8bd71";sync();
   }));

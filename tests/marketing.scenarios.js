@@ -4,9 +4,25 @@
  const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label)};
  const get=()=>({name:$('previewName').textContent,mode:$('previewCard').dataset.mode,reward:$('previewReward').textContent});
  try{
+ await document.fonts.ready;
+ const faces=await document.fonts.load('750 36px Alexandria','كل زيارة');
+ assert(faces.length>0&&faces.every(face=>face.status==='loaded')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Alexandria'),'local Arabic variable font actually loaded');
  assert(document.querySelector('h1')?.textContent.includes('زيارة'),'marketing headline');
+ assert(document.documentElement.scrollWidth<=innerWidth+1,'initial page fits viewport with Arabic font loaded');
+ const headline=document.querySelector('h1').getBoundingClientRect();
+ assert(headline.left>=-1&&headline.right<=innerWidth+1&&headline.height>0,'Arabic headline fits its viewport');
+ $('brandName').focus();assert(document.activeElement===$('brandName'),'designer input supports keyboard focus');
+ assert(getComputedStyle($('brandName')).fontFamily.includes('Alexandria'),'Arabic typography also used in designer fields');
  assert(!!$('designForm')&&!!$('previewCard'),'designer and card live');
  assert(get().mode==='points'&&$('balanceValue').textContent==='250','default points preset');
+ assert($('stampOptions').hidden,'points does not show stamp settings');
+ document.querySelector('[data-preset="cafe"]').click();
+ $('stampGoal').value='8';$('stampGoal').dispatchEvent(new Event('input',{bubbles:true}));
+ $('stampMark').value='★';$('stampMark').dispatchEvent(new Event('change',{bubbles:true}));
+ assert(!$('stampOptions').hidden&&$('previewStamps').children.length===8&&$('previewStamps').firstElementChild.textContent==='★'&&$('balanceValue').textContent==='4/8','custom stamp goal and mark reflect in preview');
+ document.querySelector('[data-palette="navy"]').click();
+ assert($('bgColor').value==='#202657'&&document.querySelector('[data-palette="navy"]').getAttribute('aria-pressed')==='true','palette updates state and selection');
+ document.querySelector('[data-preset="restaurant"]').click();
  assert(!$('previewStamps').hidden===false,'stamps initially hidden');
  $('coffeeAction').click();
  assert($('coffeeStamps').querySelectorAll('.collected').length===5,'first visit adds one stamp');
@@ -30,11 +46,19 @@
   await choose(key,new File([blob],key+'.png',{type:'image/png'}));
   assert(!$(key+'Art').hidden,'decoded local '+key+' without network');
  }
+ assert(!$('coverPosition').hidden,'cover position controls enabled after decode');
+ $('coverX').value='0';$('coverX').dispatchEvent(new Event('input',{bubbles:true}));
+ $('centerCover').click();assert($('coverX').value==='50'&&$('coverY').value==='50','center cover resets offsets');
+ await choose('cover',new File(['broken'],'broken.png',{type:'image/png'}));
+ for(let i=0;i<80&&!$('artMessage').textContent.includes('السابق');i++)await new Promise(r=>setTimeout(r,10));
+ assert(!$('coverArt').hidden&&$('artMessage').textContent.includes('السابق'),'invalid replacement preserves previous image');
  const original=HTMLAnchorElement.prototype.click;
  let png;
  try{
   HTMLAnchorElement.prototype.click=function(){png=this.href};
   $('saveDesign').click();
+  for(let i=0;i<100&&!png;i++)await new Promise(resolve=>setTimeout(resolve,20));
+  assert(typeof png==='string'&&png.startsWith('data:image/png'),'export waits for loaded font and produces PNG');
  }finally{HTMLAnchorElement.prototype.click=original}
  const exported=new Image();exported.src=png;await exported.decode();
  assert(exported.width===1080&&exported.height===1200,'valid design PNG');
@@ -108,7 +132,7 @@
  assert(document.documentElement.scrollWidth<=innerWidth+1,'no horizontal viewport overflow');
  $('brandName').value='New brand';$('brandName').dispatchEvent(new Event('input',{bubbles:true}));
  assert(!$('copyFallback')&&sales.getAttribute('href')==='#','edits remove stale copy and outbound details');
- if(innerWidth===390){
+ if(innerWidth<=960){
   $('menuToggle').click();
   assert($('menuToggle').getAttribute('aria-expanded')==='true'&&$('nav').classList.contains('open'),'mobile menu opens accessibly');
   $('nav').querySelector('a[href="#designer"]').click();

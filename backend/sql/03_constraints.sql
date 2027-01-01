@@ -155,6 +155,7 @@ ALTER TABLE "public"."wallet_cards" ADD CONSTRAINT "wallet_cards_customer_id_sto
 ALTER TABLE "public"."wallet_cards" ADD CONSTRAINT "wallet_cards_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE;
 ALTER TABLE "velora_private"."abandoned_sale_requests" ADD CONSTRAINT "abandoned_sale_requests_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id);
 ALTER TABLE "velora_private"."card_actions" ADD CONSTRAINT "card_actions_card_id_fkey" FOREIGN KEY (card_id) REFERENCES wallet_cards(id);
+ALTER TABLE "velora_private"."card_branding" ADD CONSTRAINT "card_branding_stamp_mark_check" CHECK (stamp_mark IN ('check','star','heart','coffee'));
 ALTER TABLE "velora_private"."card_branding" ADD CONSTRAINT "card_branding_store_id_fkey" FOREIGN KEY (store_id) REFERENCES stores(id);
 ALTER TABLE "velora_private"."card_recovery_codes" ADD CONSTRAINT "card_recovery_codes_card_id_fkey" FOREIGN KEY (card_id) REFERENCES wallet_cards(id);
 ALTER TABLE "velora_private"."card_recovery_history" ADD CONSTRAINT "card_recovery_history_card_id_fkey" FOREIGN KEY (card_id) REFERENCES wallet_cards(id);
@@ -188,4 +189,4 @@ ALTER TABLE public.notification_drafts
 
 ALTER TABLE velora_private.stamp_events ADD CONSTRAINT stamp_events_reverses_event_id_key UNIQUE (reverses_event_id);
 ALTER TABLE velora_private.stamp_events ADD CONSTRAINT stamp_events_reverses_event_id_fkey FOREIGN KEY (reverses_event_id) REFERENCES velora_private.stamp_events(id);
-ALTER TABLE velora_private.sale_cancellations ADD CONSTRAINT sale_cancellations_linked_amounts_check CHECK (stamps_reversed BETWEEN 0 AND 1 AND cashback_refunded >= 0);
+ALTER TABLE velora_private.sale_cancellations ADD CONSTRAINT sale_cancellations_linked_amounts_check CHECK (stamps_reversed >= 0 AND stamps_reversed <= 1 AND cashback_refunded >= 0);

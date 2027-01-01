@@ -135,6 +135,18 @@ function image(id,value,ticket){
  img.onerror=()=>{if(!current(ticket))return;img.hidden=true;if(id==='logo')$('fallback').hidden=false;if(id==='cardCover')$('cardCoverFallback').hidden=false;};
  img.src=url.href;
 }
+// Preserve merchant colors where legible. Readable text takes precedence over
+// an inaccessible foreground, without changing the saved merchant branding.
+const validHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+function luminance(hex){
+ const rgb=hex.slice(1).match(/.{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+ return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+}
+function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+function readableForeground(background,preferred){
+ if(validHex(preferred)&&contrast(background,preferred)>=4.5)return preferred;
+ return contrast(background,'#000000')>=contrast(background,'#ffffff')?'#000000':'#ffffff';
+}
 function render(d,ticket,token){
  if(!d||typeof d!=='object'||!integer(d.points_balance))throw Error('invalid card payload');
  readyToken=token;
@@ -165,8 +177,10 @@ function render(d,ticket,token){
   }else{
    text('summaryReward',st.reward_name?t('أختام أيضًا: ','Stamp reward: ')+st.reward_name:t('نقاط وأختام','Points and stamps'));
   }
+  const marks={check:'✓',star:'★',heart:'♥',coffee:'☕'};
+  const mark=Object.hasOwn(marks,d.branding?.stamp_mark)?marks[d.branding.stamp_mark]:'✓';
   $('stampGrid').hidden=goal>20;
-  if(goal<=20)$('stampGrid').replaceChildren(...Array.from({length:goal},(_,i)=>{const e=document.createElement('span');e.className='v-stamp'+(i<count?' earned':'');e.textContent=i<count?'✓':i===goal-1?'★':'·';return e;}));
+  if(goal<=20)$('stampGrid').replaceChildren(...Array.from({length:goal},(_,i)=>{const e=document.createElement('span');e.className='v-stamp'+(i<count?' earned':'');e.textContent=i<count?mark:i===goal-1?'★':'·';return e;}));
   $('stampProgress').hidden=false;
  }
  const cb=d.cashback;
@@ -182,8 +196,13 @@ function render(d,ticket,token){
  const b=d.branding;
  if(b&&typeof b==='object'){
   $('card').classList.add('v-custom-card');
-  for(const [key,value] of [['--card-bg',b.background_color],['--card-fg',b.text_color],['--card-accent',b.accent_color]])if(/^#[0-9a-f]{6}$/i.test(value||''))$('card').style.setProperty(key,value);
-  if(/^#[0-9a-f]{6}$/i.test(b.accent_color||'')){const a=b.accent_color.slice(1).match(/.{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);$('card').style.setProperty('--card-accent-fg',.2126*a[0]+.7152*a[1]+.0722*a[2]>.179?'#111111':'#ffffff');}
+  const background=validHex(b.background_color)?b.background_color:'#123d35';
+  const accent=validHex(b.accent_color)?b.accent_color:'#edc785';
+  const style=$('card').style;
+  style.setProperty('--card-bg',background);
+  style.setProperty('--card-fg',readableForeground(background,validHex(b.text_color)?b.text_color:'#fffaf1'));
+  style.setProperty('--card-accent',accent);
+  style.setProperty('--card-accent-fg',readableForeground(accent,null));
   // Cash equivalent is shown ONLY when the store configured an explicit redemption display rate.
   // Earning points_per_currency is not a conversion rate and must never be used here.
   const raw=b.points_value_egp_per_point;

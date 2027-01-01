@@ -22,7 +22,7 @@ for(const file of files){
   parts.push({id:schema+'.'+name+'('+args+')',name:schema+'.'+name,lang,source:chunk});
  }
 }
-if(parts.length!==79)throw Error('Function snapshot changed: expected 79 definitions, got '+parts.length);
+if(parts.length!==80)throw Error('Function snapshot changed: expected 80 definitions, got '+parts.length);
 if(new Set(parts.map(p=>p.id)).size!==parts.length)throw Error('Duplicate function signature');
 const procedural=parts.filter(p=>p.lang==='plpgsql');
 const pending=parts.filter(p=>p.lang==='sql');
@@ -39,5 +39,5 @@ while(pending.length){
  }
  if(!changed)throw Error('Cyclic or unresolvable SQL-language function dependencies: '+pending.map(p=>p.id).join(','));
 }
-process.stdout.write('-- Ordered, generated from 79 exported function definitions; no modifications to function bodies.\n\n');
+process.stdout.write('-- Ordered, generated from 80 exported function definitions; no modifications to function bodies.\n\n');
 for(const p of ordered)process.stdout.write(p.source.trimEnd()+'\n\n');

@@ -69,3 +69,44 @@ Baseline [21730f1](https://github.com/EchOoO97/velora-dashboard/commit/21730f1cc
 
 ## 2026-12-31 — Agent A isolated backup/restore rehearsal
 Baseline [39622ef](https://github.com/EchOoO97/velora-dashboard/commit/39622ef0fa4941c538a31f3e12b23b58947d1411) PostgreSQL 17 passed; other workflows were checked before this batch. Added a CI-only populated logical backup/restore rehearsal, table fingerprints, schema/grant comparison, financial and RLS assertions, and recovery scope notes (backend/tests/backup-restore.md). New checks are unverified until CI runs. No real backup, hosted restore, data access, production deployment or paid activation. Real RPO/RTO and provider recovery remain approval gates.
+
+## First merchant pilot · 2026-12-31
+- [CI failure on a0f8618](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970954266) reproduced on PostgreSQL 17.12. Four compound CHECKs had different parentheses after restore. [3892e66](https://github.com/EchOoO97/velora-dashboard/commit/3892e66) keeps inclusive bounds and exact schema/grant comparisons. A new disposable cluster passed schema equality, table fingerprints, RLS, settlement balances, migration fixtures and the local 207-test Node run.
+- [470622b](https://github.com/EchOoO97/velora-dashboard/commit/470622b) extends backend/tests/cashier_real_local.mjs. Reproduce on a fresh disposable stack with .github/workflows/backend-cashier-real-experimental.yml including the pinned CLI and local browser SDK. Look for PASS pilot 1440 and PASS pilot 390 in the cashier job. Check PR #3 for the current SHA before acceptance.
+- Super Admin and owner accounts are synthetic fixtures. Provisioning uses authenticated RPC, activation uses PostgREST and merchant setup uses Edge. Signup, cashier and card use Chrome. Local SQL models the trusted payment feed. No hosted provisioning, external POS, live credentials, device, mail delivery, Wallet or notifications. Next gates are isolated staging approval, provider integration and physical device testing.
+
+
+## 2026-12-31 — Owner prioritizes 100% Web MVP
+Active scope: docs/AGENT_A_WEB_MVP_GOAL.md; full commercial expansion deferred. Baseline [3c538c9](https://github.com/EchOoO97/velora-dashboard/commit/3c538c9350ac9c865beeb4e356deb9ec859a8a6b) passed all four workflows including [PG17 restore](https://github.com/EchOoO97/velora-dashboard/actions/runs/52979541647) and [local merchant pilot](https://github.com/EchOoO97/velora-dashboard/actions/runs/52979541664). This batch fixes unreadable custom member-card foregrounds, retains accessible merchant colors and uses the existing localized signup inline error mechanism without browser validation bubbles. Added browser assertions for contrast and keyboard focus on invalid fields. New CI not verified yet. No merge, production/hosted writes or other-agent branch modification. External staging, POS and physical device gates remain open.
+
+
+## 2026-12-31 — MVP public signup UX polish
+At [b0dc853](https://github.com/EchOoO97/velora-dashboard/commit/b0dc85340afebb58352d4c4b719bbb7528054b1f), PostgreSQL, Edge and cashier workflows passed; smoke failed on an outdated member-card expected scenario count (34 executed vs 33 expected), not a failing contrast assertion. Corrected count without removing checks. Signup gets a full-width primary CTA, clearer hierarchy and touch-friendly fields, shared accessible confirmation dialog for uncertain registration, explicit cancel/focus/consent behavior, viewport assertions, DESIGN.md and UX-CONTRACT.md. New CI pending; no hosted access, branch merges or production release. Full visual and accessibility audit remains open.
+
+
+## 2026-12-31 — Public Card Studio UX upgrade
+Baseline [bcd0a1e](https://github.com/EchOoO97/velora-dashboard/commit/bcd0a1effea532e27c90b86dac2f57573f6188c9) all four workflows passed. Reference: Koroot public website advertises template → logo/colors/strip → link; its authenticated editor was not accessible. Improved the existing offline public VELORA designer with four industry templates, selectable palettes, configurable demo stamp count/mark, local cover position, preserved previous image on invalid replacement, grouped controls and sample PNG export adaptation. Added browser scenarios. No changes to real merchant schema, payments, card-token issuance or production. New CI not yet verified. Merchant editor integration/crop persistence and real enrollment QR poster acceptance remain separate gates.
+
+
+## 2026-12-31 — Arabic landing typography correction
+Owner rejected the screenshot typography. Prior [ce9f3ed](https://github.com/EchOoO97/velora-dashboard/commit/ce9f3ed04a9d4ea5f27ea17907125bfc0b07d9cd) passed all four workflows. Public home/designer now use local Alexandria Variable (OFL), a calibrated Arabic display/body hierarchy, mobile scale and canvas export font. Binary asset is pinned and preserved by static build; offline export embeds licensed bytes without remote requests. Browser scenarios require loaded font and existing privacy checks. New CI and visual acceptance pending; authenticated dashboards unchanged, no production release.
+
+
+## 2026-12-31 — UI/Smoke regression repair
+At [0548f66](https://github.com/EchOoO97/velora-dashboard/commit/0548f662445038ae5aff28600b2caec97d20b7f7) PostgreSQL, Edge and full-stack cashier passed; [smoke 52997171023](https://github.com/EchOoO97/velora-dashboard/actions/runs/52997171023) failed in compiled deployment isolation because the fixture copied the pinned binary font using UTF-8. The production build and binary validation are unchanged. The fixture now copies raw bytes, serves font MIME and checks exact HTTP byte identity and OFL license in blocked/staging builds. Marketing browser QA adds 320 and 820 px, font-loaded layout and keyboard focus assertions, and event-based PNG export wait. Existing cases and security checks retained. Fresh CI required; no production or hosted data changes.
+
+
+## 2026-12-31 — Goal checkpoint and visual evidence
+Baseline eb65f36 all four workflows green. Added public-only Chromium screenshot capture to marketing acceptance for home/designer at 320/390/820/1440, with PNG signature/dimension checks, same local font and no external requests; CI publishes seven-day artifact. Updated active MVP goal and priorities. New CI pending. No production/merchant data capture or writes; real visual approval still outstanding.
+
+
+## 2026-12-31 — Merchant Card Studio incremental upgrade
+Baseline [a280e04](https://github.com/EchOoO97/velora-dashboard/commit/a280e04ee92bfdd70beb9b8bca9cc117a20f84b3) all four workflows passed; [visual artifact](https://github.com/EchOoO97/velora-dashboard/actions/runs/53012419061/artifacts/18349298254) exists. Merchant branding UI now groups stages, indicates unsaved edits, mirrors member-card foreground fallback, displays bounded actual-threshold stamps, exposes existing public registration poster, guards stale image preview/upload context, and uses app-owned save confirmation. Existing store session compiler, protected save fields and financial rules unchanged. Added mock browser assertions. CI pending; no hosted writes, new stamp icon persistence, custom crop persistence or actual staging verification.
+
+
+## 2026-12-31 — Merchant cover crop and upload acceptance
+Baseline [8b50daa](https://github.com/EchOoO97/velora-dashboard/commit/8b50daaeaeabb3a9348c569da29b7984efaedad9) all four workflows passed (PG 53015769596, Edge 53015769605, smoke 53015769603, cashier 53015769597). New local cover crop UI produces 1300×500 encoded image; explicit scoped upload then explicit save; invalid or failed upload does not replace previous URL. Mock browser scenario inspects real encoded pixels at four viewport sizes. No schema changes, new provider activation, production or live data. New CI pending. Custom stamp artwork persistence still open.
+
+
+## 2026-12-31 — Persistent stamp artwork candidate
+Baseline [5537929](https://github.com/EchOoO97/velora-dashboard/commit/5537929e59c00e2069949c6c28dbc45f73a7566a) all four workflows passed. Added fixed artwork enum, versioned service-only branding save, additive clean-snapshot field/check, unapplied upgrade review SQL, merchant selection and customer card rendering, compatibility fallback and real local Edge/Chrome regression cases. Existing v1/v2 saves preserve stamp mark; no loyalty calculation changes. New CI pending. No live schema changes or provider activation. Migration candidate requires approved isolated restore/rollout; CLI migration generation and hosted advisor run not performed.

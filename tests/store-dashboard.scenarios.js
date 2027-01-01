@@ -334,6 +334,39 @@
     assert(!calls('update-loyalty-settings').length,'switch does not accidentally change points rate');
     await wait(()=>qa.loyaltyMode===target);
     assert(document.documentElement.scrollWidth<=innerWidth+1,'loyalty mode settings fit actual viewport');
+   }else if(qa.mode==='designer-cover-crop'){
+    nav('branding');await wait(()=>document.querySelector('.v-cover-upload'));
+    const panel=document.querySelector('.v-cover-upload'),editor=document.querySelector('.v-brand-editor form'),file=panel.querySelector('input[type=file]'),crop=panel.querySelector('.v-studio-crop'),canvas=crop.querySelector('canvas'),y=crop.querySelector('.v-crop-y');
+    const oldCover=editor.querySelectorAll('input[type=url]')[1].value;
+    const image=document.createElement('canvas');image.width=image.height=400;
+    const ctx=image.getContext('2d');ctx.fillStyle='#ff0000';ctx.fillRect(0,0,400,200);ctx.fillStyle='#0000ff';ctx.fillRect(0,200,400,200);
+    const blob=await new Promise(resolve=>image.toBlob(resolve,'image/png'));
+    function pick(f){const data=new DataTransfer();data.items.add(f);file.files=data.files;file.dispatchEvent(new Event('change',{bubbles:true}))}
+    pick(new File([blob],'cover.png',{type:'image/png'}));await wait(()=>!crop.hidden);
+    assert(!qa.uploads?.length,'selection and crop make no upload');
+    assert(canvas.width===1300&&canvas.height===500&&crop.querySelector('.v-crop-x').disabled&&!y.disabled,'wide crop and relevant axis');
+    y.value='0';y.dispatchEvent(new Event('input'));let pixel=canvas.getContext('2d').getImageData(650,250,1,1).data;
+    assert(pixel[0]>240&&pixel[2]<10,'top crop shows red');
+    y.value='100';y.dispatchEvent(new Event('input'));pixel=canvas.getContext('2d').getImageData(650,250,1,1).data;
+    assert(pixel[2]>240&&pixel[0]<10,'bottom crop shows blue');
+    editor.requestSubmit();await wait(()=>editor.querySelector('.error').textContent.includes('الغلاف الجديد'));
+    assert(!calls('card-branding').some(c=>c.body.action==='save'),'unuploaded crop cannot silently save');
+    const upload=[...panel.querySelectorAll('button')].find(b=>b.textContent==='رفع الصورة');
+    qa.failUpload=true;upload.click();await wait(()=>panel.textContent.includes('Rejected fixture upload'));
+    assert(!crop.hidden&&editor.querySelectorAll('input[type=url]')[1].value===oldCover,'failed upload preserves draft and prior URL');
+    qa.failUpload=false;upload.click();await wait(()=>crop.hidden&&qa.uploads.length===2);
+    const sent=qa.uploads[1],bitmap=await createImageBitmap(sent.blob);const sample=document.createElement('canvas');sample.width=bitmap.width;sample.height=bitmap.height;
+    sample.getContext('2d').drawImage(bitmap,0,0);bitmap.close();
+    pixel=sample.getContext('2d').getImageData(650,250,1,1).data;
+    assert(sent.bucket==='velora-brand-assets'&&sent.objectPath.startsWith('store-a/cover/')&&sent.options.upsert===false&&sample.width===1300&&sample.height===500&&pixel[2]>220&&pixel[0]<30,'uploaded encoded bytes contain chosen crop in scoped object');
+    assert(!calls('card-branding').some(c=>c.body.action==='save'),'upload does not publish branding');
+    const newUrl=editor.querySelectorAll('input[type=url]')[1].value;
+    pick(new File(['bad'],'bad.png',{type:'image/png'}));await wait(()=>file.value==='');
+    assert(crop.hidden&&editor.querySelectorAll('input[type=url]')[1].value===newUrl,'invalid replacement preserves uploaded crop URL');
+    editor.requestSubmit();await wait(()=>document.querySelector('.v-studio-dialog')?.open);
+    document.querySelector('.v-studio-dialog').querySelectorAll('button')[1].click();
+    await wait(()=>calls('card-branding').some(c=>c.body.action==='save'));
+    assert(calls('card-branding').find(c=>c.body.action==='save').body.cover_url===newUrl,'explicit save uses cropped uploaded asset');
    }else if(['wallet-designer-points','wallet-designer-stamps','designer-min','designer-hybrid'].includes(qa.mode)){
     nav('branding');await wait(()=>document.querySelector('#sectionContent .v-wallet-preview'));
     const root=document.querySelector('#sectionContent .v-wallet-preview');
@@ -346,9 +379,13 @@
     const choices=document.querySelectorAll('.v-palette-grid button');
     assert(choices.length===6,'six per-store palettes');
     const prior=root.style.getPropertyValue('--preview-bg');
+    assert(document.querySelector('#brandingDraftStatus').dataset.dirty==='false','initial branding matches saved settings');
+    const poster=document.querySelector('.v-studio-poster');const posterUrl=new URL(poster.href);
+    assert(posterUrl.pathname.endsWith('/registration-qr.html')&&posterUrl.searchParams.get('store')==='alpha'&&!posterUrl.hash&&!posterUrl.searchParams.has('token'),'registration poster is public and store scoped');
     choices[3].click();
     assert(root.style.getPropertyValue('--preview-bg')==='#fbe3ea'&&choices[3].getAttribute('aria-pressed')==='true','palette preview');
     assert(root.querySelector('.v-preview-merchant strong').textContent==='Alpha Cafe','palette keeps store identity');
+    assert(document.querySelector('#brandingDraftStatus').dataset.dirty==='true','palette updates draft status');
     choices[3].parentElement.nextElementSibling.click();
     assert(root.style.getPropertyValue('--preview-bg')===prior,'restore saved colors');
     const editor=document.querySelector('.v-brand-editor form');
@@ -358,6 +395,7 @@
     ink.value=back.value;ink.dispatchEvent(new Event('input'));
     const improve=textButton('اختيار لون نص أوضح');
     assert(!improve.hidden,'low contrast guidance');
+    assert(root.style.getPropertyValue('--preview-ink')==='#000000','preview uses readable foreground without silently changing input');
     improve.click();
     assert(improve.hidden&&ink.value==='#000000'&&back.value===prior&&document.activeElement===ink,'contrast correction changes only text color');
     textButton('استعادة ألوان Velora').click();
@@ -368,6 +406,11 @@
     const counter=root.querySelector('.v-preview-counter'),summary=root.querySelector('.v-preview-summary'),valueColumn=summary.querySelectorAll('.v-preview-summary-cell')[1];
     const demo=root.querySelector('.v-preview-stamps'),bar=demo.querySelector('progress');
     assert(demo.hidden===(qa.mode==='wallet-designer-points'),'only stamp programs show the stamp reward');
+    const marks=demo.querySelector('.v-studio-stamp-marks');
+    assert(marks.hidden===(qa.mode==='wallet-designer-points'||qa.mode==='designer-hybrid'),'bounded stamp grid only for small stamp goals');
+    if(!marks.hidden)assert(marks.children.length===bar.max&&marks.querySelectorAll('.earned').length===bar.value,'stamp marks match actual configured threshold');
+    const mark=editor.querySelector('#brandingStampMark');assert(mark&&mark.disabled===(qa.mode==='wallet-designer-points')&&mark.value==='check','default mark and points-only control');
+    if(!mark.disabled){mark.value='heart';mark.dispatchEvent(new Event('change',{bubbles:true}));if(!marks.hidden)assert([...marks.querySelectorAll('.earned')].every(e=>e.textContent==='♥'),'merchant mark preview');}
     assert(!root.querySelector('.v-preview-logo-fallback').hidden&&getComputedStyle(root.querySelector('.v-preview-logo')).display==='none','logo fallback without a broken image');
     if(qa.mode==='designer-min'){
      assert(counter.querySelector('strong').textContent==='1'&&summary.textContent.includes('1 / 2 ختم')&&bar.max===2&&bar.value===1&&valueColumn.hidden,'minimum goal never overflows');
@@ -387,8 +430,18 @@
     assert(root.scrollWidth<=root.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1,'Wallet designer fits actual viewport');
     if(qa.mode==='designer-hybrid'){
      editor.requestSubmit();
+     await wait(()=>document.querySelector('.v-studio-dialog')?.open);
+     let dialog=document.querySelector('.v-studio-dialog');
+     assert(document.activeElement===dialog.querySelector('button'),'confirmation initially focuses cancel');
+     dialog.querySelector('button').click();
+     await wait(()=>!document.querySelector('.v-studio-dialog')&&!editor.querySelector('[type=submit]').disabled);
+     assert(!calls('card-branding').some(c=>c.body.action==='save'),'cancel does not publish');
+     editor.requestSubmit();await wait(()=>document.querySelector('.v-studio-dialog')?.open);
+     dialog=document.querySelector('.v-studio-dialog');
+     dialog.querySelectorAll('button')[1].click();
      await wait(()=>calls('card-branding').some(c=>c.body.action==='save'));
      const saved=calls('card-branding').find(c=>c.body.action==='save').body;
+     assert(saved.stamp_mark==='heart','explicit save includes selected stamp artwork');
      assert(saved.store_id==='store-a'&&saved.program_title==='QA Club'&&saved.reward_text==='مكافأة خاصة'&&saved.layout==='cover','save retains branded content and tenant');
      assert(saved.logo_url==='https://qa.invalid/logo.png'&&saved.cover_url==='https://qa.invalid/cover.png'&&saved.background_color==='#18382f','palette save preserves new image URLs');
     }
