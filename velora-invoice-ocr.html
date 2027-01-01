@@ -2,19 +2,138 @@
 *{box-sizing:border-box}body{margin:0;padding:22px 14px 40px;background:radial-gradient(ellipse at top,#393225,#171719 40%,#0b0c0e 80%);color:#f7f7f4;font-family:Cairo,sans-serif}.wrap{max-width:720px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.brand{font-weight:900;letter-spacing:1px}.v{display:inline-grid;place-items:center;background:#f5c900;color:#111;border-radius:10px;width:36px;height:36px;margin-left:8px}.panel{background:#17191d;border:1px solid #34383e;border-radius:20px;padding:19px;margin-bottom:14px}h1{font-size:22px;margin:0 0 5px}p,.muted{color:#aab0b7;font-size:13px;line-height:1.8}.drop{border:1px dashed #77705a;border-radius:16px;text-align:center;padding:22px;background:#ffffff05}.btn{display:inline-block;border:0;border-radius:11px;padding:10px 16px;font:700 13px Cairo;cursor:pointer;margin:5px}.gold{background:#f5c900;color:#111}.dark{background:#292d32;color:white;border:1px solid #444}.btn:disabled{opacity:.4}input[type=file]{display:none}img{max-width:100%;max-height:400px;object-fit:contain;border-radius:12px;margin-top:14px;display:none}.progress{height:7px;background:#30343a;border-radius:9px;margin-top:12px;overflow:hidden}.bar{height:100%;width:0;background:#f5c900}.status{font-size:12px;color:#b9bec4;min-height:22px;margin-top:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:12px;color:#aab0b7;margin-bottom:4px}.field input{width:100%;background:#0e1012;border:1px solid #41464d;border-radius:10px;padding:11px;color:white;font:600 15px Cairo}.total{grid-column:1/-1;background:#f5c900;padding:13px;border-radius:14px;color:#111}.total label{color:#302900}.total input{background:#fff9;color:#111;font-size:25px;font-weight:900;text-align:center;direction:ltr;border-color:#877300}.raw{white-space:pre-wrap;direction:auto;background:#0d0f11;border:1px solid #34383e;border-radius:10px;padding:12px;color:#c9cdd1;font-size:12px;max-height:220px;overflow:auto}.notice{background:#292518;border-right:3px solid #f5c900;border-radius:8px;padding:10px 12px;color:#e9dfb8;font-size:12px;line-height:1.8}.ok{color:#78d99a}.err{color:#ff938b}@media(max-width:520px){.grid{grid-template-columns:1fr}.total{grid-column:auto}}</style></head><body><main class="wrap">
 <header class="top"><div class="brand"><span class="v">V</span>VELORA</div><span class="muted">INVOICE OCR</span></header>
 <section class="panel"><h1>تصوير الفاتورة واستخراج الإجمالي</h1><p>يدعم صور الفواتير الحرارية من ماكينة الكاشير وفواتير A4. صوّر الفاتورة أو ارفع صورة واضحة.</p>
-<div class="drop"><div style="font-size:34px">▧</div><b>اختار صورة الفاتورة</b><div class="muted">خلي الصورة مستقيمة وواضحة وبإضاءة جيدة</div><label class="btn gold" for="camera">📷 تصوير بالكاميرا</label><label class="btn dark" for="file">اختيار صورة</label><input id="camera" type="file" accept="image/*" capture="environment"><input id="file" type="file" accept="image/*"><img id="preview" alt="معاينة الفاتورة"></div>
-<div style="text-align:center;margin-top:12px"><button id="scan" class="btn gold" disabled>ابدأ قراءة الفاتورة OCR</button></div><div class="progress"><div id="bar" class="bar"></div></div><div id="status" class="status">في انتظار صورة الفاتورة.</div></section>
-<section id="result" class="panel" hidden><h1>مراجعة البيانات</h1><p>راجع الإجمالي وعدّله لو القراءة مش دقيقة. لا يتم اعتماد أي مبلغ تلقائيًا.</p><div class="grid"><div class="field"><label>رقم الفاتورة إن وُجد</label><input id="invoiceNo" placeholder="رقم الفاتورة"></div><div class="field"><label>التاريخ إن وُجد</label><input id="invoiceDate" placeholder="التاريخ"></div><div class="field total"><label>الإجمالي النهائي بالجنيه المصري</label><input id="amount" inputmode="decimal" placeholder="0.00"></div></div><p class="muted">اختار الإجمالي النهائي المستحق بعد الخصم، وليس المجموع قبل الخصم أو الضريبة.</p><button id="copy" class="btn dark">نسخ البيانات</button><button id="again" class="btn dark">قراءة فاتورة أخرى</button><h3 style="font-size:14px">النص المقروء بواسطة OCR</h3><div id="raw" class="raw"></div></section>
+<div class="drop"><div style="font-size:34px">▧</div><b>اختار صورة الفاتورة</b><div class="muted">خلي الصورة مستقيمة وواضحة وبإضاءة جيدة</div><button type="button" id="pickcamera" class="btn gold" aria-controls="camera">📷 تصوير بالكاميرا</button><button type="button" id="pickfile" class="btn dark" aria-controls="file">اختيار صورة</button><input id="camera" type="file" accept="image/*" capture="environment"><input id="file" type="file" accept="image/*"><img id="preview" alt="معاينة الفاتورة"></div>
+<div style="text-align:center;margin-top:12px"><button id="scan" class="btn gold" disabled>ابدأ قراءة الفاتورة OCR</button></div><div class="progress"><div id="bar" class="bar"></div></div><div id="status" role="status" class="status">في انتظار صورة الفاتورة.</div></section>
+<section id="result" class="panel" hidden><h1>مراجعة البيانات</h1><p>راجع الإجمالي وعدّله لو القراءة مش دقيقة. لا يتم اعتماد أي مبلغ تلقائيًا.</p><div class="grid"><div class="field"><label for="invoiceNo">رقم الفاتورة إن وُجد</label><input id="invoiceNo" placeholder="رقم الفاتورة"></div><div class="field"><label for="invoiceDate">التاريخ إن وُجد</label><input id="invoiceDate" placeholder="التاريخ"></div><div class="field total"><label for="amount">الإجمالي النهائي بالجنيه المصري</label><input id="amount" inputmode="decimal" placeholder="0.00"></div></div><p class="muted">اختار الإجمالي النهائي المستحق بعد الخصم، وليس المجموع قبل الخصم أو الضريبة.</p><button id="copy" class="btn dark">نسخ البيانات</button><button id="again" class="btn dark">قراءة فاتورة أخرى</button><h3 style="font-size:14px">النص المقروء بواسطة OCR</h3><div id="raw" dir="auto" class="raw"></div></section>
 <div class="notice">نسخة OCR أولية: قد تختلف الدقة حسب جودة الصورة وتصميم الفاتورة. يجب على الكاشير مراجعة الإجمالي. ربط اعتماد الفاتورة وإضافة النقاط بقاعدة البيانات سيكون في الخطوة التالية عبر Backend آمن.</div><p style="text-align:center;font-size:11px">Powered by <b style="color:#f5c900">VELORA</b></p></main>
 <script>
 const $=id=>document.getElementById(id);let file=null,ocrText="";
 function status(t,c=""){ $("status").textContent=t;$("status").className="status "+c}
-function digits(s){return s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))}
-function amount(s){let v=digits(s).replace(/[٬،]/g,",").replace(/[٫]/g,".").replace(/[^\d.,]/g,"");if(v.includes(",")&&v.includes("."))v=v.replace(/,/g,"");else if(/,\d{1,2}$/.test(v))v=v.replace(",",".");else v=v.replace(/,/g,"");return v}
-function parse(text){let lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),c=[];const key=/(grand\s*total|total\s*due|amount\s*due|net\s*total|invoice\s*total|total|الإجمالي|الاجمالى|الاجمالي|الصافي|صافى|المطلوب|المستحق)/i,exclude=/(subtotal|sub\s*total|tax|vat|change|cash|paid|discount|الضريبة|الخصم|الباقي|المدفوع)/i;lines.forEach((l,i)=>{let ns=[...l.matchAll(/(?:\d[\d\s,٫٬.]*\d|\d+)/g)];if(!ns.length)return;let score=(key.test(l)?10:0)-(exclude.test(l)?12:0);if(/grand\s*total|total\s*due|amount\s*due|الإجمالي|الاجمالي|المستحق/i.test(l))score+=5;if(i&&key.test(lines[i-1]))score+=4;if(i<lines.length-1&&key.test(lines[i+1]))score+=3;ns.forEach(n=>{let v=amount(n[0]);if(v&&+v>0&&+v<1e8)c.push({v,score})})});c.sort((a,b)=>b.score-a.score);let noLine=lines.find(x=>/(invoice\s*(no|#)|receipt\s*(no|#)|رقم الفاتورة)/i.test(x)),dateLine=lines.find(x=>/\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/.test(digits(x)));return{total:c.find(x=>x.score>0)?.v||"",no:noLine?.match(/[A-Z0-9-]{3,}/i)?.[0]||"",date:dateLine?.match(/\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/)?.[0]||""}}
-async function load(f){if(!f)return;if(!f.type.startsWith("image/"))return status("اختار صورة فقط","err");file=f;$("preview").src=URL.createObjectURL(f);$("preview").style.display="block";$("scan").disabled=false;status("الصورة جاهزة. اضغط ابدأ قراءة الفاتورة.");$("result").hidden=true}
-$("camera").onchange=e=>load(e.target.files[0]);$("file").onchange=e=>load(e.target.files[0]);
-$("scan").onclick=async()=>{if(!file)return;if(!window.Tesseract)return status("تعذر تحميل OCR. تأكد من الإنترنت وحدّث الصفحة.","err");$("scan").disabled=true;status("جاري قراءة الفاتورة...");try{let r=await Tesseract.recognize(file,"ara+eng",{logger:m=>{if(m.status==="recognizing text"){let n=Math.round((m.progress||0)*100);$("bar").style.width=n+"%";status("جاري قراءة النص: "+n+"%")}}});ocrText=r.data.text||"";let d=parse(ocrText);$("amount").value=d.total;$("invoiceNo").value=d.no;$("invoiceDate").value=d.date;$("raw").textContent=ocrText||"لم يتم التعرف على نص واضح";$("result").hidden=false;status(d.total?"تمت القراءة. راجع الإجمالي قبل الاعتماد.":"تمت قراءة النص لكن لم يتم تحديد الإجمالي بثقة. أدخله يدويًا بعد المراجعة.",d.total?"ok":"err");$("result").scrollIntoView({behavior:"smooth"})}catch(e){console.error(e);status("فشلت قراءة الصورة. جرّب صورة أوضح.","err")}finally{$("scan").disabled=false}};
-$("copy").onclick=async()=>{let x={invoice_number:$("invoiceNo").value,invoice_date:$("invoiceDate").value,total_egp:$("amount").value,ocr_text:ocrText};try{await navigator.clipboard.writeText(JSON.stringify(x,null,2));status("تم نسخ البيانات المستخرجة.","ok")}catch(e){status("تعذر النسخ من المتصفح.","err")}};
-$("again").onclick=()=>{file=null;ocrText="";$("camera").value="";$("file").value="";$("preview").removeAttribute("src");$("preview").style.display="none";$("result").hidden=true;$("bar").style.width="0";$("scan").disabled=true;status("في انتظار صورة الفاتورة.");scrollTo({top:0,behavior:"smooth"})};
+// Standalone entry point. Browser tests enforce parity with the POS parser.
+function parseReceipt(text){
+ const norm=s=>String(s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[أإآ]/g,"ا").replace(/[ىي]/g,"ي").replace(/ة/g,"ه").replace(/[ًٌٍَُِّْـ\u200e\u200f]/g,"").replace(/٫/g,".").replace(/٬/g,",").trim();
+ // Collapse equivalent bilingual headings only. Never concatenate candidate values.
+ function bilingual(line){
+  const idLabel=/^(?:رقم\s*(?:الفاتوره|الايصال)|(?:invoice|receipt)\s*(?:no\.?|number|#))$/i;
+  const totalLabel=/^(?:الاجمالي(?: النهائي| المستحق)?|(?:grand |net )?total|amount due)$/i;
+  const m=line.match(/^([^:|/]{1,36}?)\s*[|/]\s*([^:|/]{1,36}?)\s*[:：]\s*(.+)$/);
+  if(m&&idLabel.test(m[1])&&idLabel.test(m[2]))return 'Invoice Number: '+m[3];
+  if(m&&totalLabel.test(m[1])&&totalLabel.test(m[2]))return (/grand|net |amount due|النهائي|المستحق/i.test(m[1]+m[2])?'Grand Total: ':'Total: ')+m[3];
+  return line;
+ }
+ const lines=String(text||"").split(/\r?\n/).map(norm).filter(Boolean).map(bilingual);
+ const inv=/(?:\b(?:invoice|receipt|bill|check|order)\s*(?:no\.?|number|#|id)\b|\b(?:invoice|receipt|bill)\s*#|رقم\s*(?:الفاتوره(?: الضريبيه)?|الايصال|الطلب|العمليه)|(?:فاتوره|ايصال)\s*رقم|كود\s*الفاتوره)/i;
+ const plain=/^(?:invoice|receipt|bill|check|order)\s*[:#]/i;
+ const ids=new Set();
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],match=line.match(inv)||line.match(plain);
+  if(!match)continue;
+  const after=line.slice(match.index+match[0].length).replace(/^[\s:#.-]+/,"");
+  const before=line.slice(0,match.index).replace(/[\s:#]+$/,"");
+  const rtlId=!after&&/^[A-Z0-9][A-Z0-9_/-]{0,99}$/i.test(before)&&/رقم|كود/.test(match[0])?before:null;
+  const value=rtlId||after.match(/^[A-Z0-9][A-Z0-9_/-]{0,99}(?=\s|$)/i)?.[0]||(!after?lines[i+1]?.match(/^[A-Z0-9][A-Z0-9_/-]{0,99}$/i)?.[0]:null);
+  if(value&&/\d/.test(value)&&!/^\d{1,4}\/\d{1,2}\/\d{1,4}$/.test(value))ids.add(value.toUpperCase());
+ }
+ function money(str){
+  let v=str.trim().replace(/(?:EGP|LE|L\.E\.|ج\.?م\.?|جنيه(?: مصري)?|جنيها|£)/gi,"").trim();
+  if(!/^\d[\d.,]*$/.test(v))return null;
+  if(/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(v))v=v.replace(/,/g,"");
+  else if(/^\d{1,3}(\.\d{3})+(,\d{1,2})$/.test(v))v=v.replace(/\./g,"").replace(",",".");
+  else if(/^\d+,\d{1,2}$/.test(v))v=v.replace(",",".");
+  else if(!/^\d+(?:\.\d{1,2})?$/.test(v))return null;
+  const n=Number(v);return Number.isFinite(n)&&n>0&&n<=1e8?n:null;
+ }
+ const strong=/(?:\bgrand\s*total\b|\bnet\s*total\b|\btotal\s*(?:due|payable)\b|\bamount\s*(?:due|payable)\b|\bnet\s*payable\b|الاجمالي\s*(?:النهائي|المستحق|بعد الضريبه|شامل الضريبه)|اجمالي\s*(?:الفاتوره|المستحق|النهائي)|المبلغ\s*(?:المستحق|المطلوب)|المطلوب\s*سداده|صافي\s*(?:الفاتوره|المبلغ|الاجمالي))/i;
+ const weak=/(?:\btotal\b|^net\b|^payable\b|(?:^|\s)(?:الاجمالي|اجمالي|الصافي)(?:\s|[:：]|$))/i;
+ const excluded=/(?:\bsub\s*total\b|\bsubtotal\b|\b(?:vat|tax|discount|change|cash|paid|savings|items|quantity|qty|balance)\b|الضريبه|ضريبه|الخصم|خصم|قبل\s*الضريبه|عدد\s*(?:الاصناف|القطع)|المدفوع|الباقي|نقدي)/i;
+ const candidates=[];
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],strongMatch=line.match(strong),weakMatch=line.match(weak),m=strongMatch||weakMatch;
+  if(!m||(!strongMatch&&excluded.test(line))||/قبل\s*الضريبه|before\s*tax/i.test(line))continue;
+  const after=line.slice(m.index+m[0].length).replace(/^[\s:：=]+/,"");
+  const before=line.slice(0,m.index).replace(/[\s:：=]+$/,"");
+  const values=!after&&!before?[money(lines[i+1]||"")]:[money(after),money(before)];
+  for(const n of values)if(n!==null)candidates.push({value:n,rank:strongMatch?2:1});
+ }
+ const rank=Math.max(0,...candidates.map(c=>c.rank)),best=[...new Set(candidates.filter(c=>c.rank===rank).map(c=>c.value))];
+ // A printed verification code takes precedence over the POS display number.
+ const codes=new Set(lines.flatMap(line=>line.toUpperCase().match(/\bVL-[A-F0-9]{32}\b/g)||[]));
+ if(lines.some(line=>/\bVL-/i.test(line))){
+  ids.clear();
+  const malformed=lines.some(line=>/\bVL-(?![A-F0-9]{32}\b)/i.test(line));
+  if(codes.size===1&&!malformed)ids.add([...codes][0]);
+  else return {invoiceNumber:"",total:"",date:"",ambiguous:true};
+ }
+ const date=lines.join("\n").match(/\b(?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.](?:20)?\d{2})\b/)?.[0]||"";
+ return {invoiceNumber:ids.size===1?[...ids][0]:"",total:best.length===1?best[0].toFixed(2):"",date,ambiguous:best.length>1||ids.size>1};
+}
+let generation=0,previewURL="",worker=null,deadline;
+function clearReview(){
+ ocrText="";
+ for(const id of ["invoiceNo","invoiceDate","amount"])$(id).value="";
+ $("raw").textContent="";$("result").hidden=true;$("bar").style.width="0";
+}
+function stop(){
+ generation++;clearTimeout(deadline);
+ if(worker){void worker.terminate();worker=null}
+ $("scan").disabled=!file;
+}
+function reset(){
+ file=null;stop();clearReview();
+ $("camera").value="";$("file").value="";
+ $("preview").removeAttribute("src");$("preview").style.display="none";
+ if(previewURL)URL.revokeObjectURL(previewURL);
+ previewURL="";status("في انتظار صورة الفاتورة.");
+}
+function load(f){
+ if(!f)return;
+ reset();
+ if(!f.type.startsWith("image/"))return status("اختار صورة فقط","err");
+ file=f;previewURL=URL.createObjectURL(f);$("preview").src=previewURL;
+ $("preview").style.display="block";$("scan").disabled=false;
+ status("الصورة جاهزة. اضغط ابدأ قراءة الفاتورة.");
+}
+for(const id of ["camera","file"])$("pick"+id).onclick=()=>$(id).click();
+$("camera").onchange=$("file").onchange=e=>load(e.target.files[0]);
+$("scan").onclick=async()=>{
+ if(!file||$("scan").disabled)return;
+ if(!window.Tesseract)return status("تعذر تحميل OCR. تأكد من الإنترنت وحدّث الصفحة.","err");
+ const ticket=++generation,current=()=>ticket===generation;
+ clearReview();$("scan").disabled=true;status("جاري قراءة الفاتورة...");
+ const fail=()=>{if(current()){stop();status("فشلت قراءة الصورة. جرّب صورة أوضح.","err")}};
+ deadline=setTimeout(fail,90000);
+ try{
+  const engine=await Tesseract.createWorker("ara+eng",1,{
+   workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+   corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
+   errorHandler:fail,
+   logger:m=>{
+    if(!current()||m.status!=="recognizing text")return;
+    const n=Math.round((m.progress||0)*100);
+    $("bar").style.width=n+"%";status("جاري قراءة النص: "+n+"%");
+   }
+  });
+  if(!current()){void engine.terminate();return}
+  worker=engine;
+  const r=await engine.recognize(file);
+  if(!current())return;
+  ocrText=r.data.text||"";
+  const d=parseReceipt(ocrText);
+  $("amount").value=d.total;$("invoiceNo").value=d.invoiceNumber;$("invoiceDate").value=d.date;
+  $("raw").textContent=ocrText||"لم يتم التعرف على نص واضح";$("result").hidden=false;
+  status(d.ambiguous?"بيانات متعارضة. راجع أصل الفاتورة وأدخل البيانات يدويًا.":d.total?"تمت القراءة. راجع الإجمالي قبل الاعتماد.":"لم يتم تحديد الإجمالي بثقة. أدخله يدويًا بعد المراجعة.",d.total&&!d.ambiguous?"ok":"err");
+  $("result").scrollIntoView();
+ }catch{fail()}finally{if(current())stop()}
+};
+$("copy").onclick=async()=>{
+ if($("result").hidden)return;
+ const ticket=generation;
+ const x={invoice_number:$("invoiceNo").value,invoice_date:$("invoiceDate").value,total_egp:$("amount").value,ocr_text:ocrText};
+ try{
+  await navigator.clipboard.writeText(JSON.stringify(x,null,2));
+  if(ticket===generation)status("تم نسخ البيانات المستخرجة.","ok");
+ }catch{if(ticket===generation)status("تعذر النسخ من المتصفح.","err")}
+};
+$("again").onclick=()=>{reset();scrollTo(0,0)};
+window.addEventListener("pagehide",reset);
 </script></body></html>

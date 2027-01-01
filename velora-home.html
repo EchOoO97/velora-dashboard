@@ -14,8 +14,8 @@
  <a class="identity" href="#main" aria-label="Velora الرئيسية">
   <svg viewBox="0 0 44 40" width="38" aria-hidden="true"><path fill="#0a4435" d="M0 3h12l12 25-5 10h-3z"/><path fill="#17a674" d="M17 3h27L26 38h-9l13-26h-9z"/></svg>VELORA
  </a>
- <nav aria-label="التنقل الرئيسي" id="nav"><a href="#how">إزاي بتشتغل؟</a><a href="#industries">برامج الولاء</a><a href="#designer">مصمّم الكارت</a><a href="#questions">الأسئلة الشائعة</a></nav>
- <div class="top-actions"><a class="button login" href="/store-dashboard.html">دخول المتجر <span aria-hidden="true">←</span></a><button type="button" class="menu" id="menuToggle" aria-controls="nav" aria-expanded="false" aria-label="فتح القائمة"><svg viewBox="0 0 24 24" width="24" aria-hidden="true"><path d="M2 5h20M2 12h20M8 19h14" stroke="currentColor" stroke-width="2"/></svg></button></div>
+ <nav aria-label="التنقل الرئيسي" id="nav"><a href="#how">إزاي بتشتغل؟</a><a href="#industries">برامج الولاء</a><a href="#designer">مصمّم الكارت</a><a href="#questions">الأسئلة الشائعة</a><a href="#signup">الاشتراك</a></nav>
+ <div class="top-actions"><button type="button" id="language" lang="en">English</button><a class="button login" href="/store-dashboard.html">دخول المتجر <span aria-hidden="true">←</span></a><button type="button" class="menu" id="menuToggle" aria-controls="nav" aria-expanded="false" aria-label="فتح القائمة"><svg viewBox="0 0 24 24" width="24" aria-hidden="true"><path d="M2 5h20M2 12h20M8 19h14" stroke="currentColor" stroke-width="2"/></svg></button></div>
 </header>
 <main id="main">
 <section class="hero" aria-labelledby="heroTitle">
@@ -23,7 +23,8 @@
   <span class="eyebrow"><i></i> كروت ولاء رقمية باسم محلك</span>
   <h1 id="heroTitle">خلّي كل زيارة<br><em>سبب لزيارة تانية.</em></h1>
   <p>عميلك يمسح الـ QR عند الكاشير، يسجّل، ويستلم كارتك على موبايله. إنت تختار نقاط على الفاتورة، أختام على الزيارات، أو الاتنين مع بعض.</p>
-  <div class="hero-buttons"><a class="button primary" href="#designer">صمّم كارتك <span aria-hidden="true">←</span></a><a class="button outline" href="#how">إزاي بتشتغل؟ <span aria-hidden="true">↓</span></a></div>
+  <div class="quote"><label for="currency">عملة الاشتراك</label><select id="currency" dir="ltr"></select><a href="#signup" id="headlinePrice"></a></div>
+  <div class="hero-buttons"><a class="button primary" href="#designer">صمّم كارتك <span aria-hidden="true">←</span></a><a class="button outline" href="#signup">ابدأ التسجيل <span aria-hidden="true">↓</span></a></div>
   <div class="perks"><span>من غير تحميل تطبيق</span><span>بألوانك ولوجوك</span></div>
  </div>
  <div class="showcase" aria-label="نموذج تفاعلي لكارت كافيه">
@@ -89,6 +90,8 @@
   <fieldset id="stampOptions" class="stamp-options" hidden><legend>تخصيص الأختام التجريبية</legend><label for="stampGoal">عدد الأختام: <output id="goalReadout" for="stampGoal">6</output></label><input id="stampGoal" type="range" min="2" max="12" step="1" value="6"><label for="stampMark">شكل الختم</label><select id="stampMark"><option value="✓">علامة صح</option><option value="★">نجمة</option><option value="♥">قلب</option><option value="☕">فنجان</option><option value="brand">أول حرف من البراند</option></select><p class="feedback">عدد الأختام هنا للمعاينة فقط. وصف المكافأة قابل للتعديل.</p></fieldset>
   <fieldset class="studio-palettes"><legend>ألوان جاهزة أو اختار ألوانك</legend><div class="swatch-list"><button type="button" data-palette="emerald" aria-pressed="false"><i class="swatch emerald" aria-hidden="true"></i>زمرد</button><button type="button" data-palette="espresso" aria-pressed="false"><i class="swatch espresso" aria-hidden="true"></i>إسبريسو</button><button type="button" data-palette="navy" aria-pressed="false"><i class="swatch navy" aria-hidden="true"></i>نيلي</button><button type="button" data-palette="rose" aria-pressed="false"><i class="swatch rose" aria-hidden="true"></i>ورد</button></div></fieldset>
   <div class="colors"><label for="bgColor">لون الكارت<input id="bgColor" type="color" value="#174b39"></label><label for="accentColor">اللون المميز<input id="accentColor" type="color" value="#e5bf7b"></label></div>
+  <div class="precision" dir="ltr"><label>HEX<input id="hex" maxlength="7" spellcheck="false" autocomplete="off"></label><label>R<input id="rgbR" type="number" min="0" max="255" inputmode="numeric"></label><label>G<input id="rgbG" type="number" min="0" max="255" inputmode="numeric"></label><label>B<input id="rgbB" type="number" min="0" max="255" inputmode="numeric"></label></div>
+  <p class="feedback" id="colorError" role="status"></p>
   <div class="art-controls">
    <div><label for="logoFile">لوجو البراند</label><input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp"><button hidden type="button" id="clearLogo">إزالة اللوجو</button></div>
    <div><label for="coverFile">غلاف الكارت</label><input id="coverFile" type="file" accept="image/png,image/jpeg,image/webp"><button hidden type="button" id="clearCover">إزالة الغلاف</button></div>
@@ -98,7 +101,8 @@
   <p id="artMessage" role="status"></p>
   <div class="studio-step"><span>03</span><strong>جرّب وشارك التصميم</strong></div>
   <a class="button jump-preview" href="#previewCard">شوف الكارت وجرّبه ↓</a>
-  <button id="copyBrief" class="button primary full" type="button">انسخ تفاصيل التصميم <span aria-hidden="true">←</span></button>
+  <a class="button primary full" href="#signup">سجّل بالتصميم ده</a>
+  <button id="copyBrief" class="button light full" type="button">انسخ تفاصيل التصميم <span aria-hidden="true">←</span></button>
   <a id="contactChannel" class="button light full" data-whatsapp="" data-email="" href="#" rel="noopener noreferrer" target="_blank" hidden>اطلب عرض سعر خاص بالتصميم ←</a>
   <p id="contactChannelNotice" class="feedback" hidden>رسالتك هتفتح في تطبيق التواصل اللي تختاره بعد الضغط فقط. لا بنخزن بيانات التواصل في المعاينة.</p>
   <p id="copyResult" class="feedback" role="status" aria-live="polite">انسخ الملخص وشاركه مع فريق Velora عند طلب العرض.</p>
@@ -124,12 +128,22 @@
   </section>
   <p class="preview-foot">الأرصدة للتجربة بس. مفيش بيانات عملاء أو معاملات حقيقية.</p></div>
 </div></section>
-<section class="statement section"><span class="eyebrow">VELORA FOR BUSINESS</span><h2><em>كل براند له كارت.</em></h2><p>كل براند له تصميمه وبرنامج ولائه وإدارته الخاصة. والتكلفة؟ اتفاق خاص حسب احتياج النشاط، من غير باقات أو أسعار معلنة.</p><a class="button light" href="#designer">ابدأ بمعاينة كارتك <span aria-hidden="true">←</span></a></section>
+<section class="section join" id="signup" data-offers="" aria-labelledby="joinTitle">
+ <div><span class="eyebrow dark">VELORA FOR BUSINESS</span><h2 id="joinTitle">ابدأ تسجيل متجرك</h2>
+ <p>راجع تصميمك واختار عملة الاشتراك. تفاصيل الصور بتفضل على جهازك.</p>
+ <div class="selection"><span id="chosenMark"></span><div><strong id="chosenName" dir="auto"></strong><p id="chosenProgram"></p></div><a href="#designer">تعديل</a></div>
+ <label for="billCurrency">عملة الاشتراك</label><select id="billCurrency" dir="ltr"></select>
+ <strong id="billPrice" role="status"></strong><p id="billInfo"></p>
+ <a class="button primary" id="pay" hidden rel="noopener noreferrer" target="_blank"></a></div>
+ <form id="registration"><label for="owner">اسم المسؤول</label><input id="owner" autocomplete="name" required maxlength="60">
+ <label for="businessEmail">البريد الإلكتروني للعمل</label><input id="businessEmail" type="email" autocomplete="email" dir="ltr" required maxlength="150">
+ <p id="requestInfo"></p><button class="button primary" id="apply" type="submit"></button><p role="status" id="applyResult"></p></form>
+</section>
 <section class="faq section" id="questions"><div class="section-head"><span class="eyebrow dark">FAQ</span><h2>قبل ما تبدأ.</h2></div><div class="faq-list">
 <details><summary>هل العميل محتاج ينزّل تطبيق؟</summary><p>لأ، في نسخة الويب يقدر يفتح الكارت من لينك على موبايله. إضافة الكارت مباشرة لمحافظ Apple وGoogle ميزة منفصلة ما زالت تحت التجهيز والاختبار.</p></details>
 <details><summary>إيه الفرق بين Points وStamps وHybrid؟</summary><p>النقاط بتتحسب على قيمة الفاتورة حسب المعدّل اللي بتحدده. الأختام بتتضاف للزيارات المؤهلة لحد ما العميل يوصل للمكافأة. مع Hybrid الاتنين على كارت واحد، وكل رصيد مستقل. الفاتورة لوحدها مش بتضيف ختم.</p></details>
 <details><summary>هل الكارت التجريبي ده شغال عند الكاشير؟</summary><p>لأ، الكارت هنا نموذج للتصميم فقط. الكارت الحقيقي ورمز QR الفعّال بيصدروا للعميل من نظام المتجر بعد تفعيله.</p></details>
-<details><summary>بكام اشتراك Velora؟</summary><p>مفيش باقات أو أسعار عامة ثابتة. الاتفاق بيكون خاص بكل براند حسب احتياجاته.</p></details>
+<details><summary>بكام اشتراك Velora؟</summary><p>اختار عملتك في قسم الاشتراك لعرض السعر المتاح أو طلب عرض خاص.</p></details>
 <details><summary>هل Apple Wallet وGoogle Wallet والإشعارات متاحة؟</summary><p>دي مميزات بنجهزها، لكنها مش مفعلة للإنتاج حاليًا. نسخة الويب هي الأساس الجاهز للاختبار أولًا.</p></details>
 </div></section>
 </main>

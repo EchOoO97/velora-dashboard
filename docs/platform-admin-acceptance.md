@@ -32,3 +32,11 @@ The scenarios cover summary rendering, collapsed forms, pagination, empty search
 Browser tests use an isolated Supabase mock. They validate real browser layout and event handling, not an end-to-end signed-in production HTTP session. SQL authorization checks are separate. Real provider email delivery, camera/OCR images, printing, native wallet issuance/synchronization and recovery/OTP activation remain outside this batch.
 
 No database schema migration, customer balance change, real store-state change, agreement change, payment or production merge was performed in this batch. The pull request remains a preview candidate pending full authenticated acceptance.
+
+## Agent C operator checks
+
+From the overview open the 30-day reminder. Check that active and trial agreements have started and have a future end within the next 30 days. Filters use the browser clock at selection time. Refresh after changing device time. The overview RPC uses database time. A record near the cutoff may move between these reads. The missing-agreement list queries stores with no linked subscription, across pages. A cancelled agreement still has a record. Opening the editor rechecks for an existing agreement before filling the form.
+
+In a store profile select **عرض الاستخدام**. Active team counts include owners, administrators and cashiers. The cashier figure is a subset. The invoice figure counts completed records created in the preceding 30 days. Values are tenant-filtered reads taken independently. If a read fails, retry before relying on the numbers. These are usage observations. No entitlement enforcement, billing or suspension occurs.
+
+Select **فحص النشاط** for a fresh status and active role counts. Verify the pending invoice count, then open **عرض الفواتير المعلقة** if present. Check the merchant scope before reviewing any receipt. Only the final six characters of a VL reference appear. Refer unresolved financial cases to the authorized merchant. The support check cannot approve sales or grant membership. Copying the summary requires an explicit action and includes the measurement time, account state and role and pending invoice counts. No ticket is sent or stored. A shared support inbox, assignment and durable ticket audit still require an authorized server contract.

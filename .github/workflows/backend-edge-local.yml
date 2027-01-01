@@ -19,7 +19,7 @@ on:
       - 'backend/tests/write_local_edge_env.mjs'
       - '.github/workflows/backend-edge-local.yml'
   pull_request:
-    branches: [velora-full-source-handoff]
+    branches: [velora-full-source-handoff, codex/card-qr-enrollment]
     paths:
       - 'backend/tests/edge-readiness.sh'
       - 'backend/scripts/wait-for-local-edge.sh'

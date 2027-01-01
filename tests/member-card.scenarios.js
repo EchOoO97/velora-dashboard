@@ -15,6 +15,29 @@ async function reload(c){c.get('refreshCard').click();await settled(c);}
 function visible(c,id){return !c.get(id).hidden;}
 try{
  let c=await open();assert(visible(c,'card')&&c.qa.calls.length===1,'initial card');assert(c.qa.calls[0].cache==='no-store'&&c.qa.calls[0].referrerPolicy==='no-referrer'&&c.qa.calls[0].credentials==='omit','request privacy');assert(c.d.querySelector('[data-qr]').dataset.qr===A,'QR must contain raw member token');checks.push('valid points card and private request settings');
+ assert(!c.get('wallet-google')&&!c.get('wallet-apple'),'disabled by default');
+ c.qa.card.wallet_providers={google:true,apple:true};await reload(c);
+ const originalFetch=window.fetch,click=HTMLAnchorElement.prototype.click,links=[];
+ HTMLAnchorElement.prototype.click=function(){links.push(this.href);};
+ try{
+  let count=0;
+  window.fetch=async(url,opts)=>{
+   count++;
+   assert(url.endsWith('/issue-wallet-card')&&opts.redirect==='error'&&JSON.parse(opts.body).public_token===A,'issuer privacy');
+   if(JSON.parse(opts.body).provider==='apple')return new Response('PK\x03\x04fixture',{headers:{'Content-Type':'application/vnd.apple.pkpass'}});
+   return Response.json({save_url:count===1?'https://example.invalid':'https://pay.google.com/gp/v/save/a.b.c'});
+  };
+  const google=c.get('wallet-google'),apple=c.get('wallet-apple');
+  google.click();apple.click();await wait(()=>!google.disabled);
+  assert(count===1&&!links.length,'reject external URL and duplicate click');
+  google.click();await wait(()=>!google.disabled);
+  apple.click();await wait(()=>!apple.disabled);
+  assert(links[0]==='https://pay.google.com/gp/v/save/a.b.c'&&links[1].startsWith('blob:'),'provider handoff');
+ }finally{window.fetch=originalFetch;HTMLAnchorElement.prototype.click=click;}
+ delete c.qa.card.wallet_providers;await reload(c);
+ assert(!c.get('wallet-google')&&!c.get('wallet-apple'),'remove on refresh');
+ checks.push('optional native wallet handoff with test responses');
+ c=await open();
  const scan=c.get('showMemberQR'),modal=c.get('scanDialog'),qr=c.get('qrcode');
  scan.click();
  assert(modal.open&&modal.contains(qr)&&document.querySelectorAll('[data-qr]').length===1&&c.qa.calls.length===1,'show original QR without a request');

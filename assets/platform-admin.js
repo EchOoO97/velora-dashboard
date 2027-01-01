@@ -55,6 +55,86 @@ function disclosure(title,...children){return el('details',{className:'panel sec
 async function data(query){const r=await query;if(r.error)throw Error(r.error.message||'تعذر تحميل البيانات.');return r.data;}
 async function rpc(name,args){const r=await data(sb.rpc(name,args));if(!r?.success)throw Error('لم يتم تأكيد العملية.');return r;}
 async function count(name,storeId,status){let q=sb.from(name).select('id',{count:'exact',head:true}).eq('store_id',storeId);if(status)q=q.eq(...status);const r=await q;if(r.error)throw Error(r.error.message);return r.count??0;}
+async function scopedCount(storeId,table,filter){
+ const result=await filter(sb.from(table).select('id',{count:'exact',head:true}).eq('store_id',storeId));
+ if(result.error||!Number.isSafeInteger(result.count)||result.count<0)throw Error();
+ return result.count;
+}
+function supportPanel(store,alive){
+ const region=el('div',{id:'supportResults','aria-live':'polite'});
+ const scan=button('فحص النشاط',inspect);
+ scan.setAttribute('aria-controls',region.id);
+ async function inspect(){
+  if(!alive())return;
+  region.replaceChildren(el('p',{role:'status',text:'جارٍ التحقق من الوصول والفواتير...'}));
+  region.setAttribute('aria-busy','true');
+  const roleCount=role=>scopedCount(store.id,'store_members',q=>q.eq('status','active').eq('role',role));
+  const readings=await Promise.allSettled([
+   data(sb.from('stores').select('status').eq('id',store.id).single()),
+   roleCount('owner'),roleCount('admin'),roleCount('cashier'),
+   scopedCount(store.id,'transactions',q=>q.eq('status','pending'))
+  ]);
+  if(!alive())return;
+  const [merchant,owners,admins,cashiers,pending]=readings.map(r=>r.status==='fulfilled'?r.value:null);
+  const tips=[];
+  if(merchant?.status&&merchant.status!=='active')tips.push('راجع حالة النشاط قبل تغيير صلاحيات الفريق.');
+  if(owners===0)tips.push('لا يوجد مالك نشط. تحقّق من دعوة المالك وحالة عضويته قبل إعادة الدعوة.');
+  if(cashiers===0)tips.push('لا يوجد كاشير نشط. راجع عضوية الموظف ودوره عند وجود مشكلة دخول للكاشير.');
+  if(pending>0)tips.push('راجع الفواتير المعلقة مع مسؤول النشاط قبل تكرار تسجيل أي عملية.');
+  const rows=[['حالة النشاط',labels[merchant?.status]],['المالكون النشطون',owners],['المديرون النشطون',admins],['الكاشير النشطون',cashiers],['فواتير معلّقة',pending]];
+  if(rows.some(([,value])=>value==null))tips.unshift('بعض النتائج غير متاحة. أعد الفحص قبل اتخاذ قرار.');
+  const output=rows.map(([key,value])=>[key,value==null?'غير متاح':typeof value==='number'?fmt(value):value]);
+  const timestamp=date(new Date().toISOString());
+  const summary=['VELORA · فحص الدعم الفني',timestamp+' · القاهرة',...output.map(pair=>pair.join(' — '))].join('\n');
+  const copyState=el('p',{role:'status'});
+  const copy=button('نسخ ملخص بدون أسماء',async()=>{
+   if(!alive()||!copy.isConnected)return;
+   try{
+    await navigator.clipboard.writeText(summary);
+    copyState.textContent='تم نسخ نتائج الفحص فقط.';
+   }catch{
+    if(!alive()||!copy.isConnected)return;
+    const manual=el('textarea',{readOnly:true,rows:8,value:summary,'aria-label':'ملخص الفحص'});
+    copyState.replaceChildren('انسخ الملخص المحدد يدويًا.',manual);manual.focus();manual.select();
+   }
+  });
+  region.replaceChildren(el('p',{className:'muted',text:'آخر فحص بتوقيت القاهرة: '+timestamp}),
+   el('dl',{className:'key-values'},output.map(([key,value])=>el('div',{},el('dt',{text:key}),el('dd',{text:value})))),
+   ...tips.map(notice),
+   ...(pending>0?[button('عرض الفواتير المعلقة',()=>render('transactions',{scope:store,status:'pending'}))]:[]),
+   copy,copyState);
+  region.setAttribute('aria-busy','false');
+  scan.textContent='إعادة فحص النشاط';
+ }
+ return card('الدعم الفني',el('p',{className:'muted',text:'فحص للقراءة فقط. الأعداد تخص هذا النشاط ولا تؤكد نجاح تسجيل الدخول أو الدفع.'}),scan,region);
+}
+function usagePanel(storeId,alive){
+ const region=el('div',{id:'usageMetrics','aria-live':'polite'});
+ const refresh=button('عرض الاستخدام',load);
+ refresh.setAttribute('aria-controls',region.id);
+ async function load(){
+  if(!alive())return;
+  const end=Date.now(),start=new Date(end-30*86400000).toISOString(),until=new Date(end).toISOString();
+  const definitions=[
+   ['الفروع النشطة','store_branches',q=>q.eq('is_active',true)],
+   ['أعضاء الفريق النشطون بما فيهم المالك','store_members',q=>q.eq('status','active')],
+   ['الكاشير ضمن الفريق النشط','store_members',q=>q.eq('status','active').eq('role','cashier')],
+   ['فواتير مكتملة في آخر ٣٠ يومًا','transactions',q=>q.eq('status','completed').gt('created_at',start).lte('created_at',until)]
+  ];
+  region.setAttribute('aria-busy','true');
+  region.replaceChildren(el('p',{role:'status',text:'جارٍ تحميل الاستخدام...'}));
+  const readings=await Promise.allSettled(definitions.map(([,table,filter])=>scopedCount(storeId,table,filter)));
+  if(!alive())return;
+  const partial=readings.some(r=>r.status==='rejected');
+  const values=el('dl',{className:'key-values'},definitions.map(([label],i)=>
+   el('div',{},el('dt',{text:label}),el('dd',{text:readings[i].status==='fulfilled'?fmt(readings[i].value):'غير متاح'}))));
+  region.replaceChildren(values,el('p',{className:'muted',text:'وقت القياس بتوقيت القاهرة: '+date(until)}));
+  if(partial)region.append(notice('تعذر تحميل بعض الأرقام. أعد المحاولة لتحديث الاستخدام.'));
+  refresh.textContent=partial?'إعادة تحميل الاستخدام':'تحديث الاستخدام';
+  region.setAttribute('aria-busy','false');
+ }
+ return card('استخدام النشاط',refresh,region);
+}
 function effectiveAgreement(row,now=Date.now()){
  if(!['active','trial'].includes(row.status))return row.status;
  if(row.ends_at&&Date.parse(row.ends_at)<=now)return 'expired';
@@ -72,7 +152,7 @@ async function paged(host,opts,alive=()=>true){
   const oldButtons=[...host.querySelectorAll('button')];oldButtons.forEach(b=>b.disabled=true);
   try{
    let q=sb.from(opts.table).select(opts.columns,{count:'exact'});
-   if(opts.order)q=q.order(opts.order,{ascending:false,nullsFirst:false});
+   if(opts.order)q=q.order(opts.order,{ascending:opts.ascending===true,nullsFirst:false});
    q=q.order('id',{ascending:true}).range((page-1)*30,page*30-1);
    if(opts.filter)q=opts.filter(q);
    const r=await q;if(r.error)throw Error(r.error.message);
@@ -128,8 +208,8 @@ const views={
   // Counts come from the authenticated summary; these are reminders, not auto-billing.
   const priorityItems=[
    {label:'أنشطة قيد التجهيز',count:st.pending,action:'مراجعة المتاجر',page:'stores',args:{status:'pending'}},
-   {label:'اتفاقات تنتهي خلال 30 يوم',count:ag.expiring,action:'عرض الاتفاقات',page:'subscriptions'},
-   {label:'أنشطة بدون اتفاق',count:ag.missing,action:'تنظيم الاتفاقات',page:'subscriptions'}
+   {label:'اتفاقات تنتهي خلال 30 يوم',count:ag.expiring,action:'عرض الاتفاقات',page:'subscriptions',args:{window:'30'}},
+   {label:'أنشطة بدون اتفاق',count:ag.missing,action:'تنظيم الاتفاقات',page:'subscriptions',args:{window:'missing'}}
   ];
   const priorities=el('section',{className:'panel section priority-panel','aria-label':'أولويات المتابعة'},
    el('div',{className:'priority-top'},
@@ -190,7 +270,7 @@ const views={
   }
   host.append(card('ملف النشاط',el('dl',{className:'key-values'},el('div',{},el('dt',{text:'اسم النشاط'}),el('dd',{text:store.name})),el('div',{},el('dt',{text:'المعرف'}),el('dd',{text:store.slug})),el('div',{},el('dt',{text:'تاريخ الإضافة · القاهرة'}),el('dd',{text:date(store.created_at)})),el('div',{},el('dt',{text:'الحالة'}),el('dd',{},badge(store.status)))),controls));
   const counters=el('div'),agreement=card('الاتفاق الخاص'),program=card('برنامج النقاط المسجل');host.append(counters,el('div',{className:'columns section'},agreement,program));
-  const actions=card('الوصول إلى سجلات النشاط',el('div',{className:'toolbar'},...['customers','wallet','transactions','rewards','programs'].map(key=>button(titles[key],()=>render(key,{scope:store})))));host.append(actions);
+  const actions=card('الوصول إلى سجلات النشاط',el('div',{className:'toolbar'},...['customers','wallet','transactions','rewards','programs'].map(key=>button(titles[key],()=>render(key,{scope:store})))));host.append(actions,usagePanel(store.id,ctx.alive),supportPanel(store,ctx.alive));
   if(store.status==='active'){
    const reg=new URL('register.html',document.baseURI);reg.searchParams.set('store',store.slug);
    const poster=new URL('registration-qr.html',document.baseURI);poster.searchParams.set('store',store.slug);poster.searchParams.set('name',store.name);
@@ -203,9 +283,17 @@ const views={
   ]);
  },
  async subscriptions(host,ctx){
-  const scope=ctx.args.scope||null,results=el('div'),editor=card('اتفاق خاص مع نشاط'),heading=el('h3',{text:'تسجيل اتفاق'});
+  const scope=ctx.args.scope||null,results=el('div',{id:'agreementResults'}),editor=card('اتفاق خاص مع نشاط'),heading=el('h3',{text:'تسجيل اتفاق'});
   host.replaceChildren();scopeBar(host,scope,'subscriptions');
-  host.append(card('اتفاقات الأنشطة',notice('لكل نشاط اتفاق مستقل. لا باقات ثابتة، ولا أسعار معلنة أو تحصيل تلقائي.'),button(scope?'تسجيل أو تعديل اتفاق النشاط':'تسجيل اتفاق جديد',()=>openAgreement(null,scope),'primary'),results),editor);
+  const windowFilter=select([['','كل الاتفاقات'],['7','تنتهي خلال ٧ أيام'],['30','تنتهي خلال ٣٠ يومًا'],['overdue','انتهى تاريخها وتحتاج مراجعة'],['open','سارية بلا تاريخ نهاية'],['future','تبدأ لاحقًا'],['expired','مسجلة كمنتهية'],['cancelled','ملغاة'],['missing','أنشطة بدون اتفاق']],ctx.args.window||'');
+  const cycleFilter=select([['','كل الدوريات'],['monthly','شهري'],['yearly','سنوي'],['custom','بدون دورية محددة']],'');
+  windowFilter.id='agreementWindow';cycleFilter.id='agreementCycle';
+  const filterInfo=el('p',{className:'muted',role:'status'});
+  const filters=el('div',{className:'toolbar agreement-filters'},
+   field('متابعة الاتفاق',windowFilter),field('دورية الاتفاق',cycleFilter),
+   button('مسح الفلاتر',()=>{windowFilter.value='';cycleFilter.value='';return listAgreements()}));
+  for(const control of [windowFilter,cycleFilter])control.addEventListener('change',()=>void listAgreements());
+  host.append(card('اتفاقات الأنشطة',notice('لكل نشاط اتفاق مستقل. لا باقات ثابتة، ولا أسعار معلنة أو تحصيل تلقائي.'),button(scope?'تسجيل أو تعديل اتفاق النشاط':'تسجيل اتفاق جديد',()=>openAgreement(null,scope),'primary'),filters,filterInfo,results),editor);
   editor.hidden=true;editor.append(heading);
   const slug=input('text',{required:true,placeholder:'my-store'}),price=input('number',{min:0,max:1e8,step:0.01,placeholder:'اختياري'}),currency=input('text',{maxLength:3,pattern:'[A-Za-z]{3}',value:'EGP'}),period=select([['','حسب الاتفاق'],['monthly','شهري'],['yearly','سنوي']],''),status=select([['trial','تجريبي'],['active','نشط'],['expired','منتهي'],['cancelled','ملغى']],'active'),start=input('date',{required:true}),end=input('date');
   let original=null,selectedStore=null,opening=0;
@@ -229,13 +317,73 @@ const views={
    await rpc('platform_set_store_agreement',{p_store_id:store.id,p_status:values.status,p_starts_at:a.toISOString(),p_ends_at:b?b.toISOString():null,p_agreed_price:amount,p_currency:amount===null?null:values.currency,p_billing_period:amount===null?null:values.period});await ctx.refresh();
   },ctx.alive);
   editor.append(button('إغلاق التعديل',()=>{opening++;editor.hidden=true;selectedStore=null;original=null}),notice('حقول التواريخ حسب توقيت جهازك. تعديل السعر وحده يحافظ على التوقيت الأصلي للاتفاق. يمكن ترك المبلغ أو النهاية فارغين.'));
-  await paged(results,{table:'subscriptions',columns:'id,store_id,status,starts_at,ends_at,agreed_price,agreed_currency,billing_period,stores(name,slug)',headers:['النشاط','المبلغ المتفق عليه','الحالة','البداية · القاهرة','النهاية · القاهرة','الإجراء'],row:r=>[r.stores?.name||r.store_id,money(r.agreed_price,r.agreed_currency)+(r.billing_period==='monthly'?' / شهر':r.billing_period==='yearly'?' / سنة':''),badge(effectiveAgreement(r)),date(r.starts_at),date(r.ends_at),button('تعديل الاتفاق',()=>openAgreement(r))],filter:q=>scope?q.eq('store_id',scope.id):q},ctx.alive);
+  async function listAgreements(){
+   const windowKey=windowFilter.value,cycle=cycleFilter.value;
+   const now=Date.now(),stamp=new Date(now).toISOString();
+   const region=el('div',{},el('p',{role:'status',text:'جارٍ تحميل الاتفاقات...'}));
+   results.replaceChildren(region);
+   cycleFilter.disabled=windowKey==='missing';
+   if(windowKey==='missing'){
+    cycleFilter.value='';
+    filterInfo.textContent='أنشطة ليس لها أي سجل اتفاق. الاتفاقات المنتهية أو الملغاة لا تظهر هنا.';
+    await paged(region,{
+     table:'stores',columns:'id,name,slug,status,created_at,subscriptions()',order:'created_at',
+     headers:['النشاط','المعرّف','الحالة','الإجراء'],
+     row:store=>[store.name,store.slug,badge(store.status),button('تسجيل اتفاق للنشاط',()=>openAgreement(null,store))],
+     filter:q=>{
+      const missing=q.is('subscriptions',null);
+      return scope?missing.eq('id',scope.id):missing;
+     }
+    },()=>ctx.alive()&&region.isConnected);
+    return;
+   }
+   filterInfo.textContent=windowKey==='overdue'?'اتفاقات نشطة أو تجريبية تجاوزت تاريخ النهاية. لم تتغير حالة أي نشاط.':
+    ['7','30'].includes(windowKey)?'الاتفاقات النشطة والتجريبية السارية حاليًا، مرتبة حسب أقرب نهاية.':'';
+   const filter=query=>{
+    let q=scope?query.eq('store_id',scope.id):query;
+    if(cycle)q=cycle==='custom'?q.is('billing_period',null):q.eq('billing_period',cycle);
+    if(!windowKey)return q;
+    if(['expired','cancelled'].includes(windowKey))return q.eq('status',windowKey);
+    q=q.in('status',['active','trial']);
+    if(windowKey==='overdue')return q.lte('ends_at',stamp);
+    if(windowKey==='future')return q.gt('starts_at',stamp);
+    q=q.lte('starts_at',stamp);
+    if(windowKey==='open')return q.is('ends_at',null);
+    return q.gt('ends_at',stamp).lte('ends_at',new Date(now+Number(windowKey)*86400000).toISOString());
+   };
+   const order=windowKey==='future'?'starts_at':'ends_at';
+   await paged(region,{table:'subscriptions',columns:'id,store_id,status,starts_at,ends_at,agreed_price,agreed_currency,billing_period,stores(name,slug)',headers:['النشاط','المبلغ المتفق عليه','الحالة','البداية · القاهرة','النهاية · القاهرة','الإجراء'],row:r=>[r.stores?.name||r.store_id,money(r.agreed_price,r.agreed_currency)+(r.billing_period==='monthly'?' / شهر':r.billing_period==='yearly'?' / سنة':''),badge(effectiveAgreement(r)),date(r.starts_at),date(r.ends_at),button('تعديل الاتفاق',()=>openAgreement(r))],order,ascending:windowKey!=='overdue',filter},()=>ctx.alive()&&region.isConnected);
+  }
+  await listAgreements();
   if(ctx.args.edit&&scope&&ctx.alive())await openAgreement(null,scope);
  },
  async customers(host,ctx){await catalog(host,ctx,'customers','العملاء عبر الأنشطة','id,full_name,points_balance,status,stores(name)',['الاسم','النشاط','رصيد النقاط','الحالة'],r=>[r.full_name,r.stores?.name||'—',fmt(r.points_balance),badge(r.status)]);},
  async programs(host,ctx){await catalog(host,ctx,'loyalty_programs','برامج النقاط المسجلة','id,name,currency,points_per_currency,is_active,stores(name)',['الاسم','النشاط','العملة','معدل النقاط','الحالة'],r=>[r.name,r.stores?.name||'—',r.currency,fmt(r.points_per_currency),badge(r.is_active?'active':'inactive')],'برامج الأختام والإضافات تُدار من لوحة النشاط؛ هذه القائمة تعرض إعدادات النقاط.','programs');},
  async wallet(host,ctx){await catalog(host,ctx,'wallet_cards','الكروت الرقمية','id,serial_number,wallet_type,status,stores(name)',['رقم الكارت','النشاط','النوع','الحالة'],r=>[r.serial_number,r.stores?.name||'—',r.wallet_type,badge(r.status)],'لا تعرض هذه الصفحة روابط الكروت أو رموز الوصول الخاصة بالعملاء.','wallet');},
- async transactions(host,ctx){await catalog(host,ctx,'transactions','سجل المعاملات','id,reference_number,amount,points_earned,status,created_at,stores(name)',['الفاتورة','النشاط','القيمة','النقاط','الحالة','التاريخ · القاهرة'],r=>[r.reference_number,r.stores?.name||'—',fmt(r.amount),fmt(r.points_earned),badge(r.status),date(r.created_at)],'القيمة بعملة النشاط كما سُجلت؛ لا يتم جمع عملات مختلفة.');},
+ async transactions(host,ctx){
+  const scope=ctx.args.scope||null,results=el('div');
+  const stateFilter=select([['','كل الحالات'],['pending','معلّقة'],['completed','مكتملة'],['cancelled','ملغاة']],ctx.args.status||'');
+  stateFilter.id='invoiceStatus';
+  host.replaceChildren();scopeBar(host,scope,'transactions');
+  host.append(card('سجل المعاملات',notice('القيمة بعملة النشاط كما سُجلت. رموز التحقق مختصرة.'),
+   field('حالة الفاتورة',stateFilter),results));
+  async function load(){
+   const status=stateFilter.value;
+   const region=el('div',{},el('p',{role:'status',text:'جارٍ تحميل الفواتير...'}));
+   results.replaceChildren(region);
+   await paged(region,{
+    table:'transactions',columns:'id,reference_number,amount,points_earned,status,created_at,stores(name)',
+    headers:['الفاتورة','النشاط','القيمة','النقاط','الحالة','التاريخ · القاهرة'],order:'created_at',
+    row:r=>[/^VL-/i.test(r.reference_number)?'VL-…'+r.reference_number.slice(-6):r.reference_number,r.stores?.name||'—',fmt(r.amount),fmt(r.points_earned),badge(r.status),date(r.created_at)],
+    filter:q=>{
+     if(scope)q=q.eq('store_id',scope.id);
+     return status?q.eq('status',status):q;
+    }
+   },()=>ctx.alive()&&region.isConnected);
+  }
+  stateFilter.addEventListener('change',()=>void load());
+  await load();
+ },
  async rewards(host,ctx){await catalog(host,ctx,'rewards','المكافآت','id,name,points_required,is_active,stores(name)',['المكافأة','النشاط','النقاط المطلوبة','الحالة'],r=>[r.name,r.stores?.name||'—',fmt(r.points_required),badge(r.is_active?'active':'inactive')]);}
 };
 async function catalog(host,ctx,tableName,title,columns,headers,row,hint='',key=tableName){

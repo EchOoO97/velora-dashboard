@@ -5,7 +5,7 @@ import {mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import {runChromePage} from './chrome-driver.mjs';
 import {deploymentHeaders} from '../scripts/deployment-config.mjs';
-import {resolveSalesContact,compileSalesContact} from '../scripts/marketing-contact.mjs';
+import {resolveSalesContact,compileSalesContact,compileOffers} from '../scripts/marketing-contact.mjs';
 const file=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const source=file('velora-home.html');
 assert.ok(!source.includes('id="qa-result"'),'test hook may not ship in marketing');
@@ -57,7 +57,7 @@ try{
   {name:'whatsapp',env:{VELORA_SALES_WHATSAPP:'201012345678'}},
   {name:'email',env:{VELORA_SALES_EMAIL:'sales@velora.example'}}
  ]){
-  const sourceWithContact=compileSalesContact(html,resolveSalesContact(variant.env));
+  const sourceWithContact=compileOffers(compileSalesContact(html,resolveSalesContact(variant.env)),{VELORA_PUBLIC_OFFERS:JSON.stringify({USD:{amount:12,period:'month',checkout:'https://buy.stripe.com/test_fixture'}})});
   contents.set('/velora-home.html',['text/html',sourceWithContact]);
  for(const width of variant.name==='no-contact'?[1440,820,390,320]:[1440,390]){
   const external=[];

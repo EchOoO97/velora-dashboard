@@ -96,6 +96,66 @@ dialog.addEventListener('close',()=>{if(!dialog.open)restoreQR();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeScan();});
 document.querySelector('.member-identification').after(scan);
 controls.append(refresh,copy,save,secret,savedLink,status);$('card').after(controls);
+// Optional issuer contract. No provider requests until the authenticated card
+// response explicitly enables a provider and the member presses its button.
+let walletRequest=null;
+const walletActions=document.createElement('div'),walletStatus=document.createElement('div');
+walletActions.id='walletActions';
+walletStatus.setAttribute('role','status');
+controls.append(walletActions,walletStatus);
+function resetWallet(){
+ walletRequest?.abort();walletRequest=null;
+ walletActions.replaceChildren();walletStatus.textContent='';
+}
+function showWallets(available,ticket){
+ for(const provider of ['apple','google']){
+  if(available?.[provider]!==true)continue;
+  const button=document.createElement('button');
+  button.type='button';button.id='wallet-'+provider;
+  button.textContent=t('إضافة إلى ','Add to ')+(provider==='apple'?'Apple':'Google')+' Wallet';
+  button.onclick=async()=>{
+   if(walletRequest||!current(ticket)||!button.isConnected)return;
+   const request=new AbortController();walletRequest=request;
+   const timer=setTimeout(()=>request.abort(),15000);
+   for(const action of walletActions.children)action.disabled=true;
+   walletStatus.textContent=t('جارٍ تجهيز البطاقة…','Preparing your pass…');
+   try{
+    const response=await fetch(new URL('issue-wallet-card',API).href,{
+     method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+     signal:request.signal,headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},
+     body:JSON.stringify({public_token:readyToken,provider})
+    });
+    if(!response.ok)throw Error();
+    const google=provider==='google',mime=response.headers.get('Content-Type')?.split(';')[0];
+    if(mime!==(google?'application/json':'application/vnd.apple.pkpass'))throw Error();
+    const value=google?(await response.json()).save_url:await response.blob();
+    if(google){
+     if(typeof value!=='string'||!/^https:\/\/pay\.google\.com\/gp\/v\/save\/[\w-]+\.[\w-]+\.[\w-]+$/.test(value))throw Error();
+    }else if(value.size<4||value.size>5242880||await value.slice(0,4).text()!=='PK\x03\x04')throw Error();
+    if(!current(ticket)||walletRequest!==request)return;
+    if(request.signal.aborted)throw Error();
+    const link=document.createElement('a');
+    link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
+    if(google)link.href=value;
+    else{
+     const url=URL.createObjectURL(value);
+     link.href=url;link.download='VELORA.pkpass';
+     setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+    link.click();walletStatus.textContent=t('أكمل الحفظ في المحفظة.','Finish saving in your wallet.');
+   }catch{
+    if(current(ticket)&&walletRequest===request)walletStatus.textContent=t('تعذّر تجهيز البطاقة. حاول مرة أخرى.','Could not prepare your pass. Try again.');
+   }finally{
+    clearTimeout(timer);
+    if(walletRequest===request){
+     walletRequest=null;
+     for(const action of walletActions.children)action.disabled=false;
+    }
+   }
+  };
+  walletActions.append(button);
+ }
+}
 $('error').setAttribute('role','alert');$('loading').setAttribute('role','status');
 function readToken(){
  const entries=[...new URLSearchParams(location.search).getAll('token'),...new URLSearchParams(location.hash.slice(1)).getAll('token')];
@@ -113,6 +173,7 @@ function clearManualCopy(){
  for(const field of [secret,savedLink]){field.value='';field.hidden=true;}
 }
 function clearCard(){
+ resetWallet();
  clearManualCopy();
  closeScan();scan.hidden=true;
  text('cardCoverFallback','');readyToken=null;copy.hidden=true;save.hidden=true;status.textContent='';
@@ -258,6 +319,7 @@ async function load(){
   if(abort.signal.aborted)throw Error('Request aborted');
   if(result?.success!==true||!result.card)throw Error('Invalid response');
   render(result.card,ticket,token);
+  showWallets(result.card.wallet_providers,ticket);
   refresh.textContent=result.card.points_enabled===false?t('تحديث الأختام','Refresh stamps'):$('stampProgress').hidden?TEXT.refresh:t('تحديث الرصيد والأختام','Refresh balance and stamps');
  }catch(err){
   if(ticket!==generation||readToken()!==token)return;

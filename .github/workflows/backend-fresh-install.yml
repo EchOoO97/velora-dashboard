@@ -12,7 +12,7 @@ on:
       - 'backend/supabase/**'
       - '.github/workflows/backend-fresh-install.yml'
   pull_request:
-    branches: [velora-full-source-handoff]
+    branches: [velora-full-source-handoff, codex/card-qr-enrollment]
     paths:
       - 'backend/**'
       - 'tests/*.sql'

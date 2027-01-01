@@ -24,7 +24,13 @@ try{
   assert(!document.querySelector('img'),'untrusted user email must be text');
   assert(document.documentElement.scrollWidth<=innerWidth+1,'viewport overflow');
   if(q.name==='validation'){
+   $('language').click();
+   assert(document.documentElement.dir==='ltr'&&$('status').textContent.includes('strong password'),'English invitation');
+   assert(document.documentElement.scrollWidth<=innerWidth+1,'English layout fits');
    submit('short');assert(stage()==='ready'&&q.saved===0,'short password rejected locally');
+   assert($('status').textContent.includes('matching passwords'),'English validation');
+   $('language').click();
+   assert(document.documentElement.dir==='rtl'&&$('status').textContent.includes('متطابقة')&&q.loads.length===1,'language switch preserves validation and session');
    submit('long-enough-password','not-the-same');assert(q.saved===0,'mismatch rejected');
    $('password').value='long-enough-password';$('confirm').value='long-enough-password';$('reveal').click();assert($('password').type==='text'&&$('reveal').getAttribute('aria-pressed')==='true','accessible reveal');$('reveal').click();assert($('password').type==='password','hide password');
    history.replaceState(null,'','/owner-activate.html#access_token=new-private-credential');dispatchEvent(new HashChangeEvent('hashchange'));

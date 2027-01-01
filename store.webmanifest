@@ -1,0 +1,17 @@
+{
+  "id": "/store-dashboard.html",
+  "name": "VELORA · لوحة المتجر",
+  "short_name": "VELORA",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/store-dashboard.html",
+  "scope": "/store-dashboard.html",
+  "display": "standalone",
+  "theme_color": "#0a4435",
+  "background_color": "#f4f7fb",
+  "icons": [
+    {"src": "/assets/store-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/assets/store-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/assets/store-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

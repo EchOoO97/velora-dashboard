@@ -18,7 +18,81 @@
   }else{
    await wait(()=>document.querySelectorAll('#homeContent .stat').length===6&&$('homeContent').getAttribute('aria-busy')==='false');
    assert($('storeName').textContent==='Alpha Cafe','initial store');
-   if(qa.mode==='loyalty-retention'){
+   if(qa.mode==='premium-ui'){
+    const manifestUrl=document.querySelector('link[rel=manifest]').href;
+    assert(manifestUrl===location.origin+'/store.webmanifest','fixed install manifest');
+    const manifest=await (await fetch(manifestUrl)).json();
+    assert(['scope','id','start_url'].every(k=>manifest[k]==='/store-dashboard.html')&&manifest.display==='standalone','merchant launch excludes session data');
+    for(const size of [192,512]){
+     const image=new Image();
+     image.src=manifest.icons.find(i=>i.sizes===size+'x'+size).src;
+     await image.decode();
+     assert(image.naturalWidth===size&&image.naturalHeight===size,'decoded store install icon');
+    }
+    const install=$('installStore'),offer=new Event('beforeinstallprompt',{cancelable:true});
+    let prompts=0;offer.prompt=async()=>{prompts++};
+    dispatchEvent(offer);
+    assert(offer.defaultPrevented&&!install.hidden&&document.documentElement.scrollWidth<=innerWidth+1,'store install affordance');
+    install.click();install.click();
+    assert(install.hidden&&prompts===1,'one user action per prompt');
+    dispatchEvent(offer);dispatchEvent(new Event('appinstalled'));
+    assert(install.hidden,'installed app clears stale prompt');
+   }
+   if(qa.mode==='customer-activity'){
+    nav('customers');await wait(()=>textButton('عرض'));
+    const members=[...document.querySelectorAll('#sectionContent button')].filter(el=>el.textContent==='عرض');
+    qa.pause='get-customer-details';members[0].click();await wait(()=>qa.hold);
+    members[1].click();await wait(()=>$('customerActivity')&&textButton('حفظ البيانات'));
+    qa.hold();await tick();
+    const panel=$('customerActivity');
+    assert(document.querySelector('#sectionContent form input').value==='second member','late customer cannot replace editor');
+    assert(panel.textContent.includes('VL-…BBBBBB')&&!panel.textContent.includes('B'.repeat(32)),'short receipt reference');
+    qa.pause='list-redemptions';textButton('الاستبدالات').click();await wait(()=>qa.hold);
+    textButton('حركة النقاط').click();qa.hold();await tick();
+    assert(panel.textContent.includes('reviewed debit'),'late reward cannot replace points');
+    qa.foreign=true;textButton('الاستبدالات').click();await wait(()=>textButton('إعادة تحميل السجل'));
+    assert(!panel.querySelector('table'),'reject mixed members');
+    qa.foreign=false;textButton('إعادة تحميل السجل').click();await wait(()=>textButton('التالي'));
+    textButton('التالي').click();await wait(()=>panel.textContent.includes((80).toLocaleString('ar-EG')));
+    const reads=calls('list-redemptions');
+    assert(reads.every(c=>c.body.store_id==='store-a'&&c.body.customer_id==='second')&&reads.at(-1).body.page===2,'scoped history page');
+    qa.empty=true;textButton('الاستبدالات').click();await wait(()=>panel.textContent.includes('لا توجد بيانات'));
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'activity fits viewport');
+   }else if(qa.mode==='campaign-search'){
+    qa.drafts=Array.from({length:23},(_,i)=>({id:'draft-'+i,store_id:i===22?'store-b':'store-a',revision:'v1',
+     title:i===21?'Coffee 20%':'Sample '+i,message:'Text '+i,mode:i===21?'return_visit':'periodic',interval_days:7,send_time:'13:00'}));
+    const rows=()=>document.querySelectorAll('.nt-row');
+    nav('notifications');await wait(()=>rows().length===20);
+    textButton('التالي').click();await wait(()=>rows().length===2);
+    assert(rows()[1].textContent.includes('Coffee'),'second page and tenant scope');
+    const form=document.querySelector('.nt-search'),query=form.querySelector('input'),filter=form.querySelector('select');
+    qa.pause='notification_drafts';query.value='Sample';submit(form);await wait(()=>qa.hold);
+    query.value='20%';filter.value='return_visit';filter.dispatchEvent(new Event('change'));
+    await wait(()=>rows().length===1);qa.hold();await tick();
+    assert(rows().length===1&&rows()[0].textContent.includes('Coffee'),'late response discarded');
+    textButton('نسخ كمسودة').click();await wait(()=>document.querySelector('.nt-grid'));
+    const title=document.querySelector('.nt-grid input[type=text]');
+    assert(title.value==='Coffee 20%'&&document.querySelector('.nt-grid textarea').value==='Text 21','copy includes original settings');
+    const body=document.querySelector('.nt-grid textarea');
+    const setBody=text=>{body.value=text;body.dispatchEvent(new Event('input',{bubbles:true}))};
+    document.querySelector('.nt-delivery').open=true;
+    for(const [sample,encoding,parts] of [['a'.repeat(160),'GSM-7',1],['^'.repeat(81),'GSM-7',2],['ع'.repeat(70),'Unicode',1],['ع'.repeat(71),'Unicode',2],['😀'.repeat(67),'Unicode',3]]){
+     setBody(sample);
+     assert($('smsEstimate').textContent.includes(encoding)&&$('smsEstimate').textContent.endsWith(parts.toLocaleString('ar-EG')),'SMS boundary '+encoding+' '+parts);
+    }
+    setBody('https://qa.invalid/card.html#token=PRIVATE_FIXTURE');
+    submit(document.querySelector('.nt-grid form'));await tick();
+    assert(qa.drafts.length===23&&!document.querySelector('.nt-preview').textContent.includes('PRIVATE_FIXTURE')&&document.querySelector('.nt-grid [role=alert]').textContent.includes('احذف'),'private link excluded from preview and draft save');
+    setBody('https://qa.invalid/register.html?store=alpha');
+    title.value='New draft';qa.failDraftRead=true;submit(document.querySelector('.nt-grid form'));
+    await wait(()=>textButton('إعادة تحميل المسودات'));
+    assert($('sectionContent').textContent.includes('اتحفظت المسودة')&&qa.drafts[0].id!=='draft-21'&&qa.drafts[0].title==='New draft','save remains confirmed on list failure');
+    assert(qa.drafts.find(d=>d.id==='draft-21').title==='Coffee 20%'&&qa.drafts.length===24,'copy leaves original intact');
+    qa.failDraftRead=false;textButton('إعادة تحميل المسودات').click();await wait(()=>rows().length===20);
+    assert(rows()[0].textContent.includes('New draft')&&document.documentElement.scrollWidth<=innerWidth+1,'retry reads only and fits screen');
+    query.value='Nothing';submit(form);await wait(()=>$('sectionContent').textContent.includes('لا توجد مسودات مطابقة'));
+    textButton('مسح البحث').click();await wait(()=>rows().length===20);
+   }else if(qa.mode==='loyalty-retention'){
     nav('notifications');await wait(()=>document.querySelector('.nt-grid'));
     const choice=m=>document.querySelector('.nt-modes [value="'+m+'"]').click();
     choice('return_visit');textButton('صالون · ٢١ يوم').click();
@@ -95,10 +169,18 @@
      assert(poster.origin===location.origin&&poster.searchParams.get('store')==='alpha'&&poster.searchParams.get('name')==='Alpha Cafe','correct branchless public poster');
      copy.click();await wait(()=>$('enrollmentCopyStatus').textContent.includes('يدويًا'));
      assert($('enrollmentUrl').selectionEnd===url.length&&$('enrollmentUrl').selectionStart===0,'manual selection');
-     blocked=false;copy.click();await wait(()=>copied.length===1);
+     blocked=false;copy.click();await wait(()=>copied.length===1&&!copy.disabled);
      assert(copied[0]===url&&document.documentElement.scrollWidth<=innerWidth+1,'copy safe URL and fit screen');
+     const language=$('enrollmentLanguage');
+     language.value='en';language.dispatchEvent(new Event('change'));
+     assert(!$('enrollmentCopyStatus').textContent&&$('enrollmentUrl').value===url+'&lang=en','English link clears old confirmation');
+     assert(document.querySelector('a[href*="registration-qr.html"]').href===poster.href+'&lang=en','poster uses same locale');
+     copy.click();await wait(()=>copied.length===2&&!language.disabled);
+     assert(copied[1]===url+'&lang=en','copy English registration');
+     language.value='ar';language.dispatchEvent(new Event('change'));
+     assert($('enrollmentUrl').value===url,'restore Arabic default');
      changeStore('store-b');await wait(()=>$('storeName').textContent==='Beta Studio'&&!$('enrollmentUrl'));
-     copy.click();await tick();assert(copied.length===1,'detached store link cannot copy');
+     copy.click();await tick();assert(copied.length===2,'detached store link cannot copy');
     }
    }else if(['overview','admin'].includes(qa.mode)){
     assert(qa.calls.some(c=>c.auth==='getUser'),'verify saved user');assert($('storeChooser').options.length===2,'two scoped stores');assert(calls('get-store-overview')[0].body.store_id==='store-a','overview scoped');
@@ -374,7 +456,11 @@
     assert(report.includes('أختام مكتسبة قبل التسويات'+(5).toLocaleString('ar-EG'))&&report.includes('أختام معكوسة خلال الفترة'+(2).toLocaleString('ar-EG')),'store-wide stamp earnings and reversals are separate event totals');
     if(qa.mode==='report-csv'){
      textButton('تصدير CSV').click();await wait(()=>qa.blobs.length);const csv=await qa.blobs[0].text();assert(csv.includes('Completed invoices')&&csv.includes('"100"')&&csv.includes('"200"'),'actual CSV bytes');assert(!csv.includes('01000000000'),'export excludes member contact');textButton('طباعة التقرير').click();assert(qa.prints===1,'print action');
-     const [branch,tz]=document.querySelectorAll('#sectionContent select');branch.value='branch-a';branch.dispatchEvent(new Event('change'));tz.value='UTC';tz.dispatchEvent(new Event('change'));assert(textButton('تصدير CSV').disabled,'filter invalidates CSV');submit(document.querySelector('#sectionContent form'));await wait(()=>calls('store-analytics').length===3&&!textButton('تصدير CSV').disabled);const request=calls('store-analytics').at(-1).body;assert(request.store_id==='store-a'&&request.branch_id==='branch-a'&&request.timezone==='UTC','all report scope filters');
+     const [branch,tz]=document.querySelectorAll('#sectionContent select');branch.value='branch-a';branch.selectedOptions[0].textContent='=SUM(1,2)';branch.dispatchEvent(new Event('change'));tz.value='UTC';tz.dispatchEvent(new Event('change'));assert(textButton('تصدير مقارنة CSV').disabled&&textButton('تصدير CSV').disabled,'filter invalidates CSV');submit(document.querySelector('#sectionContent form'));await wait(()=>calls('store-analytics').length===3&&!textButton('تصدير CSV').disabled);const request=calls('store-analytics').at(-1).body;assert(request.store_id==='store-a'&&request.branch_id==='branch-a'&&request.timezone==='UTC','all report scope filters');
+     textButton('تصدير مقارنة CSV').click();await wait(()=>qa.blobs.length===2);
+     const comparison=await qa.blobs[1].text();
+     assert(comparison.includes(`"UTC","EGP","'=SUM(1,2)","sales","300","150"`),'escaped branch with period comparison');
+     assert(comparison.includes('"All branches","stamps_reversed","2",""')&&!comparison.includes('01000000000'),'store totals separated from filtered sales');
     }else if(qa.mode==='failed-report'){
      qa.reportFailure=true;submit(document.querySelector('#sectionContent form'));await wait(()=>document.querySelector('#sectionContent form .error').textContent);assert(textButton('تصدير CSV').disabled&&!document.querySelector('.v-sales-bar'),'failed read must not export old numbers');
     }else if(qa.mode==='viewport')assert(document.documentElement.scrollWidth<=innerWidth+1,'no horizontal page overflow');

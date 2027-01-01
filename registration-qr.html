@@ -32,15 +32,32 @@
 }
 </style></head><body><main class="wrap"><div class="toolbar"><select id="paper" disabled aria-label="مقاس الطباعة"><option value="A4">A4 · بوستر</option><option value="A5">A5 · للكاشير</option></select>
 <a id="download" hidden>تنزيل QR بصيغة PNG</a>
-<button id="print" disabled>طباعة QR</button><button id="copy" disabled>نسخ رابط التسجيل</button></div><p id="status" class="status" role="status"></p><section id="poster" class="poster" hidden><div class="eyebrow">LOYALTY CLUB</div><div class="store" id="store"></div><h1 class="headline">انضم لبرنامج الولاء</h1><div class="caption">امسح الكود بكاميرا موبايلك وسجّل بياناتك للحصول على كارت الولاء الرقمي.</div><div id="qr" class="qr" aria-label="رمز تسجيل العضوية"></div><div class="caption">أو افتح رابط التسجيل</div><a id="url" class="url"></a><div class="foot">Powered by VELORA</div></section></main><script>
+<button id="print" disabled>طباعة QR</button><button id="copy" disabled>نسخ رابط التسجيل</button></div><p id="status" class="status" role="status"></p><section id="poster" class="poster" hidden><div class="eyebrow">LOYALTY CLUB</div><div class="store" dir="auto" id="store"></div><h1 class="headline">انضم لبرنامج الولاء</h1><div class="caption">امسح الكود بكاميرا موبايلك وسجّل بياناتك للحصول على كارت الولاء الرقمي.</div><div id="qr" class="qr" aria-label="رمز تسجيل العضوية"></div><div class="caption">أو افتح رابط التسجيل</div><a id="url" class="url"></a><div class="foot">Powered by VELORA</div></section></main><script>
 (function(){
  const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),slug=params.get("store")||"",name=(params.get("name")||slug).trim().slice(0,120);
+ const en=params.getAll("lang").length===1&&params.get("lang")==="en";
+ const t=(ar,english)=>en?english:ar;
+ if(en){
+  document.documentElement.lang="en";document.documentElement.dir="ltr";
+  document.title="Velora | Customer registration QR";
+  $("paper").setAttribute("aria-label","Paper size");
+  $("paper").options[0].textContent="A4 · Poster";
+  $("paper").options[1].textContent="A5 · Counter";
+  $("download").textContent="Download QR as PNG";
+  $("print").textContent="Print QR";
+  $("copy").textContent="Copy registration link";
+  document.querySelector(".headline").textContent="Join our loyalty program";
+  const captions=document.querySelectorAll(".caption");
+  captions[0].textContent="Scan with your phone camera and sign up to get your digital loyalty card.";
+  captions[1].textContent="Or open the registration link";
+  $("qr").setAttribute("aria-label","Membership registration QR");
+ }
  function status(t,bad=false){$("status").textContent=t;$("status").classList.toggle("error",bad)}
- if(params.getAll("store").length!==1||!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(slug)){status("رابط غير صالح. افتح صفحة QR من لوحة إدارة المتجر.",true);return}
- const url=new URL("register.html",location.href);url.searchParams.set("store",slug.toLowerCase());
+ if(params.getAll("store").length!==1||!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(slug)){status(t("رابط غير صالح. افتح صفحة QR من لوحة إدارة المتجر.","Invalid link. Open the QR page from the store dashboard."),true);return}
+ const url=new URL("register.html",location.href);url.searchParams.set("store",slug.toLowerCase());if(en)url.searchParams.set("lang","en");
  $("store").textContent=name||slug;$("url").href=url.href;$("url").textContent=url.href;$("poster").hidden=false;$("copy").disabled=false;
- $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(url.href);status("تم نسخ رابط التسجيل.")}catch(_){status("انسخ الرابط الظاهر أسفل الرمز.",true)}};
- if(typeof window.QRCode!=="function"){status("تعذر تحميل مولّد QR. يمكنك نسخ الرابط الآن، أو إعادة تحميل الصفحة للطباعة.",true);$("qr").hidden=true;return}
+ $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(url.href);status(t("تم نسخ رابط التسجيل.","Registration link copied."))}catch(_){status(t("انسخ الرابط الظاهر أسفل الرمز.","Copy the link below the code."),true)}};
+ if(typeof window.QRCode!=="function"){status(t("تعذر تحميل مولّد QR. يمكنك نسخ الرابط الآن، أو إعادة تحميل الصفحة للطباعة.","QR generator unavailable. Copy the link or reload to print."),true);$("qr").hidden=true;return}
  $("paper").onchange=()=>document.body.classList.toggle("compact",$("paper").value==="A5");
  try{
   // Render from the public registration URL alone. Keep a white quiet zone in the saved file.
@@ -51,20 +68,20 @@
   const ctx=canvas.getContext("2d");
   ctx.fillStyle="#fff";ctx.fillRect(0,0,1600,1600);
   ctx.drawImage(source.querySelector("canvas"),200,200);
-  canvas.setAttribute("role","img");canvas.setAttribute("aria-label","رمز التسجيل في برنامج الولاء");
+  canvas.setAttribute("role","img");canvas.setAttribute("aria-label",t("رمز التسجيل في برنامج الولاء","Scan to join the loyalty program"));
   $("qr").replaceChildren(canvas);
   document.body.classList.add("qr-ready");$("paper").disabled=false;
   $("print").disabled=false;$("print").onclick=()=>window.print();
-  status("جرّب مسح الرمز قبل الطباعة. ملف PNG يحتوي على الرمز فقط بمقاس ١٦٠٠ × ١٦٠٠ بكسل.");
- }catch(_){status("تعذر إنشاء QR. يمكنك نسخ الرابط.",true);$("qr").hidden=true;return}
+  status(t("جرّب مسح الرمز قبل الطباعة. ملف PNG يحتوي على الرمز فقط بمقاس ١٦٠٠ × ١٦٠٠ بكسل.","Test the code before printing. The PNG contains only the 1600 × 1600 pixel QR code."));
+ }catch(_){status(t("تعذر إنشاء QR. يمكنك نسخ الرابط.","Could not create the code. You can still copy the link."),true);$("qr").hidden=true;return}
  // Export failure must not disable an already printable code.
- const exportFailed=()=>status("تعذر تجهيز ملف PNG. يمكنك طباعة الرمز أو نسخ رابط التسجيل.",true);
+ const exportFailed=()=>status(t("تعذر تجهيز ملف PNG. يمكنك طباعة الرمز أو نسخ رابط التسجيل.","PNG unavailable. Print the code or copy the registration link."),true);
  try{
   $("qr").querySelector("canvas").toBlob(blob=>{
    if(!blob){exportFailed();return}
    try{
     const link=$("download");
-    link.download="VELORA-"+slug.toLowerCase()+"-QR.png";
+    link.download="VELORA-"+slug.toLowerCase()+(en?"-en":"")+"-QR.png";
     link.href=URL.createObjectURL(blob);link.hidden=false;
    }catch{exportFailed()}
   },"image/png");

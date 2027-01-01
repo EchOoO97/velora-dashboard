@@ -1,0 +1,33 @@
+name: Verify isolated Velora staging
+on:
+  workflow_dispatch:
+    inputs:
+      authenticated:
+        description: Also check the dedicated test account's read access
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 4
+    env:
+      VERCEL_ENV: preview
+      VELORA_E2E: '1'
+      VELORA_STAGING_APP_ORIGIN: ${{ vars.VELORA_STAGING_APP_ORIGIN }}
+      VELORA_STAGING_SUPABASE_URL: ${{ vars.VELORA_STAGING_SUPABASE_URL }}
+      VELORA_E2E_EXPECTED_PROJECT_REF: ${{ vars.VELORA_E2E_EXPECTED_PROJECT_REF }}
+      VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VELORA_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Match the configured origin and project to the deployed manifest
+        run: node scripts/staging-preflight.mjs "$VELORA_STAGING_APP_ORIGIN"
+      - name: Verify isolated account and membership reads
+        if: inputs.authenticated
+        env:
+          VELORA_STAGING_TEST_ACCESS_TOKEN: ${{ secrets.VELORA_STAGING_TEST_ACCESS_TOKEN }}
+        run: node scripts/staging-auth-smoke.mjs "$VELORA_STAGING_APP_ORIGIN"

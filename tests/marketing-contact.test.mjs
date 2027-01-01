@@ -33,3 +33,12 @@ test('reject wrong phone, URL injection, invalid address, whitespace and non-str
  assert.throws(()=>resolveSalesContact({VELORA_SALES_EMAIL:6}),/Invalid sales contact/);
  assert.throws(()=>compileSalesContact('<html/>',{phone:'',email:''}),/template/);
 });
+
+import {compileOffers} from '../scripts/marketing-contact.mjs';
+test('public price catalog is optional, currency precise and limited to hosted checkout',()=>{
+ const compile=row=>compileOffers(html,{VELORA_PUBLIC_OFFERS:JSON.stringify({EGP:row})});
+ const offer={amount:150.25,period:'month'};
+ assert.equal(compileOffers(html,{}),html);
+ assert.match(compile({...offer,checkout:'https://buy.stripe.com/test_abc'}),/150\.25/);
+ for(const patch of [{amount:-1},{amount:1.234},{period:'daily'},{privateKey:'never'},{checkout:'https://buy.stripe.com.invalid/pay'},{checkout:'javascript:alert(1)'}])assert.throws(()=>compile({...offer,...patch}));
+});

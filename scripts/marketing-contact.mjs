@@ -18,3 +18,22 @@ export function compileSalesContact(html,contact){
  for(const value of [contact.phone,contact.email])if(/["'<>\r\n]/.test(value))throw Error('Unsafe sales contact');
  return html.replace('data-whatsapp="" data-email=""',`data-whatsapp="${contact.phone}" data-email="${contact.email}"`);
 }
+
+// Only public price data and provider-hosted payment links belong in this artifact.
+export function compileOffers(html,env={}){
+ if(!html.includes('data-offers=""'))throw Error('Missing price template');
+ if(!env.VELORA_PUBLIC_OFFERS)return html;
+ let data;
+ try{data=JSON.parse(env.VELORA_PUBLIC_OFFERS)}catch{throw Error('Invalid public offers JSON')}
+ if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid public offers');
+ const offers={};
+ for(const [code,row] of Object.entries(data)){
+  if(!Intl.supportedValuesOf('currency').includes(code)||!row||!Number.isFinite(row.amount)||row.amount<=0||row.amount>1e8||
+     !['month','year'].includes(row.period)||Object.keys(row).some(key=>!['amount','period','checkout'].includes(key)))throw Error('Invalid public offer');
+  const precision=new Intl.NumberFormat('en',{style:'currency',currency:code}).resolvedOptions().maximumFractionDigits;
+  if(Number(row.amount.toFixed(precision))!==row.amount)throw Error('Invalid currency precision');
+  if(row.checkout!==undefined&&(typeof row.checkout!=='string'||row.checkout.length>512||!/^https:\/\/(?:buy\.stripe\.com|accept\.paymob\.com|pay\.paymob\.com)\/[A-Za-z0-9_/-]+$/.test(row.checkout)))throw Error('Invalid hosted payment link');
+  offers[code]=row;
+ }
+ return html.replace('data-offers=""','data-offers="'+JSON.stringify(offers).replaceAll('"','&quot;')+'"');
+}

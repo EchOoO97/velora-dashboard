@@ -30,3 +30,6 @@ service-account*.json
 *.sqlite
 *.db
 .DS_Store
+
+# Python browser tests
+__pycache__/

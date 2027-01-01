@@ -23,7 +23,7 @@ on:
       - 'tests/chrome-driver.mjs'
       - '.github/workflows/backend-cashier-real-experimental.yml'
   pull_request:
-    branches: [main, velora-full-source-handoff]
+    branches: [main, velora-full-source-handoff, codex/card-qr-enrollment]
     paths:
       - 'backend/scripts/wait-for-local-edge.sh'
       - 'store-dashboard.html'
@@ -106,7 +106,7 @@ jobs:
           export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
           node backend/tests/cashier_real_local.mjs
       - name: Check owner and platform admin views on the same disposable stack
-        if: github.event_name == 'pull_request' && github.base_ref == 'velora-full-source-handoff'
+        if: github.event_name == 'pull_request' && (github.base_ref == 'velora-full-source-handoff' || github.base_ref == 'codex/card-qr-enrollment')
         run: |
           set -euo pipefail
           export VELORA_LOCAL_SUPABASE_UMD="$RUNNER_TEMP/velora-browser-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js"

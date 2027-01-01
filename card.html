@@ -66,6 +66,8 @@ body.velora-member{background:#101010;color:#f4f0e9}
 .velora-member .v-legacy-points{margin:12px 23px 0;padding:10px 14px;border:1px solid var(--card-accent);border-radius:12px;background:#ffffff14;color:var(--card-fg);font-size:12px;line-height:1.8}
 #memberControls:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
 #memberControls>*{grid-column:1/-1;min-width:0}
+#memberControls>div:empty{display:none}
+#memberControls #walletActions:not(:empty){display:grid;gap:8px}
 #memberControls button{min-height:46px;border-radius:13px;border:1px solid #547469;background:transparent;color:inherit;cursor:pointer;font:inherit;font-weight:700}
 #memberControls #showMemberQR,#scanDialog button{background:#a0f5cf;color:#103b30;border:0}
 #memberControls #copyMemberCode,#memberControls #saveCardLink{grid-column:auto;font-size:12px}

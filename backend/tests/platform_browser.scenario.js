@@ -25,11 +25,27 @@
   checks.push('premium platform fits current viewport');
   await nav('stores');
   await wait(()=>q('#content').textContent.includes('QA Actual Platform Store'));
-  checks.push('real platform store registry data is visible');
+  const row=all('tbody tr').find(el=>el.textContent.includes('QA Actual Platform Store'));
+  row.querySelector('button').click();
+  await wait(()=>q('#usageMetrics'));
+  all('#content button').find(el=>el.textContent==='عرض الاستخدام').click();
+  await wait(()=>all('#usageMetrics dd').length===4);
+  assert(all('#usageMetrics dd').every(el=>el.textContent===(0).toLocaleString('ar-EG')),'Expected exact empty activity counts for the new store');
+  all('#content button').find(el=>el.textContent==='فحص النشاط').click();
+  await wait(()=>all('#supportResults dd').length===5);
+  assert(q('#supportResults').textContent.includes('لا يوجد مالك نشط')&&!q('#supportResults').textContent.includes('غير متاح'),'Real support diagnosis should identify missing owner');
+  checks.push('real platform store registry, scoped activity and support checks');
   await nav('subscriptions');
   assert(q('#heading').textContent==='الاتفاقات الخاصة','Private agreement page unavailable');
   assert(!q('#content').textContent.includes('اختر باقة'),'No public subscription packages');
-  checks.push('commercial agreements remain private');
+  for(const key of ['30','open','overdue','missing']){
+   const control=q('#agreementWindow');control.value=key;
+   control.dispatchEvent(new Event('change'));
+   await wait(()=>q('#agreementResults [aria-busy=false]'));
+   assert(q('#agreementResults .pagination'),'Real agreement filter failed: '+key);
+   assert(q('#agreementResults').textContent.includes('QA Actual Platform Store')===(key==='30'),'Unexpected store in agreement window: '+key);
+  }
+  checks.push('commercial agreements remain private and renewal windows load');
   q('#themeBtn').click();
   assert(document.documentElement.dataset.theme==='dark'&&q('#themeBtn').getAttribute('aria-pressed')==='true','Dark mode accessibility');
   checks.push('accessible theme works with real session');

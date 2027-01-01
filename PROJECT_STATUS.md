@@ -181,6 +181,45 @@ Previous HEAD [08fb731](https://github.com/EchOoO97/velora-dashboard/commit/08fb
 - Recheck the exact [PR #3](https://github.com/EchOoO97/velora-dashboard/pull/3) head before acceptance, including the disposable API/mobile English and desktop Arabic cashier journeys. Remaining gates include dedicated staging, actual POS and data migration review, device tests and pilot approval. No hosted data migration, production release, Wallet activation or notifications.
 
 
+## Agent C — [draft PR #5](https://github.com/EchOoO97/velora-dashboard/pull/5)
+
+Source and PR #3 head 21730f1. Scope and pending Agent A contracts in docs/AGENT_C.md (7aab783). Comparison CSV 4a83d39, disposable CI trigger 101c173, bilingual activation 3bf8721, first-party size checks e60f19e and manual staging readiness a01eda2.
+
+Local synthetic staging build passed. Node 174 smoke + 21 Wallet tests passed. Chromium passed 94 dashboard cases, 16 focused report runs across four widths, 50 activation cases and Web Card suites at 320/390/820/1440. These used simulated services. Compressed first-party entry assets measured 12,827–48,323 bytes across six pages. No network latency or load claim. Manual workflow YAML parsed and missing target was rejected. Recheck latest PR checks for disposable SQL/Auth/Edge results.
+
+No approved staging target configured locally. GitHub secret listing returned 403. Staging setup and real provider, device, accessibility, cross-browser and rollback acceptance remain open. Next coordinate private history and entitlements with Agent A and finish dashboard language coverage. No production deployment.
+
+## Agent C — enrollment language and standalone OCR
+
+[PR #5](https://github.com/EchOoO97/velora-dashboard/pull/5) baseline c690ac4 passed [smoke and QR](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970281918) and [disposable cashier, merchant and platform tests](https://github.com/EchOoO97/velora-dashboard/actions/runs/52970281806). Source synced to 39622ef. Recheck CI on the new head.
+
+- abcf506 carries Arabic or English from the dashboard to copied links, A4/A5 posters, PNG and signup. Chromium decoded both screen and exported pixels on 320/390/820/1440 widths. Four focused merchant tests passed after waiting for clipboard button completion. Mock APIs.
+- d2b3a34 corrects standalone invoice numbers, ambiguous totals, replacement races and clearing private review fields. Real local Tesseract read synthetic Arabic and English images at widths 390 and 1440. Delayed completion tested with a simulated worker. Synthetic staging build, six size budgets and 63 smoke/config tests passed.
+- Physical camera, actual POS receipt quality, provider delivery and hosted staging remain unverified. No production changes.
+
+## Agent C — authenticated activity and installation
+
+- 753e131 passed [disposable Supabase browser checks](https://github.com/EchOoO97/velora-dashboard/actions/runs/52971418685) and [smoke, QR and standalone OCR](https://github.com/EchOoO97/velora-dashboard/actions/runs/52971418707). The mobile merchant view showed the persisted invoice, 25 earned points and empty redemption history. Scoped customer views reject stale responses. Public card history still requires an authorized API.
+- 999f47b adds merchant-only standalone installation. Local Chromium returned no manifest or installability errors with a fresh persistent profile. Simulated install prompts and activity passed at four widths. All 28 compiled isolation checks and 195 Node checks passed, plus a new icon integrity test in the 20-test deployment suite. No service worker or offline writes. See docs/AGENT_C.md for physical device steps. Recheck latest CI. Hosted staging, real providers and device installation remain open.
+
+## Agent C — platform operations and cross-browser evidence
+
+- c091da2 passed [merchant installation smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52971964030) and [cashier and merchant CI](https://github.com/EchOoO97/velora-dashboard/actions/runs/52971963991).
+- 92cede8, 2324bc1 and 694b405 cover agreement filters, scoped usage, renewal priorities and merchants without agreements. 08c89d6 and 0ca2513 add read-only support diagnostics, sanitized clipboard summary and filtered pending invoices. A test on 694b405 matched a hidden alert prematurely. fa16abc waits for the actual results and passed [real local Supabase browser checks](https://github.com/EchOoO97/velora-dashboard/actions/runs/52973196255) and [smoke, standalone OCR and QR checks](https://github.com/EchOoO97/velora-dashboard/actions/runs/52973196240). Locally 196 Node tests and 21 platform scenarios per width passed at 320/390/820/1440. No automatic billing, usage enforcement or ticket persistence.
+- 5f71ebd added Firefox and WebKit signup through real QR decoding and card refresh with synthetic endpoints. Eight local journeys passed across Arabic/English and 390/1440. WebKit used temporary Linux libraries and a local launcher. CI installs Playwright dependencies directly. Physical Safari, provider delivery and independent staging remain unverified.
+
+## Agent C — campaigns and timing evidence
+
+- 65b5265 passed [CI including Firefox and WebKit](https://github.com/EchOoO97/velora-dashboard/actions/runs/52973773058) and [disposable Supabase](https://github.com/EchOoO97/velora-dashboard/actions/runs/52973773014).
+- c5a4016 and 9966524 added paginated campaign search, filtering, independent copies, SMS length estimates and checks for common credential links. [Real local merchant CI](https://github.com/EchOoO97/velora-dashboard/actions/runs/52974385548) verified separate persisted copies and [smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52974385520) passed. Local checks included 196 Node tests and 8 focused campaign/retention browser runs. Delivery remains disabled.
+- f02362c documents [provider prerequisites](docs/INTEGRATION-ACCEPTANCE-AR.md). 0c8bd23 recorded [36 local timing samples](docs/enrollment-acceptance.md) with synthetic endpoints. The updated Chromium QR suite passed. WebKit refresh times warrant separate device measurements. Recheck PR head CI before acceptance. No approved staging or provider sandbox settings available locally.
+
+## Agent C — Web MVP keyboard and browser acceptance
+
+- Cashier login supports Enter, field labels, focus on invalid input, generic sign-in errors and live status feedback. No SQL, API or financial changes.
+- Local checks passed on the candidate based on 1d0d022 with enrollment source 3f53a7e. 196 Node tests, 32 cashier browser scenarios, 44 axe scans and 16 synthetic Firefox/WebKit enrollment and QR journeys. The staging-mode static build and transfer budgets passed with synthetic settings.
+- PR #5 records integrated CI evidence. Pending owner review, isolated staging and authorized store, trusted POS and physical receipt/QR checks, support and privacy signoff. No production deployment.
+
 ## 2026-12-31 — Agent A full-production migration preflight
 Baseline [21730f1](https://github.com/EchOoO97/velora-dashboard/commit/21730f1cc5e0287a5cd8941353ff8a7da66991e3) has four successful PR workflows (GitHub verified). Added a count-only legacy migration preflight, synthetic collision/cross-store/hybrid rollback fixture and PostgreSQL 17 CI check. New run is not yet verified; this is not a hosted migration. See backend/migrations/README.md for limitations. No frontend changes, hosted access, payment activation or production deployment. Continue reviewed schema/backfill, security and financial regression gates after CI. Existing product rule: private negotiated agreements only; automated billing/payment activation needs explicit approval.
 

@@ -140,6 +140,20 @@
  }else{
   assert(getComputedStyle($('menuToggle')).display==='none','desktop navigation shown');
  }
+ $('language').click();
+ assert(document.documentElement.dir==='ltr'&&$('heroTitle').textContent.includes('Make every visit')&&$('brandName').value==='New brand','English keeps design and switches direction');
+ assert(document.documentElement.scrollWidth<=innerWidth+1,'English fits viewport');
+ $('hex').value='#112233';$('hex').dispatchEvent(new Event('input',{bubbles:true}));
+ assert($('rgbR').value==='17'&&$('bgColor').value==='#112233','HEX feeds RGB and preview');
+ $('rgbB').value='255';$('rgbB').dispatchEvent(new Event('input',{bubbles:true}));
+ assert($('hex').value==='#1122FF','RGB feeds HEX');
+ $('currency').value='USD';$('currency').dispatchEvent(new Event('change'));
+ assert($('billCurrency').value==='USD'&&$('billPrice').textContent.includes('12.00')&&$('pay').href==='https://buy.stripe.com/test_fixture','approved currency price and payment link');
+ $('billCurrency').value='SAR';$('billCurrency').dispatchEvent(new Event('change'));
+ assert($('currency').value==='SAR'&&$('pay').hidden&&!$('pay').hasAttribute('href')&&$('headlinePrice').textContent==='Custom quote','unset currency removes checkout');
+ assert(!$('registration').checkValidity(),'merchant request requires contact');
+ $('language').click();
+ assert(document.documentElement.dir==='rtl'&&$('chosenName').textContent==='New brand'&&$('currency').value==='SAR','RTL returns with current selection');
  assert(errors.length===0,'no script errors');
  const out=document.createElement('pre');out.id='qa-result';out.textContent=JSON.stringify({success:true,checks,viewport:innerWidth});document.body.append(out);
  }catch(e){const out=document.createElement('pre');out.id='qa-result';out.textContent=JSON.stringify({success:false,error:e.message,checks,errors});document.body.append(out)}

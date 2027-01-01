@@ -27,7 +27,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  for(const width of [1440,390,320,820]){
   const result=await runChromePage('http://127.0.0.1:'+server.address().port+'/card.html#token='+'a'.repeat(32),{width,height:width===320?568:width===390?844:width===820?1180:1000});
-  assert.equal(result.success,true,JSON.stringify(result));assert.equal(result.checks.length,34);assert.equal(result.actualWidth,width);
+  assert.equal(result.success,true,JSON.stringify(result));assert.equal(result.checks.length,35);assert.equal(result.actualWidth,width);
   console.log('PASS member web card '+width+' (service/QR mocks, accelerated timeout, deployment headers): '+result.checks.join('; '));
  }
 }finally{await new Promise(r=>server.close(r));}
