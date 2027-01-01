@@ -26,3 +26,16 @@ Open Customers as an owner or administrator. Select a member and verify up to 50
 3. Check 320 px and tablet layouts, sign out, close and reopen. Confirm the previous merchant's records are absent. Test another synthetic tenant. Confirm enrollment, invites and private card links are outside the manifest scope.
 4. Disable network access. This release has no offline write queue, service worker or offline customer cache. Reconnect and reload before using the dashboard. Record OS, browser, version, SHA and observations without credentials or customer data.
 5. Remove the installed app. If the installation change must be rolled back, restore the prior reviewed static artifact, verify its manifest and staging checks, and retest sign-in. Installed shortcuts can remain on devices until removed by users.
+
+## Owner update — native Wallet required for launch
+
+Apple Wallet and Google Wallet are both release requirements. The earlier web-only milestone does not establish launch readiness. No production or provider activation is authorized by this scope change.
+
+Proposed contract for Agent A review (not deployed):
+
+- On successful get-customer-card, return optional card.wallet_providers with independent boolean apple and google flags. Omit or disable until each issuer, authorization, synchronization, revocation and device acceptance gate in [the issuer notes](../wallet/README.md) passes.
+- A deliberate user click sends POST issue-wallet-card on the same Edge origin with JSON fields public_token and provider (apple or google). Revalidate the active generation, enforce request limits and throttling, and call the private issuer. Never log tokens, pass contents or signed URLs. Return no-store responses with no redirects.
+- Google returns application/json containing save_url at https://pay.google.com/gp/v/save/ followed by the signed JWT. Apple returns application/vnd.apple.pkpass containing the signed archive (maximum 5 MiB). Client format checks do not verify signatures.
+- Test actual addition on iPhone and Android, the cashier scan, balance changes after sale/redemption/void, and revocation after disable/reissue. Record results without credentials. Browser fixtures only test the handoff.
+
+The legacy main index.html routes all non-dashboard navigation to a placeholder toast. Confirm the reported origin and deployed revision before replacing any deployment. Use the integrated dashboard with isolated staging configuration for acceptance.
