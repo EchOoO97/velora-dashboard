@@ -39,3 +39,7 @@ Proposed contract for Agent A review (not deployed):
 - Test actual addition on iPhone and Android, the cashier scan, balance changes after sale/redemption/void, and revocation after disable/reissue. Record results without credentials. Browser fixtures only test the handoff.
 
 The legacy main index.html routes all non-dashboard navigation to a placeholder toast. Confirm the reported origin and deployed revision before replacing any deployment. Use the integrated dashboard with isolated staging configuration for acceptance.
+
+## Sales website update
+
+The integrated branch retains the latest enrollment source. Public bilingual pricing now accepts explicitly configured per-currency offers only. Merchant registration is a request followed by an invitation. Provider details and contact activation are deferred by owner request. See [setup](SALES-CONTACT-SETUP-AR.md). No automatic billing. Local checks passed for 197 Node cases and eight Chromium marketing runs across contact settings, including language switches, HEX/RGB, price selection and removal of stale payment links. No live checkout or account creation tested.

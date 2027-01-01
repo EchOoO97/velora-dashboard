@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {hardenStoreDashboard} from './store-session-hardening.mjs';
 import {hardenPointsAdjustment} from './store-points-adjustment.mjs';
-import {resolveSalesContact,compileSalesContact} from './marketing-contact.mjs';
+import {resolveSalesContact,compileSalesContact,compileOffers} from './marketing-contact.mjs';
 import {resolveDeployment,compileDeploymentText,buildOutputConfig,PRODUCTION_PROJECT_REF,PRODUCTION_PUBLISHABLE_KEY,PRODUCTION_APP_ORIGIN} from './deployment-config.mjs';
 
 // Only browser entry points belong in Vercel's public artifact. Never copy the repo root.
@@ -69,7 +69,7 @@ export async function buildStatic(root=fileURLToPath(new URL('../',import.meta.u
   }
   let text=bytes.toString('utf8');
   validatePublicText(name,text);
-  if(name==='velora-home.html')text=compileSalesContact(text,salesContact);
+  if(name==='velora-home.html')text=compileOffers(compileSalesContact(text,salesContact),env);
   if(config.configured)text=compileDeploymentText(name,text,config);
   if(config.configured&&name==='store-dashboard.html'){
    text=hardenPointsAdjustment(hardenStoreDashboard(text));validatePublicText(name,text);bytes=Buffer.from(text,'utf8');
