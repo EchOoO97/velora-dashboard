@@ -214,6 +214,12 @@ No approved staging target configured locally. GitHub secret listing returned 40
 - c5a4016 and 9966524 added paginated campaign search, filtering, independent copies, SMS length estimates and checks for common credential links. [Real local merchant CI](https://github.com/EchOoO97/velora-dashboard/actions/runs/52974385548) verified separate persisted copies and [smoke](https://github.com/EchOoO97/velora-dashboard/actions/runs/52974385520) passed. Local checks included 196 Node tests and 8 focused campaign/retention browser runs. Delivery remains disabled.
 - f02362c documents [provider prerequisites](docs/INTEGRATION-ACCEPTANCE-AR.md). 0c8bd23 recorded [36 local timing samples](docs/enrollment-acceptance.md) with synthetic endpoints. The updated Chromium QR suite passed. WebKit refresh times warrant separate device measurements. Recheck PR head CI before acceptance. No approved staging or provider sandbox settings available locally.
 
+## Agent C — Web MVP keyboard and browser acceptance
+
+- Cashier login supports Enter, field labels, focus on invalid input, generic sign-in errors and live status feedback. No SQL, API or financial changes.
+- Local checks passed on the candidate based on 1d0d022 with enrollment source 3f53a7e. 196 Node tests, 32 cashier browser scenarios, 44 axe scans and 16 synthetic Firefox/WebKit enrollment and QR journeys. The staging-mode static build and transfer budgets passed with synthetic settings.
+- PR #5 records integrated CI evidence. Pending owner review, isolated staging and authorized store, trusted POS and physical receipt/QR checks, support and privacy signoff. No production deployment.
+
 ## 2026-12-31 — Agent A full-production migration preflight
 Baseline [21730f1](https://github.com/EchOoO97/velora-dashboard/commit/21730f1cc5e0287a5cd8941353ff8a7da66991e3) has four successful PR workflows (GitHub verified). Added a count-only legacy migration preflight, synthetic collision/cross-store/hybrid rollback fixture and PostgreSQL 17 CI check. New run is not yet verified; this is not a hosted migration. See backend/migrations/README.md for limitations. No frontend changes, hosted access, payment activation or production deployment. Continue reviewed schema/backfill, security and financial regression gates after CI. Existing product rule: private negotiated agreements only; automated billing/payment activation needs explicit approval.
 

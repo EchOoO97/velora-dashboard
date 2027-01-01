@@ -44,7 +44,7 @@ The current build has not been merged to production. Real owner/staff/customer a
 
 ## Browser timing probe
 
-From the repository root install the pinned QR dependencies with `npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund`. In a temporary Python virtual environment install `playwright==1.62.0` and run `python -m playwright install --with-deps chromium firefox webkit`. Run `python tests/qr/cross_browser.py --samples 3 chromium firefox webkit` for 36 independent contexts. The default CI invocation takes one sample per language and viewport in Firefox and WebKit. Browsers request only intercepted assets and synthetic responses. The test confirms the actual QR pixels, a single signup write and a refreshed hybrid balance.
+From the repository root install the pinned QR dependencies with `npm ci --prefix tests/qr --ignore-scripts --no-audit --no-fund`. In a temporary Python virtual environment install `playwright==1.62.0` and run `python -m playwright install --with-deps chromium firefox webkit`. Run `python tests/qr/cross_browser.py --samples 3 chromium firefox webkit` for 72 independent contexts across 320, 390, 820 and 1440 pixels (the historical table below covers two widths). The default CI invocation takes one sample per language and viewport in Firefox and WebKit. Browsers request only intercepted assets and synthetic responses. The test confirms the actual QR pixels, a single signup write and a refreshed hybrid balance.
 
 - `cardReadyMs` measures from navigation time origin to the first observed enabled refresh button and rendered QR canvas. It includes test library loading and request interception.
 - `decodeMs` measures the first synthetic QR decoder assertion. The decoder runs in tests only.
@@ -70,3 +70,12 @@ Three runs per row. Cells show median / maximum in milliseconds. Another Chromiu
 | firefox | 390 | en | 380 / 455 | 34 / 53 | 38 / 48 |
 | firefox | 1440 | ar | 357 / 512 | 64 / 86 | 35 / 110 |
 | firefox | 1440 | en | 362 / 1040 | 67 / 82 | 40 / 48 |
+
+### Keyboard and automated accessibility checks
+
+With the same Playwright environment and Chrome available on PATH (or CHROME_BIN), run
+`npm ci --prefix tests/a11y --ignore-scripts --no-audit --no-fund` and
+`python tests/a11y/browser.py`. The suite scans 44 synthetic states across four widths,
+including Arabic and English registration and member card dialogs and Arabic cashier login
+and manual invoice entry. Automated axe checks and keyboard assertions leave manual screen
+reader, camera, printed QR and real device acceptance open.

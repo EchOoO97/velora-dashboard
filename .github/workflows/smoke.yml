@@ -37,6 +37,10 @@ jobs:
           "$RUNNER_TEMP/velora-qa/bin/python" -m playwright install --with-deps firefox webkit
       - name: Check bilingual signup, QR pixels and hybrid refresh
         run: '"$RUNNER_TEMP/velora-qa/bin/python" tests/qr/cross_browser.py'
+      - name: Check public and cashier keyboard access and WCAG rules
+        run: |
+          npm ci --prefix tests/a11y --ignore-scripts --no-audit --no-fund
+          "$RUNNER_TEMP/velora-qa/bin/python" tests/a11y/browser.py
   standalone-ocr:
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -57,7 +57,7 @@ def exercise(browser, width, lang):
 
 
 def run(browser, samples):
-    for size in [390, 1440]:
+    for size in [320, 390, 820, 1440]:
         for language in ["ar", "en"]:
             results = [exercise(browser, size, language) for _ in range(samples)]
             summary = {}
